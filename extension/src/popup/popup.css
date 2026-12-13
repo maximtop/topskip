@@ -1,5 +1,5 @@
 /*
- * Toolbar popup in the Chapters composition: brand and auto-skip switch,
+ * Toolbar popup with brand and auto-skip switch,
  * one headline, the video timeline, then the segment list or a status note.
  * Text never goes below 12px so timecodes stay readable at 360px.
  */
@@ -134,10 +134,7 @@
     display: flex;
     justify-content: space-between;
     margin-top: 6px;
-    font-family: var(--ts-font-mono);
     font-size: 12px;
-    font-stretch: 87.5%;
-    font-variant-numeric: tabular-nums;
     color: var(--ts-muted);
 }
 
@@ -189,10 +186,7 @@
 
 .ts-chapter-time,
 .ts-chapter-dur {
-    font-family: var(--ts-font-mono);
     font-size: 12px;
-    font-stretch: 87.5%;
-    font-variant-numeric: tabular-nums;
 }
 
 .ts-chapter-time {

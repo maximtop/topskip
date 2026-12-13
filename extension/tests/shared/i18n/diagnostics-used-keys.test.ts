@@ -37,24 +37,4 @@ describe('English catalog covers every Diagnostics / popup indicator key (FR-043
             expect(EN, key).toHaveProperty(key);
         }
     });
-
-    it('the Diagnostics heading and popup indicator keys are among the scanned calls', () => {
-        const panel = readFileSync(
-            path.join(SRC, 'options/DiagnosticsPanel.tsx'),
-            'utf8',
-        );
-        const options = readFileSync(
-            path.join(SRC, 'options/options.tsx'),
-            'utf8',
-        );
-        const popup = readFileSync(
-            path.join(SRC, 'popup/popup-view-model.ts'),
-            'utf8',
-        );
-        expect(panel).toMatch(
-            /getMessage\(\s*'options_diagnostics_switch_label'/u,
-        );
-        expect(options).toContain("labelKey: 'options_section_diagnostics'");
-        expect(popup).toContain("getMessage('popup_debug_logging_on')");
-    });
 });

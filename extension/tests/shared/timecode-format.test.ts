@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     formatSecondsAsTimecode,
-} from '@/shared/promo-range-format';
+} from '@/shared/timecode-format';
 
 describe('formatSecondsAsTimecode', () => {
     it('formats under one hour as m:ss', () => {

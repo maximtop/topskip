@@ -25,7 +25,7 @@ import {
     AnalysisModePanel,
     ServerProcessingPanel,
 } from '@/options/AnalysisModePanel';
-import { AppearancePanel } from '@/options/AppearancePanel';
+import { AppearancePanel, type ThemeFeedback } from '@/options/AppearancePanel';
 import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
     ConnectionPanel,
@@ -324,7 +324,7 @@ async function readModels(): Promise<GetModelSettingsResponse | null> {
  *
  * @returns Options page React tree
  */
-function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactElement {
+export function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactElement {
     const { initialPrefs } = props;
     const loadRevision = useRef(0);
     const [loadFailed, setLoadFailed] = useState(initialPrefs === null);
@@ -334,9 +334,7 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
         initialPrefs?.theme ?? THEME_PREFERENCE.System,
     );
     const [themeSaving, setThemeSaving] = useState(false);
-    const [themeFeedback, setThemeFeedback] = useState<
-        'saved' | 'error' | null
-    >(null);
+    const [themeFeedback, setThemeFeedback] = useState<ThemeFeedback>(null);
     const [chromeAvailability, setChromeAvailability] = useState<ProviderAvailabilityMessage | null>(null);
     const [chromeDownloadBusy, setChromeDownloadBusy] = useState(false);
     const [activeModelId, setActiveModelId] = useState('');
@@ -353,7 +351,7 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
     const [connectionDrafts, setConnectionDrafts] = useState<
         Record<ConnectionProviderId, string>
     >({ openrouter: '', openai: '' });
-    const [busyProviderId, setBusyProviderId] = useState<ConnectionProviderId | null>(null);
+    const [pending, setPending] = useState<Partial<Record<ConnectionProviderId, boolean>>>({});
     const [testStates, setTestStates] = useState<
         Partial<Record<ConnectionProviderId, ConnectionTestState>>
     >({});
@@ -429,6 +427,10 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
     // Only the selected model's provider needs a key, so settings show that
     // one connection instead of every provider's.
     const activeConnection = connections.find((entry) => entry.requiredForActiveModel);
+
+    const showsKeyCard = activeSection === OPTIONS_SECTION.Analysis
+        && shouldShowByokSettings(analysisMode)
+        && activeConnection !== undefined;
 
     const loadSettings = useCallback(async (initial = false): Promise<boolean> => {
         loadRevision.current += 1;
@@ -598,10 +600,29 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
         }
     };
 
+    // A provider switch must not release another row's unfinished request.
+    const withConnectionLock = async (
+        providerId: ConnectionProviderId,
+        action: (id: ConnectionProviderId) => Promise<void>,
+    ): Promise<void> => {
+        if (pending[providerId]) {
+            return;
+        }
+        setPending((current) => ({ ...current, [providerId]: true }));
+        try {
+            await action(providerId);
+        } finally {
+            setPending((current) => ({ ...current, [providerId]: false }));
+        }
+    };
+
     const onConnectionDraftChange = (
         providerId: ConnectionProviderId,
         value: string,
     ): void => {
+        if (pending[providerId]) {
+            return;
+        }
         setConnectionDrafts((current) => ({ ...current, [providerId]: value }));
         setTestStates((current) => ({
             ...current,
@@ -612,33 +633,22 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
     const onSaveConnection = async (
         providerId: ConnectionProviderId,
     ): Promise<void> => {
-        setError(null);
-        setBusyProviderId(providerId);
+        setTestStates((current) => ({ ...current, [providerId]: { kind: 'idle' } }));
+        if (!connectionDrafts[providerId].trim()) {
+            return;
+        }
         try {
             const res: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.SAVE_CONNECTION_KEY,
                 providerId,
                 apiKey: connectionDrafts[providerId],
             });
-            if (
-                typeof res !== 'object'
-                || res === null
-                || Reflect.get(res, 'ok') !== true
-            ) {
-                const rawError: unknown = typeof res === 'object' && res !== null
-                    ? Reflect.get(res, 'error')
-                    : null;
-                setError(
-                    typeof rawError === 'string'
-                        ? rawError
-                        : translator.getMessage('options_error_save_failed'),
-                );
+            // The worker supplies the saved mask, never the key.
+            const saved = res as SaveConnectionKeyResponse | undefined;
+            if (!saved?.ok) {
+                setTestStates((current) => ({ ...current, [providerId]: { kind: 'save_failed' } }));
                 return;
             }
-            const saved = res as Extract<
-                SaveConnectionKeyResponse,
-                { ok: true }
-            >;
             setConnectionDrafts((current) => ({
                 ...current,
                 [providerId]: '',
@@ -653,10 +663,8 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
                 }
                 : entry)));
             await reloadSettings();
-        } catch (e) {
-            setError(getErrorMessage(e));
-        } finally {
-            setBusyProviderId(null);
+        } catch {
+            setTestStates((current) => ({ ...current, [providerId]: { kind: 'save_failed' } }));
         }
     };
 
@@ -671,9 +679,6 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
             hasCredential:
                 connection?.status === CONNECTION_STATUS.Saved
                 || connectionDrafts[providerId].trim().length > 0,
-            hostAccessStatus:
-                connection?.hostAccessStatus
-                ?? PROVIDER_HOST_ACCESS_STATUS.Missing,
         };
     };
 
@@ -757,8 +762,8 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
         );
     };
 
-    const onTestConnection = (providerId: ConnectionProviderId): void => {
-        ProviderHostAccessActions.test(
+    const onTestConnection = (providerId: ConnectionProviderId): Promise<void> => {
+        return ProviderHostAccessActions.test(
             createHostAccessActionInput(providerId),
             createHostAccessActionEffects(),
         );
@@ -766,6 +771,9 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
 
     const onAddCustomModel = async (): Promise<void> => {
         const slug = newModelDraft.trim();
+        if (addBusy || !slug) {
+            return;
+        }
         setAddModelError(null);
         setAddBusy(true);
         try {
@@ -784,8 +792,9 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
             }
             if (!validationRes.valid) {
                 setAddModelError(
-                    validationRes.error
-                        ?? translator.getMessage('options_error_add_model'),
+                    translator.getMessage(validationRes.reason === 'invalid_format'
+                        ? 'options_model_invalid_format'
+                        : 'options_model_not_found'),
                 );
                 return;
             }
@@ -806,8 +815,8 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
             setAddModelOpen(false);
             // The design selects the model the user just added.
             await onModelChange(buildOpenRouterModelId(slug));
-        } catch (e) {
-            setAddModelError(getErrorMessage(e));
+        } catch {
+            setAddModelError(translator.getMessage('options_error_add_model'));
         } finally {
             setAddBusy(false);
         }
@@ -844,10 +853,12 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
             <main className="ts-settings-content">
                 <div className="ts-settings-topline">
                     <span>{translator.getMessage('options_topline')}</span>
-                    <span className="ts-autosave">
-                        <CheckIcon size={12} color="currentColor" />
-                        {translator.getMessage('options_autosave')}
-                    </span>
+                    {!showsKeyCard && (
+                        <span className="ts-autosave">
+                            <CheckIcon size={12} color="currentColor" />
+                            {translator.getMessage('options_autosave')}
+                        </span>
+                    )}
                 </div>
                 <SectionHeading sectionId={activeSection} />
                 {loadFailed ? (
@@ -904,10 +915,7 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
                                                 activeConnection.providerId
                                             ]
                                         }
-                                        busy={
-                                            busyProviderId
-                                            === activeConnection.providerId
-                                        }
+                                        busy={pending[activeConnection.providerId] === true}
                                         testState={
                                             testStates[
                                                 activeConnection.providerId
@@ -920,13 +928,15 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
                                             );
                                         }}
                                         onSave={() => {
-                                            void onSaveConnection(
+                                            void withConnectionLock(
                                                 activeConnection.providerId,
+                                                onSaveConnection,
                                             );
                                         }}
                                         onTest={() => {
-                                            onTestConnection(
+                                            void withConnectionLock(
                                                 activeConnection.providerId,
+                                                onTestConnection,
                                             );
                                         }}
                                         onGrantHostAccess={() => {
@@ -987,6 +997,20 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
 }
 
 /**
+ * Match the browser tab and assistive reading language to the resolved catalog.
+ *
+ * @param doc - Settings document after translation initialization.
+ * @param doc.title - Browser tab caption.
+ * @param doc.documentElement - Root of the translated page.
+ * @param doc.documentElement.lang - Language tag used by screen readers.
+ */
+export function applyOptionsMetadata(doc: { title: string; documentElement: { lang: string } }): void {
+    Object.assign(doc, { title: translator.getMessage('options_page_title') });
+    const tag = i18n.getUILanguage().replace('_', '-');
+    Object.assign(doc.documentElement, { lang: Intl.getCanonicalLocales(tag)[0] ?? tag });
+}
+
+/**
  * Options page root; not instantiable.
  */
 export class Options {
@@ -997,6 +1021,7 @@ export class Options {
      */
     static async init(): Promise<void> {
         const [, prefs] = await Promise.all([i18n.init(), readPreferences()]);
+        applyOptionsMetadata(document);
         const rootEl = document.getElementById('root');
         if (!rootEl) {
             throw new Error('Missing #root');

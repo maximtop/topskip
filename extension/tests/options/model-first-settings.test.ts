@@ -12,16 +12,19 @@ import {
     vi,
 } from 'vitest';
 
-import { AnalysisModePanel } from '@/options/AnalysisModePanel';
+import { AnalysisModePanel, ServerProcessingPanel } from '@/options/AnalysisModePanel';
+import { AppearancePanel } from '@/options/AppearancePanel';
 import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
     ConnectionPanel,
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
 import { ModelSelectionPanel } from '@/options/ModelSelectionPanel';
-import { shouldShowByokSettings } from '@/options/options';
+import { applyOptionsMetadata, shouldShowByokSettings } from '@/options/options';
 import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
-import { ANALYSIS_MODE } from '@/shared/constants';
+import { ANALYSIS_MODE, THEME_PREFERENCE } from '@/shared/constants';
+import { i18n } from '@/shared/i18n/i18n';
+import { translator } from '@/shared/i18n/translator';
 import { topskipTheme } from '@/shared/theme';
 
 vi.mock('@/shared/browser', () => {
@@ -77,9 +80,11 @@ describe('model-first settings panels', () => {
         expect(html).toContain('Your API key or local model');
         expect(html).toContain(label);
         expect(html).toContain('role="radiogroup"');
-        expect(html).toMatch(
-            new RegExp(`aria-checked="true"[^>]*>.*?${label}`, 'u'),
-        );
+        const radios = html.match(/<button\b[^>]*role="radio"[^>]*>.*?<\/button>/gu) ?? [];
+        expect(radios).toHaveLength(2);
+        for (const radio of radios) {
+            expect(radio).toContain(`aria-checked="${radio.includes(label)}"`);
+        }
         expect(html).toContain(
             value === ANALYSIS_MODE.Byok
                 ? 'Uses your configured provider in this extension.'
@@ -133,14 +138,15 @@ describe('model-first settings panels', () => {
         expect(html).not.toContain('>vendor/custom<');
         // Custom models belong to OpenRouter, so OpenAI has no add link.
         expect(html).not.toContain('Add model');
+        expect(html).not.toContain('Remove this model');
     });
 
     it('offers adding and removing custom OpenRouter models', () => {
         const html = render(
             createElement(ModelSelectionPanel, {
-                activeModelId: 'openrouter:vendor/custom',
-                models: [...models],
-                customOpenRouterModels: ['vendor/custom'],
+                activeModelId: 'openrouter:vendor/preset',
+                models: [...models, { ...models[1], id: 'openrouter:vendor/preset', modelName: 'vendor/preset' }],
+                customOpenRouterModels: ['vendor/custom', 'vendor/other'],
                 removeBusySlug: null,
                 onModelChange: () => {},
                 onAddModel: () => {},
@@ -148,7 +154,9 @@ describe('model-first settings panels', () => {
             }),
         );
         expect(html).toContain('+ Add model');
-        expect(html).toContain('Remove this model');
+        expect(html).toContain('aria-label="Remove this model vendor/custom"');
+        expect(html).toContain('aria-label="Remove this model vendor/other"');
+        expect(html).not.toContain('aria-label="Remove this model vendor/preset"');
     });
 
     it('renders the key and host access of the selected provider', () => {
@@ -244,4 +252,42 @@ describe('model-first settings panels', () => {
             expect(html).not.toContain('raw provider failure');
         },
     );
+});
+
+it.each([
+    [null, ''],
+    ['saved', 'Theme applied'],
+    ['error', 'Could not save the theme. Try again.'],
+] as const)('announces the theme result for %s', (feedback, message) => {
+    const html = render(createElement(AppearancePanel, {
+        theme: THEME_PREFERENCE.Light,
+        saving: false,
+        feedback,
+        locale: 'en',
+        onThemeChange: () => {},
+    }));
+    expect(html).toContain(`role="status">${message}</p>`);
+});
+
+it.each([
+    ['en', 'en', 'TopSkip settings'],
+    ['ru', 'ru', 'Настройки TopSkip'],
+    ['pt_br', 'pt-BR', 'Configurações do TopSkip'],
+])('sets the translated tab title and reading language for %s', (locale, lang, title) => {
+    const doc = { title: '', documentElement: { lang: '' } };
+    vi.spyOn(i18n, 'getUILanguage').mockReturnValue(locale);
+    vi.spyOn(translator, 'getMessage').mockImplementation((key) => (key === 'options_page_title' ? title : ''));
+    try {
+        applyOptionsMetadata(doc);
+        expect(doc).toEqual({ title, documentElement: { lang } });
+    } finally {
+        vi.restoreAllMocks();
+    }
+});
+
+it('identifies the caption data sent for server analysis', () => {
+    const html = render(createElement(ServerProcessingPanel));
+    expect(html).toContain('Timed captions');
+    expect(html).toContain('video ID');
+    expect(html).toContain('caption language');
 });

@@ -1021,21 +1021,23 @@ describe('per-video analysis route lifecycle', () => {
      * Boots the watch harness with the background reporting logging as on.
      *
      * @param serverResponder - Optional Server runtime responder.
+     * @param prefs - Route to start before any player polling.
      *
      * @returns Route harness whose GET_PREFS reply carries `debugLogEnabled`.
      */
     async function createLoggingHarness(
         serverResponder?: ServerRuntimeResponder,
+        prefs: UserPreferences = serverPrefs,
     ): Promise<RouteHarness> {
         return createRouteHarness(
-            serverPrefs,
+            prefs,
             true,
             120,
             serverResponder,
             undefined,
             () => Promise.resolve({
                 ok: true,
-                prefs: serverPrefs,
+                prefs,
                 debugLogEnabled: true,
             }),
         );
@@ -3576,6 +3578,43 @@ describe('per-video analysis route lifecycle', () => {
         // Hoisted as `unknown` because the matcher factory returns `any`,
         // which no-unsafe-assignment refuses inside a literal.
         const ANY_STRING: unknown = expect.any(String);
+
+        it.each([
+            [ANALYSIS_MODE.Server, 'server-request'],
+            [ANALYSIS_MODE.Byok, 'byok'],
+        ] as const)('logs each same-video %s retry even when the decision repeats', async (analysisMode, decision) => {
+            const harness = await createLoggingHarness(NEVER_RESPOND, { ...serverPrefs, analysisMode });
+            try {
+                // Retry before polling can change the Server decision to already-requested.
+                await expect(harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                })).resolves.toMatchObject({ restarted: true });
+                await harness.pollBindings();
+                await harness.pollBindings();
+                const decisions = appendedEventsNamed(harness, DEBUG_LOG_EVENT.RouteDecision)
+                    .map((event) => event.fields.decision);
+                expect(decisions.filter((value) => value === decision)).toHaveLength(2);
+                expect(decisions.filter((value) => value === 'already-requested').length).toBeLessThanOrEqual(1);
+            } finally {
+                harness.dispose();
+            }
+        });
+
+        it('keeps one disabled decision across binding polls and an ignored retry', async () => {
+            const harness = await createLoggingHarness(NEVER_RESPOND, { ...serverPrefs, enabled: false });
+            try {
+                await harness.pollBindings();
+                await expect(harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                })).resolves.toMatchObject({ restarted: false });
+                await harness.pollBindings();
+                const decisions = appendedEventsNamed(harness, DEBUG_LOG_EVENT.RouteDecision)
+                    .filter((event) => event.fields.decision === 'disabled');
+                expect(decisions).toHaveLength(1);
+            } finally {
+                harness.dispose();
+            }
+        });
 
         it('logs video-bound, route-decision once per decision, analysis-requested and route-status', async () => {
             const harness = await createLoggingHarness(NEVER_RESPOND);

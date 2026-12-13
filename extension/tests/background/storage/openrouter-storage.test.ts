@@ -33,11 +33,20 @@ describe('OpenRouterStorage', () => {
         mocks.set.mockReset();
     });
 
+    it.each([undefined, { apiKey: 1 }, { apiKey: '', model: OPENROUTER_DEFAULT_MODEL_SLUG }])(
+        'does not repair storage during custom lookup for %j',
+        async (row) => {
+            mocks.get.mockResolvedValue({ [STORAGE_KEY_OPENROUTER]: row });
+            expect(await OpenRouterStorage.loadCustomModelSlugs()).toEqual([]);
+            expect(mocks.set).not.toHaveBeenCalled();
+        },
+    );
+
     it('loads defaults when storage empty', async () => {
         mocks.get.mockResolvedValue({});
         const c = await OpenRouterStorage.load();
         expect(c.apiKey).toBe('');
-        expect(c.model).toBe('');
+        expect(c.model).toBe(OPENROUTER_DEFAULT_MODEL_SLUG);
         expect(c.customModels).toEqual([]);
     });
 

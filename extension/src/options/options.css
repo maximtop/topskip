@@ -1,6 +1,6 @@
 /*
  * Settings page from the approved design: a quiet sidebar, one section at a
- * time, flat cards on the page background. Small text stays at 12px or more.
+ * time, flat cards on the page background.
  */
 .ts-settings-frame {
     display: grid;
@@ -34,9 +34,7 @@
 
 .ts-nav-label {
     margin: 0 12px 10px;
-    font-family: var(--ts-font-mono);
     font-size: 11px;
-    font-stretch: 87.5%;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ts-muted);
@@ -313,12 +311,6 @@
     color: var(--ts-muted);
 }
 
-.ts-num {
-    font-family: var(--ts-font-mono);
-    font-stretch: 87.5%;
-    font-variant-numeric: tabular-nums;
-}
-
 .ts-about-intro {
     max-width: 52ch;
     margin: 12px 0 0;
@@ -365,9 +357,7 @@
 }
 
 .ts-meta {
-    font-family: var(--ts-font-mono);
     font-size: 12px;
-    font-stretch: 87.5%;
     color: var(--ts-muted);
 }
 
@@ -493,6 +483,10 @@ select.ts-input {
     margin-top: 8px;
 }
 
+.ts-custom-slug {
+    overflow-wrap: anywhere;
+}
+
 .ts-key-row {
     display: flex;
     align-items: flex-end;
@@ -605,9 +599,7 @@ select.ts-input {
     border-radius: var(--ts-radius);
     background: var(--ts-bg);
     color: var(--ts-fg);
-    font-family: var(--ts-font-mono);
     font-size: 12px;
-    font-stretch: 87.5%;
     line-height: 1.7;
     white-space: pre;
     overflow: auto;
@@ -709,20 +701,20 @@ select.ts-input {
 }
 
 .ts-theme-preview-light {
-    background: oklch(0.97454 0.00793 253.85);
-    color: oklch(0.20768 0.03982 265.75);
+    background: var(--ts-light-bg);
+    color: var(--ts-light-fg);
 }
 
 .ts-theme-preview-dark {
-    background: oklch(0.20768 0.03982 265.75);
-    color: oklch(0.98415 0.00341 247.86);
+    background: var(--ts-dark-bg);
+    color: var(--ts-dark-fg);
 }
 
 .ts-theme-preview-system {
     background: linear-gradient(
         135deg,
-        oklch(0.97454 0.00793 253.85) 50%,
-        oklch(0.20768 0.03982 265.75) 50%
+        var(--ts-light-bg) 50%,
+        var(--ts-dark-bg) 50%
     );
     color: oklch(0.55 0.03 260);
 }

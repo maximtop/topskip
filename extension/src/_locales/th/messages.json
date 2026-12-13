@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "เปิดใช้การข้ามช่วงโปรโมต (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "เปิดใช้การข้ามอัตโนมัติ",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "แท็บที่ใช้งานอยู่: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "หมายเหตุเกี่ยวกับความน่าเชื่อถือ",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip อาจต้องพึ่งพาบางส่วนของเว็บไซต์ YouTube ที่ไม่ได้จัดทำเอกสารไว้เป็น API สาธารณะ ซึ่งเป็นบริเวณเดียวกับที่เว็บไคลเอ็นต์ของ YouTube ใช้งาน หาก YouTube เปลี่ยนวิธีการทำงานของหน้าเว็บ จะไม่มีการรับประกันว่าการข้ามอัตโนมัติจะยังทำงานต่อไป",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "หากหยุดทำงาน โปรดรายงานผ่านช่องทางที่คุณติดตั้งส่วนขยายนี้ (เช่น ตัวเลือกการสนับสนุนใน Chrome Web Store หากคุณติดตั้งจากที่นั่น)",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — การตรวจจับช่วงโปรโมตด้วย LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "กำหนดค่า OpenRouter สำหรับการวิเคราะห์ข้อความถอดเสียง คีย์ API จะเก็บไว้เฉพาะในโปรไฟล์เบราว์เซอร์นี้เท่านั้น (พื้นที่จัดเก็บในเครื่องของส่วนขยาย)",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "เปิดใช้การตรวจจับช่วงโปรโมตด้วย LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "คีย์ API ของ OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "คีย์ที่บันทึกไว้: %mask% - เว้นว่างไว้เพื่อใช้คีย์เดิม",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "ยังไม่มีคีย์ที่บันทึกไว้",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "โมเดลการวิเคราะห์",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "ค่าที่ตั้งไว้ล่วงหน้าที่มีมาให้และโมเดลที่คุณเพิ่มด้านล่าง",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "ID โมเดลที่กำหนดเอง",
@@ -87,25 +35,9 @@
         "message": "เพิ่ม",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "โมเดลที่คุณเพิ่ม",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "บันทึกแล้ว",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "บันทึก",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "โหลดใหม่",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "บันทึก จะนำสวิตช์การตรวจจับ คีย์ API (หากมีการเปลี่ยนแปลง) และโมเดลที่เลือกไปใช้ ใช้ เพิ่ม เพื่อเก็บ ID โมเดลเพิ่มเติมไว้ในรายการ",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "โหลดการตั้งค่าไม่สำเร็จ",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "การเชื่อมต่อ",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "บันทึกคีย์แล้ว",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "ทดสอบการเชื่อมต่อ",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "คีย์ถูกต้อง",
@@ -207,17 +139,13 @@
         "message": "ID วิดีโอที่คุณดูและผลการวิเคราะห์จะไม่ถูกส่งไปยังเซิร์ฟเวอร์ TopSkip และโหมดนี้จะไม่ใช้เซิร์ฟเวอร์ TopSkip เป็นตัวสำรอง",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "ต้องตั้งค่า: เลือกผู้ให้บริการและกำหนดค่าโมเดลที่เลือกก่อนใช้ BYOK แบบส่วนตัว",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "ไม่สามารถเปลี่ยนโหมดการวิเคราะห์ได้",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "ตั้งค่าให้เสร็จ",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "สถานะไม่พร้อมใช้งาน",
@@ -369,7 +297,7 @@
     },
     "popup_debug_logging_on": {
         "message": "บันทึกการดีบักเปิดอยู่",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
     },
     "popup_auto_skip_save_error": {
         "message": "บันทึกการตั้งค่าการข้ามอัตโนมัติไม่สำเร็จ โปรดลองอีกครั้ง",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "ไม่มีช่วงสปอนเซอร์ในไทม์ไลน์นี้|ช่วงสปอนเซอร์ %count% ช่วงในไทม์ไลน์",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "รวม %total% ข้ามให้โดยอัตโนมัติ",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "ไม่มีช่วงสปอนเซอร์",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds% วินาที",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "อ่านคำบรรยายไม่ได้",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "เซิร์ฟเวอร์",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "คีย์ API ของคุณหรือโมเดลในเครื่อง",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "บันทึก",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "ความยาววิดีโอ %duration%",
@@ -641,7 +569,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "เซิร์ฟเวอร์ TopSkip",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "พร้อมใช้งาน ไม่ต้องใช้คีย์ API",
@@ -680,8 +608,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "คำบรรยายของวิดีโอปัจจุบัน",
-        "description": "Value: only the current video's captions are sent."
+        "message": "คำบรรยายพร้อมเวลา รหัสวิดีโอ และภาษาของคำบรรยาย",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "คีย์ API",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "โมเดล",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "ใช้คีย์ API ที่บันทึกไว้ในการเชื่อมต่อ",
@@ -817,7 +745,7 @@
     },
     "options_remove_model": {
         "message": "ลบโมเดลนี้",
-        "description": "Button that removes the selected custom OpenRouter model from the list."
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
     },
     "options_add_model_title": {
         "message": "เพิ่มโมเดลที่กำหนดเอง",
@@ -854,5 +782,21 @@
     "options_open_popup": {
         "message": "เปิดป๊อปอัป",
         "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "รูปแบบไม่ถูกต้อง ใช้ vendor/model",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "ไม่พบโมเดลใน OpenRouter",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "ปิด",
+        "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "การตั้งค่า TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

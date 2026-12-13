@@ -8,6 +8,7 @@ import * as v from 'valibot';
 import { PrefsBroadcast } from '@/background/messaging/broadcast-prefs-updated';
 import { PrefsPortHub } from '@/background/messaging/prefs-port-hub';
 import { BackgroundStorageAccess } from '@/background/storage/background-storage-access';
+import { OpenRouterStorage } from '@/background/storage/openrouter-storage';
 import browser from '@/shared/browser';
 import {
     ANALYSIS_MODE,
@@ -18,8 +19,10 @@ import {
     type UserPreferences,
 } from '@/shared/constants';
 import {
+    buildOpenRouterModelId,
     CHROME_BUILTIN_MODEL_ID,
     DEFAULT_DETECTION_MODEL_ID,
+    isPresetModelId,
     resolveDetectionModel,
 } from '@/shared/detection-models';
 import { PROVIDER_ID } from '@/shared/providers';
@@ -46,19 +49,24 @@ export class PrefsSyncStorage {
     private static initPromise: Promise<void> | null = null;
 
     /**
-     * Parses and validates a value from storage using `userPreferencesSchema`.
+     * Resolve legacy and custom selections separately from schema validation so a
+     * catalog read failure cannot be mistaken for corrupt preferences.
      *
-     * @param raw Untrusted value previously read from `browser.storage.local`.
-     *
-     * @returns Validated preferences and whether an unavailable provider forced a route change.
+     * @param raw Stored row before schema defaults.
+     * @param parsed Validated preferences.
      */
-    private static parseStoredPrefs(raw: unknown): { prefs: UserPreferences; replacedChrome: boolean } {
-        const parsed = v.parse(userPreferencesSchema, raw);
+    private static async resolveStoredPrefs(
+        raw: unknown,
+        parsed: UserPreferences,
+    ): Promise<{ prefs: UserPreferences; replacedChrome: boolean }> {
         const rawActiveModelId = PrefsSyncStorage.readRawActiveModelId(raw);
         const activeModelId = rawActiveModelId !== undefined && rawActiveModelId.length > 0
             ? rawActiveModelId
             : PrefsSyncStorage.legacyProviderToModelId(parsed.providerId);
-        const model = resolveDetectionModel(activeModelId, []);
+        const needsCatalog = activeModelId.startsWith(`${PROVIDER_ID.OpenRouter}:`)
+            && !isPresetModelId(PROVIDER_ID.OpenRouter, activeModelId);
+        const slugs = needsCatalog ? await OpenRouterStorage.loadCustomModelSlugs() : [];
+        const model = resolveDetectionModel(activeModelId, slugs);
         const providerId = model?.providerId
             ?? PrefsSyncStorage.providerIdFromModelId(activeModelId);
         const prefs = {
@@ -166,23 +174,43 @@ export class PrefsSyncStorage {
         if (raw === undefined) {
             return PrefsSyncStorage.defaultPrefs;
         }
-        let prefs: UserPreferences;
-        let notifyRouteChange: boolean;
-        try {
-            const parsed = PrefsSyncStorage.parseStoredPrefs(raw);
-            prefs = parsed.prefs;
-            const repaired = await PrefsSyncStorage.repairIfChanged(raw, prefs);
-            notifyRouteChange = repaired && parsed.replacedChrome;
-        } catch {
+        const parsed = v.safeParse(userPreferencesSchema, raw);
+        if (!parsed.success) {
             await PrefsSyncStorage.save(PrefsSyncStorage.defaultPrefs);
             return PrefsSyncStorage.defaultPrefs;
         }
-        if (notifyRouteChange) {
+        const { prefs, replacedChrome } = await PrefsSyncStorage.resolveStoredPrefs(raw, parsed.output);
+        // A failed upgrade write must never replace valid settings with defaults.
+        const repaired = await PrefsSyncStorage.repairIfChanged(raw, prefs).catch(() => false);
+        if (repaired && replacedChrome) {
             PrefsPortHub.broadcastPrefsUpdate(prefs);
             // A failed tab query must never reset preferences that were already repaired.
             await PrefsBroadcast.sendUpdatedToAllTabs(prefs).catch(() => undefined);
         }
         return prefs;
+    }
+
+    /**
+     * Check the persisted selection before normal catalog fallback hides the
+     * deleted ID and prevents notification of open tabs and settings pages.
+     *
+     * @param slug Custom entry already removed from the provider catalog.
+     */
+    static async repairRemovedModel(slug: string): Promise<void> {
+        await PrefsSyncStorage.ready();
+        const result = await browser.storage.local.get(STORAGE_KEY_PREFS);
+        const row = v.safeParse(userPreferencesSchema, result[STORAGE_KEY_PREFS]);
+        if (!row.success || row.output.activeModelId !== buildOpenRouterModelId(slug)) {
+            return;
+        }
+        const prefs = {
+            ...row.output,
+            providerId: PROVIDER_ID.OpenRouter,
+            activeModelId: DEFAULT_DETECTION_MODEL_ID,
+        };
+        await PrefsSyncStorage.save(prefs);
+        PrefsPortHub.broadcastPrefsUpdate(prefs);
+        await PrefsBroadcast.sendUpdatedToAllTabs(prefs);
     }
 
     /**
@@ -240,13 +268,7 @@ export class PrefsSyncStorage {
         await BackgroundStorageAccess.ready();
         const result = await browser.storage.local.get(STORAGE_KEY_PREFS);
         const raw = result[STORAGE_KEY_PREFS];
-        if (raw === undefined) {
-            await PrefsSyncStorage.save(PrefsSyncStorage.defaultPrefs);
-            return;
-        }
-        try {
-            PrefsSyncStorage.parseStoredPrefs(raw);
-        } catch {
+        if (!v.safeParse(userPreferencesSchema, raw).success) {
             await PrefsSyncStorage.save(PrefsSyncStorage.defaultPrefs);
         }
     }

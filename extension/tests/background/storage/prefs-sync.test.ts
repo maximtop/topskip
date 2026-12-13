@@ -84,6 +84,31 @@ describe('PrefsSyncStorage model migration', () => {
         expect(storageSet).toHaveBeenCalledExactlyOnceWith({ 'topskip:prefs': prefs });
     });
 
+    it.each([true, false])('keeps valid legacy settings when repair fails (persistent %s)', async (persistent) => {
+        const row = { enabled: false, providerId: 'openrouter', analysisMode: 'byok' };
+        storageGet.mockResolvedValue({ 'topskip:prefs': row });
+        const failure = new Error('write failed');
+        if (persistent) {
+            storageSet.mockRejectedValue(failure);
+        } else {
+            storageSet.mockRejectedValueOnce(failure);
+        }
+        const expected = { ...row, activeModelId: DEFAULT_DETECTION_MODEL_ID, theme: 'system' };
+        expect(await PrefsSyncStorage.load()).toEqual(expected);
+        expect(storageSet).toHaveBeenCalledExactlyOnceWith({ 'topskip:prefs': expected });
+        expect(notifyTabs).not.toHaveBeenCalled();
+        expect(notifyPorts).not.toHaveBeenCalled();
+        expect(await PrefsSyncStorage.load()).toEqual(expected);
+        expect(storageSet).toHaveBeenCalledTimes(2);
+    });
+
+    it('still replaces corrupt rows', async () => {
+        storageGet.mockResolvedValue({ 'topskip:prefs': { enabled: 'bad' } });
+        const prefs = await PrefsSyncStorage.load();
+        expect(prefs).toMatchObject({ enabled: true, analysisMode: 'server' });
+        expect(storageSet).toHaveBeenCalledExactlyOnceWith({ 'topskip:prefs': prefs });
+    });
+
     it('defaults legacy prefs to server analysis mode', async () => {
         storageGet.mockResolvedValue({
             'topskip:prefs': { enabled: true, providerId: 'openrouter' },

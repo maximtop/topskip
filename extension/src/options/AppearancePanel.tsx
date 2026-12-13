@@ -3,10 +3,16 @@
  */
 
 import { ChoiceGroup, type ChoiceOption } from '@/options/ChoiceGroup';
+import { FeedbackLine } from '@/options/FeedbackLine';
 import { THEME_PREFERENCE, type ThemePreference } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
 
 import type { ReactElement } from 'react';
+
+/**
+ * The theme picker stays silent until a preference write settles.
+ */
+export type ThemeFeedback = 'saved' | 'error' | null;
 
 /**
  * Miniature page drawn in each theme card. Light and dark previews use fixed
@@ -96,7 +102,7 @@ function getLanguageDisplayName(locale: string): string {
 export function AppearancePanel(props: {
     theme: ThemePreference;
     saving: boolean;
-    feedback: 'saved' | 'error' | null;
+    feedback: ThemeFeedback;
     locale: string;
     onThemeChange(theme: ThemePreference): void;
 }): ReactElement {
@@ -119,22 +125,16 @@ export function AppearancePanel(props: {
                         props.onThemeChange(theme);
                     }}
                 />
-                <p
-                    className={
-                        props.feedback === 'error'
-                            ? 'ts-feedback ts-feedback-error'
-                            : 'ts-feedback'
-                    }
-                    role="status"
-                >
-                    {props.feedback === null
+                <FeedbackLine
+                    error={props.feedback === 'error'}
+                    message={props.feedback === null
                         ? null
                         : translator.getMessage(
                             props.feedback === 'saved'
                                 ? 'options_theme_saved'
                                 : 'options_theme_save_error',
                         )}
-                </p>
+                />
             </section>
             <section className="ts-card">
                 <dl className="ts-definition-list ts-definition-list-flush">

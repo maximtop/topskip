@@ -5,7 +5,6 @@
 import { Modal } from '@mantine/core';
 import { useId, type FormEvent, type ReactElement } from 'react';
 
-import { buildOpenRouterModelId } from '@/shared/detection-models';
 import { translator } from '@/shared/i18n/translator';
 import { PROVIDER_ID } from '@/shared/providers';
 
@@ -97,9 +96,7 @@ export function ModelSelectionPanel(
     const providerModels = props.models.filter(
         (model) => model.providerId === providerId,
     );
-    const activeCustomSlug = props.customOpenRouterModels.find(
-        (slug) => buildOpenRouterModelId(slug) === props.activeModelId,
-    );
+    const removeLabel = translator.getMessage('options_remove_model');
 
     return (
         <section className="ts-card" data-testid="options-model-card">
@@ -160,20 +157,24 @@ export function ModelSelectionPanel(
                     >
                         {`+ ${translator.getMessage('options_add_model_link')}`}
                     </button>
-                    {activeCustomSlug === undefined ? null : (
-                        <button
-                            type="button"
-                            className="ts-btn ts-btn-ghost"
-                            disabled={props.removeBusySlug === activeCustomSlug}
-                            onClick={() => {
-                                props.onRemoveCustomModel(activeCustomSlug);
-                            }}
-                        >
-                            {translator.getMessage('options_remove_model')}
-                        </button>
-                    )}
                 </div>
             ) : null}
+            {providerId === PROVIDER_ID.OpenRouter && props.customOpenRouterModels.map((slug) => (
+                <div key={slug} className="ts-row-between">
+                    <span className="ts-num ts-custom-slug">{slug}</span>
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-ghost"
+                        aria-label={`${removeLabel} ${slug}`}
+                        disabled={props.removeBusySlug !== null}
+                        onClick={() => {
+                            props.onRemoveCustomModel(slug);
+                        }}
+                    >
+                        {removeLabel}
+                    </button>
+                </div>
+            ))}
             <p className="ts-hint">
                 {translator.getMessage(
                     activeModel?.requiresConnection === false
@@ -212,13 +213,23 @@ export function AddModelDialog(props: {
     const idPrefix = useId();
     const onSubmit = (event: FormEvent): void => {
         event.preventDefault();
-        props.onSubmit();
+        if (!props.busy && props.draft.trim()) {
+            props.onSubmit();
+        }
     };
     return (
         <Modal
             opened={props.opened}
+            closeOnEscape={!props.busy}
+            closeOnClickOutside={!props.busy}
+            closeButtonProps={{
+                'aria-label': translator.getMessage('options_close_button'),
+                disabled: props.busy,
+            }}
             onClose={() => {
-                props.onClose();
+                if (!props.busy) {
+                    props.onClose();
+                }
             }}
             title={translator.getMessage('options_add_model_title')}
             centered
@@ -232,6 +243,7 @@ export function AddModelDialog(props: {
                     <input
                         id={`${idPrefix}-slug`}
                         className="ts-input ts-num"
+                        disabled={props.busy}
                         data-autofocus
                         value={props.draft}
                         placeholder={translator.getMessage(
@@ -257,6 +269,7 @@ export function AddModelDialog(props: {
                 <div className="ts-dialog-actions">
                     <button
                         type="button"
+                        disabled={props.busy}
                         className="ts-btn ts-btn-secondary"
                         onClick={() => {
                             props.onClose();

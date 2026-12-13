@@ -8,6 +8,7 @@ import {
     canToggleDebugLogging,
     type DiagnosticsPhase,
 } from '@/options/diagnostics-state';
+import { FeedbackLine } from '@/options/FeedbackLine';
 import { DEBUG_LOG_CAP_BYTES } from '@/shared/debug-log-constants';
 import { formatBinarySize } from '@/shared/debug-log-format';
 import { translator } from '@/shared/i18n/translator';
@@ -102,54 +103,13 @@ const PREVIEW_ROWS = 14;
  */
 const SWITCH_LABEL_ID = 'ts-debug-log-switch-label';
 
-/**
- * Safe outcome-to-copy mapping; `null` while idle.
- *
- * @param feedback - Last action outcome.
- *
- * @returns Localized feedback text and whether it reports a failure.
- */
-function getDiagnosticsFeedback(
-    feedback: DiagnosticsFeedback | null,
-): { message: string; error: boolean } | null {
-    switch (feedback) {
-        case 'copied':
-            return {
-                message: translator.getMessage('options_diagnostics_copied'),
-                error: false,
-            };
-        case 'download_started':
-            return {
-                message: translator.getMessage(
-                    'options_diagnostics_download_started',
-                ),
-                error: false,
-            };
-        case 'copy_failed':
-            return {
-                message: translator.getMessage(
-                    'options_diagnostics_copy_failed',
-                ),
-                error: true,
-            };
-        case 'export_failed':
-            return {
-                message: translator.getMessage(
-                    'options_diagnostics_export_failed',
-                ),
-                error: true,
-            };
-        case 'toggle_failed':
-            return {
-                message: translator.getMessage(
-                    'options_diagnostics_toggle_failed',
-                ),
-                error: true,
-            };
-        default:
-            return null;
-    }
-}
+const DIAGNOSTICS_FEEDBACK = {
+    copied: { key: 'options_diagnostics_copied', error: false },
+    download_started: { key: 'options_diagnostics_download_started', error: false },
+    copy_failed: { key: 'options_diagnostics_copy_failed', error: true },
+    export_failed: { key: 'options_diagnostics_export_failed', error: true },
+    toggle_failed: { key: 'options_diagnostics_toggle_failed', error: true },
+} as const satisfies Record<DiagnosticsFeedback, { key: string; error: boolean }>;
 
 /**
  * Background timestamps are epoch milliseconds; the section shows them in the
@@ -335,7 +295,7 @@ export function DiagnosticsPanel(props: DiagnosticsPanelProps): ReactElement {
     const capLabel = formatBinarySize(status?.capBytes ?? DEBUG_LOG_CAP_BYTES);
     const switchDisabled = busy || !canToggleDebugLogging(phase);
     const exportDisabled = busy || !canExportDebugLog(phase);
-    const feedbackView = getDiagnosticsFeedback(feedback);
+    const feedbackView = feedback === null ? null : DIAGNOSTICS_FEEDBACK[feedback];
     const statusLine = getStatusLine(phase, status);
     const hasLog = canExportDebugLog(phase);
 
@@ -427,7 +387,8 @@ export function DiagnosticsPanel(props: DiagnosticsPanelProps): ReactElement {
                 ) : null}
                 {preview !== null && hasLog ? (
                     <DiagnosticsPreviewBlock preview={preview} />
-                ) : (
+                ) : null}
+                {phase === DIAGNOSTICS_PHASE.OffEmpty ? (
                     <div className="ts-log-empty">
                         <strong>
                             {translator.getMessage(
@@ -440,7 +401,7 @@ export function DiagnosticsPanel(props: DiagnosticsPanelProps): ReactElement {
                             )}
                         </p>
                     </div>
-                )}
+                ) : null}
                 <div className="ts-button-row">
                     <button
                         type="button"
@@ -469,19 +430,11 @@ export function DiagnosticsPanel(props: DiagnosticsPanelProps): ReactElement {
                         )}
                     </button>
                 </div>
-                {feedbackView === null ? null : (
-                    <p
-                        className={
-                            feedbackView.error
-                                ? 'ts-feedback ts-feedback-error'
-                                : 'ts-feedback'
-                        }
-                        role="status"
-                        data-testid="options-debug-log-feedback"
-                    >
-                        {feedbackView.message}
-                    </p>
-                )}
+                <FeedbackLine
+                    testId="options-debug-log-feedback"
+                    message={feedbackView === null ? null : translator.getMessage(feedbackView.key)}
+                    error={feedbackView?.error ?? false}
+                />
             </section>
         </div>
     );

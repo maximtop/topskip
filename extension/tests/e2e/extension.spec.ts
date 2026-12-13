@@ -118,7 +118,7 @@ const PAGE_BRIDGE_IDENTITY_MARKER_KEY = '__topskipE2eBridgeIdentity';
 const DEBUG_LOG_SWITCH_LABEL = 'Debug logging';
 const DEBUG_LOG_ON_PATTERN = /^Debug logging on since /u;
 const DEBUG_LOG_OFF_PATTERN = /^Debug logging off — /u;
-const POPUP_DEBUG_LOGGING_TEXT = 'Debug logging on';
+const POPUP_DEBUG_LOGGING_TEXT = 'Log · Debug logging on';
 const POPUP_FOOTER_LOG_TEXT = 'Log';
 // Bounds Diagnostics/popup status expectations; covers two 5 s status polls.
 const DEBUG_LOG_UI_TIMEOUT_MS = 10_000;
@@ -1647,6 +1647,29 @@ async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
     ).toEqual([]);
 }
 
+// Each case needs a clean profile so preferences and diagnostics cannot leak across tests.
+const uiTest = test.extend<{
+    extensionUi: { context: BrowserContext; extensionId: string; errors: string[] };
+}>({
+    extensionUi: async ({ contextOptions }, runTest) => {
+        const errors: string[] = [];
+        const context = await chromium.launchPersistentContext('', {
+            ...extensionContextOptions(),
+            ...contextOptions,
+        });
+        try {
+            trackServiceWorkerConsoleErrors(context, errors);
+            const extensionId = await getExtensionId(context);
+            await runTest({ context, extensionId, errors });
+            expectNoCollectedErrors(errors);
+        } finally {
+            await context.close();
+        }
+    },
+});
+
+const lightUiTest = uiTest.extend({ contextOptions: { colorScheme: 'light' } });
+
 test.describe('TopSkip extension', () => {
     test.setTimeout(120_000);
 
@@ -3111,157 +3134,131 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('popup renders reference layout sections', async () => {
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
+    uiTest('popup renders reference layout sections', async ({ extensionUi }) => {
+        const { context, extensionId, errors } = extensionUi;
+        await installSeededPlayback(context, 'visual-fixture');
+        const popupPage = await openPopupAndWaitForUi(
+            context,
+            extensionId,
+            errors,
         );
+        await seedPopupState(popupPage, {
+            videoId: 'visual-fixture',
+            status: 'detected',
+            durationSec: 600,
+            promoBlocks: [
+                { startSec: 92, endSec: 125 },
+                { startSec: 490, endSec: 522 },
+            ],
+        });
 
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            await installSeededPlayback(context, 'visual-fixture');
-            const extensionId = await getExtensionId(context);
-            const popupPage = await openPopupAndWaitForUi(
-                context,
-                extensionId,
-                errors,
+        await popupPage.setViewportSize({ width: 360, height: 700 });
+        await expect(popupPage.getByTestId('popup-shell')).toBeVisible();
+        await expect(
+            popupPage.getByTestId('popup-current-video'),
+        ).toBeVisible();
+        await expect(
+            popupPage.getByTestId('popup-auto-skip'),
+        ).toBeVisible();
+        await expect(
+            popupPage.getByTestId('popup-promo-blocks'),
+        ).toBeVisible();
+        await expect(
+            popupPage.getByRole('heading', {
+                name: '2 sponsor segments on this timeline',
+            }),
+        ).toBeVisible();
+        await expect(
+            popupPage.getByText('1:05 in total, skipped automatically'),
+        ).toBeVisible();
+        await expect(popupPage.getByText(/tap a segment/iu)).toHaveCount(0);
+        await expect(
+            popupPage.getByTestId('popup-timeline-segment'),
+        ).toHaveCount(2);
+        await expect(
+            popupPage.getByTestId('popup-timeline-duration'),
+        ).toHaveText('10:00');
+        await expect(popupPage.getByText('1:32–2:05')).toBeVisible();
+        await expect(popupPage.getByText('8:10–8:42')).toBeVisible();
+        await expect(
+            popupPage.getByRole('switch', { name: /enable/i }),
+        ).toBeVisible();
+        await expect(popupPage.getByTestId('popup-footer')).toBeVisible();
+        await expect(
+            popupPage.getByTestId('popup-route-link'),
+        ).toHaveText('Server');
+        const settingsButton = popupPage.getByRole('button', {
+            name: 'Settings',
+            exact: true,
+        });
+        await expect(settingsButton).toBeEnabled();
+        await expect(popupPage.getByText(/version/i)).toHaveCount(0);
+
+        // Small labels and timecodes stay readable: nothing under 12px.
+        const smallestFontPx = await popupPage.evaluate(() => {
+            const sizes = [
+                ...document.querySelectorAll('[data-testid="popup-shell"] *'),
+            ]
+                .filter((element) => [...element.childNodes].some(
+                    (node) => node.nodeType === Node.TEXT_NODE
+                            && (node.textContent ?? '').trim().length > 0,
+                ))
+                .map((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+            return Math.min(...sizes);
+        });
+        expect(smallestFontPx).toBeGreaterThanOrEqual(12);
+
+        const horizontalOverflow = await popupPage.evaluate(() => {
+            return (
+                document.documentElement.scrollWidth
+                > document.documentElement.clientWidth
             );
-            await seedPopupState(popupPage, {
-                videoId: 'visual-fixture',
-                status: 'detected',
-                durationSec: 600,
-                promoBlocks: [
-                    { startSec: 92, endSec: 125 },
-                    { startSec: 490, endSec: 522 },
-                ],
-            });
+        });
+        expect(horizontalOverflow).toBe(false);
 
-            await popupPage.setViewportSize({ width: 360, height: 700 });
-            await expect(popupPage.getByTestId('popup-shell')).toBeVisible();
-            await expect(
-                popupPage.getByTestId('popup-current-video'),
-            ).toBeVisible();
-            await expect(
-                popupPage.getByTestId('popup-auto-skip'),
-            ).toBeVisible();
-            await expect(
-                popupPage.getByTestId('popup-promo-blocks'),
-            ).toBeVisible();
-            await expect(
-                popupPage.getByRole('heading', {
-                    name: '2 sponsor segments on this timeline',
-                }),
-            ).toBeVisible();
-            await expect(
-                popupPage.getByText('1:05 in total, skipped automatically'),
-            ).toBeVisible();
-            await expect(popupPage.getByText(/tap a segment/iu)).toHaveCount(0);
-            await expect(
-                popupPage.getByTestId('popup-timeline-segment'),
-            ).toHaveCount(2);
-            await expect(
-                popupPage.getByTestId('popup-timeline-duration'),
-            ).toHaveText('10:00');
-            await expect(popupPage.getByText('1:32–2:05')).toBeVisible();
-            await expect(popupPage.getByText('8:10–8:42')).toBeVisible();
-            await expect(
-                popupPage.getByRole('switch', { name: /enable/i }),
-            ).toBeVisible();
-            await expect(popupPage.getByTestId('popup-footer')).toBeVisible();
-            await expect(
-                popupPage.getByTestId('popup-route-link'),
-            ).toHaveText('Server');
-            const settingsButton = popupPage.getByRole('button', {
-                name: 'Settings',
-                exact: true,
-            });
-            await expect(settingsButton).toBeEnabled();
-            await expect(popupPage.getByText(/version/i)).toHaveCount(0);
-
-            // Small labels and timecodes stay readable: nothing under 12px.
-            const smallestFontPx = await popupPage.evaluate(() => {
-                const sizes = [
-                    ...document.querySelectorAll('[data-testid="popup-shell"] *'),
-                ]
-                    .filter((element) => [...element.childNodes].some(
-                        (node) => node.nodeType === Node.TEXT_NODE
-                                && (node.textContent ?? '').trim().length > 0,
-                    ))
-                    .map((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-                return Math.min(...sizes);
-            });
-            expect(smallestFontPx).toBeGreaterThanOrEqual(12);
-
-            const horizontalOverflow = await popupPage.evaluate(() => {
-                return (
-                    document.documentElement.scrollWidth
-                    > document.documentElement.clientWidth
-                );
-            });
-            expect(horizontalOverflow).toBe(false);
-
-            expectNoCollectedErrors(errors);
-            await popupPage.close();
-        } finally {
-            await context.close();
-        }
+        await popupPage.close();
     });
 
-    test('options page renders redesigned shell', async () => {
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
-        );
+    uiTest('options page renders redesigned shell', async ({ extensionUi }) => {
+        const { context, extensionId, errors } = extensionUi;
+        const page = await context.newPage();
+        trackPageErrors(page, 'options', errors);
+        await page.goto(`chrome-extension://${extensionId}/options.html`, {
+            waitUntil: 'domcontentloaded',
+        });
 
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-
-            const page = await context.newPage();
-            trackPageErrors(page, 'options', errors);
-            await page.goto(`chrome-extension://${extensionId}/options.html`, {
-                waitUntil: 'domcontentloaded',
-            });
-
-            await expect(page.getByTestId('options-shell')).toBeVisible();
-            await expect(page.getByTestId('options-sidebar')).toBeVisible();
-            await expect(
-                page.getByRole('heading', { name: 'Analysis', level: 1 }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('button', { name: 'Analysis' }),
-            ).toHaveAttribute('aria-current', 'page');
-            await expect(
-                page.getByRole('button', { name: 'Appearance' }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('button', { name: 'Diagnostics' }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('button', { name: 'About' }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('button', { name: 'Shortcuts' }),
-            ).toHaveCount(0);
-            await page.getByRole('button', { name: 'About' }).click();
-            await expect(
-                page.getByRole('button', { name: 'About' }),
-            ).toHaveAttribute('aria-current', 'page');
-            await expect(
-                page.getByRole('heading', { name: 'About TopSkip' }),
-            ).toBeVisible();
-            await expect(page.getByText('Version', { exact: true })).toBeVisible();
-            const extensionVersion = await page.evaluate(() => {
-                return chrome.runtime.getManifest().version;
-            });
-            await expect(page.getByText(`v${extensionVersion}`)).toBeVisible();
-
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
-        }
+        await expect(page.getByTestId('options-shell')).toBeVisible();
+        await expect(page.getByTestId('options-sidebar')).toBeVisible();
+        await expect(
+            page.getByRole('heading', { name: 'Analysis', level: 1 }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'Analysis' }),
+        ).toHaveAttribute('aria-current', 'page');
+        await expect(
+            page.getByRole('button', { name: 'Appearance' }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'Diagnostics' }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'About' }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: 'Shortcuts' }),
+        ).toHaveCount(0);
+        await page.getByRole('button', { name: 'About' }).click();
+        await expect(
+            page.getByRole('button', { name: 'About' }),
+        ).toHaveAttribute('aria-current', 'page');
+        await expect(
+            page.getByRole('heading', { name: 'About TopSkip' }),
+        ).toBeVisible();
+        await expect(page.getByText('Version', { exact: true })).toBeVisible();
+        const extensionVersion = await page.evaluate(() => {
+            return chrome.runtime.getManifest().version;
+        });
+        await expect(page.getByText(`v${extensionVersion}`)).toBeVisible();
     });
 
     test('popup section links reuse the same settings tab', async () => {
@@ -3310,136 +3307,111 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('theme chosen in settings applies to settings and popup', async () => {
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            { ...extensionContextOptions(), colorScheme: 'light' },
+    lightUiTest('theme chosen in settings applies to settings and popup', async ({ extensionUi }) => {
+        const { context, extensionId, errors } = extensionUi;
+        const optionsPage = await context.newPage();
+        trackPageErrors(optionsPage, 'options-theme', errors);
+        await optionsPage.goto(
+            `chrome-extension://${extensionId}/options.html#appearance`,
+            { waitUntil: 'domcontentloaded' },
+        );
+        const dark = optionsPage.getByRole('radio', { name: 'Dark' });
+        await dark.click();
+        await expect(dark).toBeChecked();
+        await expect(optionsPage.locator('html')).toHaveAttribute(
+            'data-mantine-color-scheme',
+            'dark',
         );
 
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-            const optionsPage = await context.newPage();
-            trackPageErrors(optionsPage, 'options-theme', errors);
-            await optionsPage.goto(
-                `chrome-extension://${extensionId}/options.html#appearance`,
-                { waitUntil: 'domcontentloaded' },
-            );
-            const dark = optionsPage.getByRole('radio', { name: 'Dark' });
-            await dark.click();
-            await expect(dark).toBeChecked();
-            await expect(optionsPage.locator('html')).toHaveAttribute(
-                'data-mantine-color-scheme',
-                'dark',
-            );
+        await expect(optionsPage.getByText('Theme applied')).toBeVisible();
 
-            await expect(optionsPage.getByText('Theme applied')).toBeVisible();
-
-            // Capture the scheme at the first React commit, before later
-            // preference updates can mask an initial system-theme flash.
-            await context.addInitScript(() => {
-                const observer = new MutationObserver(() => {
-                    if (!document.querySelector('#root > *')) {
-                        return;
-                    }
-                    observer.disconnect();
-                    const { dataset } = document.documentElement;
-                    dataset.initialScheme = dataset.mantineColorScheme ?? 'missing';
-                });
-                observer.observe(document, { childList: true, subtree: true });
+        // Capture the scheme at the first React commit, before later
+        // preference updates can mask an initial system-theme flash.
+        await context.addInitScript(() => {
+            const observer = new MutationObserver(() => {
+                if (!document.querySelector('#root > *')) {
+                    return;
+                }
+                observer.disconnect();
+                const { dataset } = document.documentElement;
+                dataset.initialScheme = dataset.mantineColorScheme ?? 'missing';
             });
-            await optionsPage.reload();
-            await expect(optionsPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
-            const popupPage = await openPopupAndWaitForUi(
-                context,
-                extensionId,
-                errors,
-            );
-            await expect(popupPage.locator('html')).toHaveAttribute(
-                'data-mantine-color-scheme',
-                'dark',
-            );
+            observer.observe(document, { childList: true, subtree: true });
+        });
+        await optionsPage.reload();
+        await expect(optionsPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
+        const popupPage = await openPopupAndWaitForUi(
+            context,
+            extensionId,
+            errors,
+        );
+        await expect(popupPage.locator('html')).toHaveAttribute(
+            'data-mantine-color-scheme',
+            'dark',
+        );
 
-            await expect(popupPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
+        await expect(popupPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
 
-            // A live change from settings reaches the open popup too.
-            await optionsPage.bringToFront();
-            await optionsPage.getByRole('radio', { name: 'Light' }).click();
-            await expect(popupPage.locator('html')).toHaveAttribute(
-                'data-mantine-color-scheme',
-                'light',
-            );
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
-        }
+        // A live change from settings reaches the open popup too.
+        await optionsPage.bringToFront();
+        await optionsPage.getByRole('radio', { name: 'Light' }).click();
+        await expect(popupPage.locator('html')).toHaveAttribute(
+            'data-mantine-color-scheme',
+            'light',
+        );
     });
 
-    test('options page has no horizontal overflow at supported widths', async () => {
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
-        );
+    uiTest('options page has no horizontal overflow at supported widths', async ({ extensionUi }) => {
+        const { context, extensionId, errors } = extensionUi;
+        const page = await context.newPage();
+        trackPageErrors(page, 'options', errors);
 
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-            const page = await context.newPage();
-            trackPageErrors(page, 'options', errors);
+        await page.goto(`chrome-extension://${extensionId}/options.html`, {
+            waitUntil: 'domcontentloaded',
+        });
+        await page.getByTestId('options-shell').waitFor({ state: 'visible' });
+        // A stored log renders the monospace preview, the widest
+        // Diagnostics content; the sidebar click avoids a hash-only
+        // navigation (the page reads the hash on load only).
+        await seedDebugLog(page, {
+            state: DEV_DEBUG_LOG_SEED_STATE.OffStored,
+            approxBytes: DEBUG_LOG_OVERFLOW_SEED_BYTES,
+        });
 
-            await page.goto(`chrome-extension://${extensionId}/options.html`, {
-                waitUntil: 'domcontentloaded',
-            });
-            await page.getByTestId('options-shell').waitFor({ state: 'visible' });
-            // A stored log renders the monospace preview, the widest
-            // Diagnostics content; the sidebar click avoids a hash-only
-            // navigation (the page reads the hash on load only).
-            await seedDebugLog(page, {
-                state: DEV_DEBUG_LOG_SEED_STATE.OffStored,
-                approxBytes: DEBUG_LOG_OVERFLOW_SEED_BYTES,
-            });
-
-            for (const width of [360, 768, 1024]) {
-                await page.setViewportSize({ width, height: 900 });
-                await page.goto(
-                    `chrome-extension://${extensionId}/options.html`,
-                    { waitUntil: 'domcontentloaded' },
+        for (const width of [360, 768, 1024]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto(
+                `chrome-extension://${extensionId}/options.html`,
+                { waitUntil: 'domcontentloaded' },
+            );
+            await page
+                .getByTestId('options-shell')
+                .waitFor({ state: 'visible' });
+            const generalOverflow = await page.evaluate(() => {
+                return (
+                    document.documentElement.scrollWidth
+                    > document.documentElement.clientWidth
                 );
-                await page
-                    .getByTestId('options-shell')
-                    .waitFor({ state: 'visible' });
-                const generalOverflow = await page.evaluate(() => {
-                    return (
-                        document.documentElement.scrollWidth
-                        > document.documentElement.clientWidth
-                    );
-                });
-                expect(
-                    generalOverflow,
-                    `horizontal overflow at ${width}px`,
-                ).toBe(false);
+            });
+            expect(
+                generalOverflow,
+                `horizontal overflow at ${width}px`,
+            ).toBe(false);
 
-                await page.getByRole('button', { name: 'Diagnostics' }).click();
-                await page
-                    .getByTestId('options-debug-log-preview')
-                    .waitFor({ state: 'visible', timeout: DEBUG_LOG_UI_TIMEOUT_MS });
-                const diagnosticsOverflow = await page.evaluate(() => {
-                    return (
-                        document.documentElement.scrollWidth
-                        > document.documentElement.clientWidth
-                    );
-                });
-                expect(
-                    diagnosticsOverflow,
-                    `horizontal overflow at ${width}px (Diagnostics)`,
-                ).toBe(false);
-            }
-
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
+            await page.getByRole('button', { name: 'Diagnostics' }).click();
+            await page
+                .getByTestId('options-debug-log-preview')
+                .waitFor({ state: 'visible', timeout: DEBUG_LOG_UI_TIMEOUT_MS });
+            const diagnosticsOverflow = await page.evaluate(() => {
+                return (
+                    document.documentElement.scrollWidth
+                    > document.documentElement.clientWidth
+                );
+            });
+            expect(
+                diagnosticsOverflow,
+                `horizontal overflow at ${width}px (Diagnostics)`,
+            ).toBe(false);
         }
     });
 
@@ -3464,9 +3436,6 @@ test.describe('TopSkip extension', () => {
             await expect(
                 popupPage.getByTestId('popup-debug-logging-indicator'),
             ).toBeVisible({ timeout: DEBUG_LOG_UI_TIMEOUT_MS });
-            // color-contrast is disabled: known issues with Mantine's
-            // teal-on-light-teal button and dimmed summary text. Fixing
-            // these requires design-level decisions (tracked separately).
             const popupResults = await new AxeBuilder({ page: popupPage })
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
                 .disableRules(['color-contrast'])

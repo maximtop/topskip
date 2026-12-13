@@ -7,7 +7,7 @@ import * as v from 'valibot';
 
 import browser from '@/shared/browser';
 import { STORAGE_KEY_OPENROUTER } from '@/shared/constants';
-import { isOpenRouterBuiltinModelSlug } from '@/shared/openrouter-model-presets';
+import { isOpenRouterBuiltinModelSlug, OPENROUTER_DEFAULT_MODEL_SLUG } from '@/shared/openrouter-model-presets';
 
 /**
  * Persisted OpenRouter / LLM settings (`browser.storage.local`, background
@@ -20,7 +20,7 @@ export interface OpenRouterConfig {
     apiKey: string;
 
     /**
-     * Selected OpenRouter model slug, or empty string when not configured.
+     * Older installs stored an empty slug for the preselected preset.
      */
     model: string;
 
@@ -45,7 +45,7 @@ export class OpenRouterStorage {
      */
     private static readonly defaultConfig: OpenRouterConfig = {
         apiKey: '',
-        model: '',
+        model: OPENROUTER_DEFAULT_MODEL_SLUG,
         customModels: [],
     };
 
@@ -57,20 +57,21 @@ export class OpenRouterStorage {
      * @returns Validated config
      */
     private static parseStored(raw: unknown): OpenRouterConfig {
-        return v.parse(openRouterConfigSchema, raw);
+        const config = v.parse(openRouterConfigSchema, raw);
+        return config.model === '' ? { ...config, model: OPENROUTER_DEFAULT_MODEL_SLUG } : config;
     }
 
     /**
      * Ensures the active custom-only `model` slug appears in `customModels` for
-     * older stored rows; persists when the list changes.
+     * older stored rows before either consumer resolves a selection.
      *
      * @param c - Parsed config
      *
-     * @returns Normalized config (possibly persisted)
+     * @returns Normalized config, retaining identity when no migration is needed
      */
-    private static async migrateCustomModelsFromModel(
+    private static withLegacyModel(
         c: OpenRouterConfig,
-    ): Promise<OpenRouterConfig> {
+    ): OpenRouterConfig {
         const modelTrimmed = c.model.trim();
         if (
             modelTrimmed.length === 0
@@ -79,12 +80,19 @@ export class OpenRouterStorage {
         ) {
             return c;
         }
-        const next: OpenRouterConfig = {
+        return {
             ...c,
             customModels: [...c.customModels, modelTrimmed],
         };
-        await browser.storage.local.set({ [STORAGE_KEY_OPENROUTER]: next });
-        return next;
+    }
+
+    /**
+     * Preference reads need the same catalog as settings without triggering provider writes.
+     */
+    static async loadCustomModelSlugs(): Promise<string[]> {
+        const result = await browser.storage.local.get(STORAGE_KEY_OPENROUTER);
+        const parsed = v.safeParse(openRouterConfigSchema, result[STORAGE_KEY_OPENROUTER]);
+        return parsed.success ? OpenRouterStorage.withLegacyModel(parsed.output).customModels : [];
     }
 
     /**
@@ -100,7 +108,11 @@ export class OpenRouterStorage {
         }
         try {
             const parsed = OpenRouterStorage.parseStored(raw);
-            return await OpenRouterStorage.migrateCustomModelsFromModel(parsed);
+            const next = OpenRouterStorage.withLegacyModel(parsed);
+            if (next !== parsed) {
+                await OpenRouterStorage.save(next);
+            }
+            return next;
         } catch {
             await browser.storage.local.set({
                 [STORAGE_KEY_OPENROUTER]: {

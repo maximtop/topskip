@@ -28,15 +28,17 @@ import {
     CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION,
     CAPTION_PAGE_BRIDGE_SOURCE,
 } from '../../src/content/captions/caption-page-bridge-contract';
+import { MAX_PLAYBACK_DELTA_SEC } from '../../src/content/skip-logic';
 import {
     BYTES_PER_KIB,
+    SKIP_START_SEC,
     STORAGE_KEY_DEBUG_LOG_PREFIX,
 } from '../../src/shared/constants';
 import {
     DEBUG_LOG_CAP_BYTES,
     DEBUG_LOG_PERSISTED_OVERHEAD_BYTES,
 } from '../../src/shared/debug-log-constants';
-import { DEBUG_LOG_EVENT } from '../../src/shared/debug-log-events';
+import { DEBUG_LOG_EVENT, type DebugLogEventName } from '../../src/shared/debug-log-events';
 import { buildDebugLogFileName } from '../../src/shared/debug-log-format';
 import {
     CONTENT_SCRIPT_PROTOCOL_VERSION,
@@ -54,6 +56,7 @@ import {
     readCapturedClipboardText,
     readDebugLogStorageBytes,
     seedDebugLog,
+    sendExtensionRuntimeMessage,
     trackPageErrors,
     trackServiceWorkerConsoleErrors,
     waitForPopupUi,
@@ -142,6 +145,7 @@ const DEBUG_LOG_SETTLE_MS = 1_500;
 const DEBUG_LOG_LATE_REPLY_WAIT_MS = 500;
 // Block delivery settles shortly after the ready poll (see the polling test).
 const BLOCK_DELIVERY_SETTLE_MS = 300;
+const EARLY_PROMO_BLOCK = { startSec: 4, endSec: 24, confidence: 'high' } as const;
 // Processing polls before the mocked job turns ready.
 const POLLING_BACKEND_PROCESSING_POLLS = 2;
 // Fixture loads after a near-cap seed; each adds several events.
@@ -929,9 +933,7 @@ async function seedFreshLocalServerCache(
                             algorithmVersion: fixture.algorithmVersion,
                             sourceResultId: 'result-e2eFixture1-server-v8',
                             freshness: { expiresAtMs: 4_102_444_800_000 },
-                            promoBlocks: [
-                                { startSec: 4, endSec: 24, confidence: 'high' },
-                            ],
+                            promoBlocks: [fixture.promoBlock],
                             storedAtMs,
                         },
                     },
@@ -964,6 +966,7 @@ async function seedFreshLocalServerCache(
             languageCode: E2E_CAPTION_LANGUAGE,
             transcriptHash,
             defaultTranscriptHash: E2E_TRANSCRIPT_HASH,
+            promoBlock: EARLY_PROMO_BLOCK,
         },
     );
 }
@@ -1171,6 +1174,105 @@ function findEventLineIndex(
     );
 }
 
+async function waitForFixtureEvent(
+    extensionPage: Page,
+    eventName: DebugLogEventName,
+): Promise<void> {
+    const pattern = eventLinePattern(eventName);
+    await expect.poll(async () => {
+        const preview = await sendExtensionRuntimeMessage(extensionPage, {
+            type: TOPSKIP_MESSAGE.GET_DEBUG_LOG_PREVIEW,
+        });
+        if (typeof preview !== 'object' || preview === null || !('text' in preview)
+            || typeof preview.text !== 'string') {
+            throw new Error('Missing debug log preview');
+        }
+        return preview.text.split('\n').some(
+            (line) => pattern.test(line) && line.includes(`v=${E2E_VIDEO_ID}`),
+        );
+    }, {
+        message: `Waiting for ${eventName} from the fixture`,
+        timeout: DEBUG_LOG_UI_TIMEOUT_MS,
+        intervals: [100],
+    }).toBe(true);
+}
+
+// The positioning seek ends before playback. Observe the crossing in capture
+// phase, before the content listener can move currentTime to the block end.
+async function playThroughBoundary(
+    page: Page,
+    input: { start: number; boundary: number; rate: number; until: number; expectSkip: boolean },
+): Promise<number> {
+    return page.evaluate(async (options) => {
+        const video = document.querySelector('video');
+        if (!(video instanceof HTMLVideoElement)) {
+            throw new Error('Missing fixture video.');
+        }
+        if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
+            await new Promise<void>((resolve, reject) => {
+                video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+                video.addEventListener('error', () => reject(new Error('video error')), { once: true });
+            });
+        }
+        video.muted = true;
+        video.playbackRate = options.rate;
+        await new Promise<void>((resolve) => {
+            video.addEventListener('seeked', () => resolve(), { once: true });
+            video.currentTime = options.start;
+        });
+        return new Promise<number>((resolve, reject) => {
+            let previous = video.currentTime;
+            let crossed = false;
+            const deadline = window.setTimeout(() => reject(new Error('Playback did not reach target')), 12_000);
+            const observe = (event: Event): void => {
+                const current = video.currentTime;
+                const crossesBoundary = previous < options.boundary && current >= options.boundary;
+                if (crossesBoundary && !video.seeking && current - previous <= options.maxDelta) {
+                    crossed = true;
+                }
+                previous = current;
+                if (current > options.until && (!options.expectSkip || event.type === 'seeked')) {
+                    window.clearTimeout(deadline);
+                    video.removeEventListener('timeupdate', observe, true);
+                    video.removeEventListener('seeked', observe);
+                    if (!crossed) {
+                        reject(new Error('Missing natural playback across the boundary'));
+                        return;
+                    }
+                    resolve(current);
+                }
+            };
+            if (options.expectSkip) {
+                video.addEventListener('seeked', observe);
+            }
+            video.addEventListener('timeupdate', observe, true);
+            void video.play().catch(reject);
+        });
+    }, { ...input, maxDelta: MAX_PLAYBACK_DELTA_SEC });
+}
+
+async function expectCacheSkip(page: Page): Promise<void> {
+    const minimumTarget = EARLY_PROMO_BLOCK.endSec - 1;
+    const time = await playThroughBoundary(page, {
+        start: EARLY_PROMO_BLOCK.startSec - 1,
+        boundary: EARLY_PROMO_BLOCK.startSec,
+        rate: 1,
+        until: minimumTarget,
+        expectSkip: true,
+    });
+    expect(time).toBeGreaterThan(minimumTarget);
+}
+
+async function playWithoutBlocks(page: Page, until: number): Promise<number> {
+    return playThroughBoundary(page, {
+        start: 27,
+        boundary: SKIP_START_SEC,
+        rate: 4,
+        until,
+        expectSkip: false,
+    });
+}
+
 /**
  * Asserts that the listed events appear in this order (each after the
  * previous match).
@@ -1228,7 +1330,7 @@ async function startPollingBackend(
         sourceResultId: 'result-e2eFixture1-server-v8',
         freshness: { expiresAtMs: E2E_RESULT_FRESHNESS_EXPIRES_AT_MS },
         promoBlocks: [
-            { startSec: 4, endSec: 24, confidence: 'high' },
+            EARLY_PROMO_BLOCK,
             { startSec: 35, endSec: 45, confidence: 'medium' },
         ],
     };
@@ -1677,54 +1779,8 @@ test.describe('TopSkip extension', () => {
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
 
             await page.waitForSelector('video', { state: 'attached' });
-            await page.evaluate(async () => {
-                const video = document.querySelector('video');
-                if (!video) {
-                    throw new Error('no video');
-                }
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-            });
-
-            await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                video.muted = true;
-                video.playbackRate = 4;
-                void video.play();
-            });
-
-            await expect
-                .poll(
-                    async () => page.evaluate(() => {
-                        const video = document.querySelector(
-                            'video',
-                        ) as HTMLVideoElement;
-                        return video.currentTime;
-                    }),
-                    { timeout: 90_000 },
-                )
-                .toBeGreaterThan(31);
-
-            const t = await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                return video.currentTime;
-            });
+            const t = await playWithoutBlocks(page, 31);
+            expect(t).toBeGreaterThan(31);
             expect(t).toBeLessThan(55);
 
             expectNoCollectedErrors(errors);
@@ -1890,7 +1946,7 @@ test.describe('TopSkip extension', () => {
                         sourceResultId: 'result-e2eFixture1-server-v8',
                         freshness: { expiresAtMs: 4_102_444_800_000 },
                         promoBlocks: [
-                            { startSec: 4, endSec: 24, confidence: 'high' },
+                            EARLY_PROMO_BLOCK,
                         ],
                     }),
                 );
@@ -1959,43 +2015,9 @@ test.describe('TopSkip extension', () => {
                 analysisMode: 'server',
                 serverSessionId: expect.any(String),
             });
+            await waitForFixtureEvent(routeProbePage, DEBUG_LOG_EVENT.BlocksReceived);
             await routeProbePage.close();
-
-            await page.evaluate(async () => {
-                const video = document.querySelector('video');
-                if (!(video instanceof HTMLVideoElement)) {
-                    throw new Error('Missing fixture video.');
-                }
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-                video.muted = true;
-                video.playbackRate = 1;
-                void video.play();
-            });
-
-            await expect
-                .poll(
-                    async () => page.evaluate(() => {
-                        const video = document.querySelector(
-                            'video',
-                        ) as HTMLVideoElement;
-                        return video.currentTime;
-                    }),
-                    { timeout: 12_000 },
-                )
-                .toBeGreaterThan(23);
+            await expectCacheSkip(page);
 
             const popupPage = await openPopupAndWaitForUi(
                 context,
@@ -2043,7 +2065,7 @@ test.describe('TopSkip extension', () => {
             sourceResultId: 'result-e2eFixture1-server-v8',
             freshness: { expiresAtMs: 4_102_444_800_000 },
             promoBlocks: [
-                { startSec: 4, endSec: 24, confidence: 'high' },
+                EARLY_PROMO_BLOCK,
                 { startSec: 35, endSec: 45, confidence: 'medium' },
             ],
         };
@@ -2810,46 +2832,13 @@ test.describe('TopSkip extension', () => {
                 errors,
             );
             await seedFreshLocalServerCache(warmupPopup);
-            await warmupPopup.close();
 
             const page = await context.newPage();
             trackPageErrors(page, 'fixture-local-cache', errors);
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
-            await page.evaluate(async () => {
-                const video = document.querySelector('video');
-                if (!(video instanceof HTMLVideoElement)) {
-                    throw new Error('Missing fixture video.');
-                }
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-                video.muted = true;
-                video.playbackRate = 1;
-                void video.play();
-            });
-
-            await expect
-                .poll(
-                    async () => page.evaluate(() => {
-                        const video = document.querySelector(
-                            'video',
-                        ) as HTMLVideoElement;
-                        return video.currentTime;
-                    }),
-                    { timeout: 12_000 },
-                )
-                .toBeGreaterThan(23);
+            await waitForFixtureEvent(warmupPopup, DEBUG_LOG_EVENT.BlocksReceived);
+            await warmupPopup.close();
+            await expectCacheSkip(page);
             expect(backendRequests).toEqual([]);
 
             await page.close();
@@ -2962,44 +2951,7 @@ test.describe('TopSkip extension', () => {
             await page.waitForTimeout(1_000);
             expect(analysisRequestCount).toBe(1);
 
-            await page.evaluate(async () => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-            });
-
-            await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                video.muted = true;
-                video.playbackRate = 4;
-                void video.play();
-            });
-
-            await page.waitForTimeout(12_000);
-
-            const t = await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                return video.currentTime;
-            });
-
+            const t = await playWithoutBlocks(page, 40);
             expect(t).toBeGreaterThan(40);
             expect(t).toBeLessThan(58);
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import {
     createServer,
@@ -68,6 +69,9 @@ import { E2E_BACKEND_ORIGIN } from './global-setup';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const extensionPath = path.resolve(currentDir, '../../dist');
+// Requests carry the version the build copies from the source manifest, which exists before any build.
+const sourceManifestPath = path.resolve(currentDir, '../../src/manifest.json');
+const EXTENSION_VERSION = (JSON.parse(readFileSync(sourceManifestPath, 'utf8')) as { version: string }).version;
 const E2E_SERVER_API_VERSION = 1;
 const E2E_SERVER_ALGORITHM_VERSION = 'server-v8';
 const E2E_VIDEO_ID = 'e2eFixture1';
@@ -1966,7 +1970,7 @@ test.describe('TopSkip extension', () => {
                 const request: unknown = JSON.parse(body) as unknown;
                 expect(request).toMatchObject({
                     videoId: E2E_VIDEO_ID,
-                    extensionVersion: '0.1.0',
+                    extensionVersion: EXTENSION_VERSION,
                     languageCode: E2E_CAPTION_LANGUAGE,
                     segments: E2E_CAPTION_SEGMENTS,
                     client: {
@@ -2065,7 +2069,7 @@ test.describe('TopSkip extension', () => {
             req.on('end', () => {
                 expect(JSON.parse(body)).toMatchObject({
                     videoId: E2E_VIDEO_ID,
-                    extensionVersion: '0.1.0',
+                    extensionVersion: EXTENSION_VERSION,
                     languageCode: E2E_CAPTION_LANGUAGE,
                     segments: E2E_CAPTION_SEGMENTS,
                 });
@@ -2143,7 +2147,7 @@ test.describe('TopSkip extension', () => {
             ).resolves.toMatchObject({
                 ok: true,
                 protocolVersion: CONTENT_SCRIPT_PROTOCOL_VERSION,
-                extensionVersion: '0.1.0',
+                extensionVersion: EXTENSION_VERSION,
                 videoId: E2E_VIDEO_ID,
                 enabled: true,
                 analysisMode: 'server',
@@ -2217,7 +2221,7 @@ test.describe('TopSkip extension', () => {
                 req.on('end', () => {
                     expect(JSON.parse(body)).toMatchObject({
                         videoId: E2E_VIDEO_ID,
-                        extensionVersion: '0.1.0',
+                        extensionVersion: EXTENSION_VERSION,
                         languageCode: E2E_CAPTION_LANGUAGE,
                         segments: E2E_CAPTION_SEGMENTS,
                     });
@@ -2681,7 +2685,7 @@ test.describe('TopSkip extension', () => {
                 source: 'server',
                 serverFailure: {
                     apiVersion: E2E_SERVER_API_VERSION,
-                    extensionVersion: '0.1.0',
+                    extensionVersion: EXTENSION_VERSION,
                 },
             } as const;
             await seedPopupState(setupPage, {
@@ -2802,7 +2806,7 @@ test.describe('TopSkip extension', () => {
                     code: 'internal_error',
                     apiVersion: E2E_SERVER_API_VERSION,
                     algorithmVersion: E2E_SERVER_ALGORITHM_VERSION,
-                    extensionVersion: '0.1.0',
+                    extensionVersion: EXTENSION_VERSION,
                 },
             });
 
@@ -3955,7 +3959,7 @@ test.describe('TopSkip extension', () => {
                     code: 'internal_error',
                     supportId: 'support-e2e-debug-log',
                     apiVersion: E2E_SERVER_API_VERSION,
-                    extensionVersion: '0.1.0',
+                    extensionVersion: EXTENSION_VERSION,
                 },
             });
             const popupPage = await openPopupAndWaitForUi(

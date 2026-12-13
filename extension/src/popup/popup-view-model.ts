@@ -21,7 +21,6 @@ import {
     type ProviderAvailabilityMessage,
     type ServerAnalysisFailureContext,
 } from '@/shared/messages';
-import { formatSecondsAsTimecode } from '@/shared/promo-range-format';
 import { PROVIDER_HOST_ACCESS_STATUS } from '@/shared/provider-host-permissions';
 import { PROVIDER_ID } from '@/shared/providers';
 import {
@@ -31,6 +30,7 @@ import {
     getServerFailureReportAction,
     type ServerFailureCategory,
 } from '@/shared/server-analysis-failure';
+import { formatSecondsAsTimecode } from '@/shared/timecode-format';
 
 import type { ActiveConnectionState } from '@/popup/preferences-store';
 

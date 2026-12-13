@@ -1,5 +1,5 @@
 /**
- * @file Inline icons shared by settings and the toolbar.
+ * @file Inline icons for the settings page.
  */
 
 import type { ReactElement } from 'react';

@@ -9,7 +9,7 @@ import {
 } from '@/popup/popup-view-model';
 import { PERCENT_SCALE } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
-import { formatSecondsAsTimecode } from '@/shared/promo-range-format';
+import { formatSecondsAsTimecode } from '@/shared/timecode-format';
 
 import type { ReactElement } from 'react';
 

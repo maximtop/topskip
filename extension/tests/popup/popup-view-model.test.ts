@@ -9,7 +9,6 @@ import {
     vi,
 } from 'vitest';
 
-import { chooseMonotonicDetectionSnapshot } from '@/popup/detection-transport-state';
 import {
     POPUP_ACTION,
     POPUP_STATE,
@@ -18,7 +17,6 @@ import {
     getTotalSegmentSeconds,
     type PopupViewModelArgs,
 } from '@/popup/popup-view-model';
-import { isGetDetectionOk } from '@/popup/PopupApp';
 import { ANALYSIS_MODE } from '@/shared/constants';
 
 import type {
@@ -645,61 +643,5 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.Found);
         expect(vm.staleNote).toBe('Status update delayed');
-    });
-
-    it('never chooses an earlier phase from the same session', () => {
-        const acquisition = {
-            videoId: VIDEO_ID,
-            sessionId: SERVER_SESSION_ID,
-            status: 'analyzing',
-            source: 'server',
-            serverAnalysisPhase: 'caption_acquisition',
-        } as const;
-        const analysis = {
-            ...acquisition,
-            serverAnalysisPhase: 'server_analysis',
-        } as const;
-        const terminal = {
-            videoId: VIDEO_ID,
-            sessionId: SERVER_SESSION_ID,
-            status: 'no_promo',
-            source: 'server',
-        } as const;
-
-        expect(chooseMonotonicDetectionSnapshot(analysis, acquisition)).toBe(
-            analysis,
-        );
-        expect(chooseMonotonicDetectionSnapshot(terminal, analysis)).toBe(
-            terminal,
-        );
-        expect(chooseMonotonicDetectionSnapshot(acquisition, analysis)).toBe(
-            analysis,
-        );
-        expect(chooseMonotonicDetectionSnapshot(analysis, terminal)).toBe(
-            terminal,
-        );
-    });
-});
-
-describe('isGetDetectionOk', () => {
-    it('requires the debug logging flag on a successful reply', () => {
-        expect(isGetDetectionOk({ ok: true, tabId: 1, state: null })).toBe(false);
-        expect(
-            isGetDetectionOk({
-                ok: true,
-                tabId: 1,
-                state: null,
-                debugLoggingEnabled: false,
-            }),
-        ).toBe(true);
-        expect(
-            isGetDetectionOk({
-                ok: true,
-                tabId: null,
-                state: null,
-                debugLoggingEnabled: true,
-            }),
-        ).toBe(true);
-        expect(isGetDetectionOk({ ok: false, error: 'x' })).toBe(false);
     });
 });

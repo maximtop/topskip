@@ -12,35 +12,6 @@ import {
 import { THEME_PREFERENCE, type ThemePreference } from '@/shared/constants';
 
 /**
- * Instrument Sans and Martian Mono ship inside the extension (`fonts/`, see
- * the page HTML `@font-face` rules); the system stack covers scripts the
- * bundled Latin subsets do not.
- */
-const fontStack = [
-    '"Instrument Sans"',
-    'system-ui',
-    '-apple-system',
-    '"Segoe UI"',
-    'Roboto',
-    'Helvetica',
-    'Arial',
-    'sans-serif',
-    '"Apple Color Emoji"',
-    '"Segoe UI Emoji"',
-].join(', ');
-
-const monospaceStack = [
-    '"Martian Mono"',
-    'ui-monospace',
-    'SFMono-Regular',
-    '"SF Mono"',
-    'Menlo',
-    'Consolas',
-    '"Liberation Mono"',
-    'monospace',
-].join(', ');
-
-/**
  * TopSkip brand blue, built around the toolbar icon's `#2563eb` so filled
  * controls match the mark. Shade 6 is the light-mode fill; dark mode uses the
  * lighter shade 4 for contrast on slate surfaces.
@@ -59,7 +30,7 @@ const brand: MantineColorsTuple = [
 ];
 
 /**
- * Success green (distinct from brand teal for semantic clarity).
+ * Success green.
  */
 const success: MantineColorsTuple = [
     '#ebfbee',
@@ -143,8 +114,8 @@ const dark: MantineColorsTuple = [
 /**
  * Shared Mantine theme for popup and options entry points.
  *
- * This is the single source of truth for the TopSkip design system.
- * All color, typography, spacing, radius, and component defaults live here.
+ * The shared stylesheet maps fonts and surface colors in both schemes.
+ * Mantine still needs named shade scales and component defaults.
  */
 export const topskipTheme = createTheme({
     primaryColor: 'brand',
@@ -161,11 +132,7 @@ export const topskipTheme = createTheme({
     autoContrast: true,
     luminanceThreshold: 0.3,
 
-    fontFamily: fontStack,
-    fontFamilyMonospace: monospaceStack,
-
     headings: {
-        fontFamily: fontStack,
         fontWeight: '700',
         sizes: {
             h1: { fontSize: '2rem', lineHeight: '1.1' },

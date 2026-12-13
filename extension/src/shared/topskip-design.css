@@ -1,15 +1,19 @@
 /*
  * TopSkip design tokens shared by the popup and the options page.
  *
- * The palette follows the approved Chapters direction: cool neutral surfaces,
+ * The palette uses cool neutral surfaces,
  * one blue accent taken from the existing icon, and an amber mark reserved
  * for sponsor segments. Mantine sets `data-mantine-color-scheme` on <html>
  * from the stored theme preference, so both themes key off that attribute.
  */
 :root {
-    --ts-bg: oklch(0.97454 0.00793 253.85);
+    --ts-light-bg: oklch(0.97454 0.00793 253.85);
+    --ts-light-fg: oklch(0.20768 0.03982 265.75);
+    --ts-dark-bg: var(--ts-light-fg);
+    --ts-dark-fg: oklch(0.98415 0.00341 247.86);
+    --ts-bg: var(--ts-light-bg);
     --ts-surface: oklch(1 0 0);
-    --ts-fg: oklch(0.20768 0.03982 265.75);
+    --ts-fg: var(--ts-light-fg);
     --ts-muted: oklch(0.44553 0.03745 257.28);
     --ts-border: oklch(0.913 0.0173 256.28);
     --ts-border-strong: color-mix(in oklch, var(--ts-border) 70%, var(--ts-muted));
@@ -30,13 +34,13 @@
 }
 
 :root[data-mantine-color-scheme='dark'] {
-    --ts-bg: oklch(0.20768 0.03982 265.75);
+    --ts-bg: var(--ts-dark-bg);
     --ts-surface: oklch(0.2795 0.03685 260.03);
-    --ts-fg: oklch(0.98415 0.00341 247.86);
+    --ts-fg: var(--ts-dark-fg);
     --ts-muted: oklch(0.86898 0.01985 252.89);
     --ts-border: oklch(0.3717 0.03916 257.29);
     --ts-accent: oklch(0.75 0.15 262.88);
-    --ts-on-accent: oklch(0.20768 0.03982 265.75);
+    --ts-on-accent: var(--ts-dark-bg);
     --ts-mark: oklch(0.8 0.15 65);
     --ts-danger: oklch(0.75 0.15 27);
     color-scheme: dark;
@@ -174,6 +178,24 @@ body {
 
 .ts-switch:hover .ts-switch-track {
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--ts-accent) 18%, transparent);
+}
+
+.ts-nav-label,
+.ts-meta,
+.ts-log-pre,
+.ts-num,
+.ts-time-row,
+.ts-chapter-time,
+.ts-chapter-dur {
+    font-family: var(--ts-font-mono);
+    font-stretch: 87.5%;
+}
+
+.ts-num,
+.ts-time-row,
+.ts-chapter-time,
+.ts-chapter-dur {
+    font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -35,14 +35,6 @@ describe('topskipTheme', () => {
         }
     });
 
-    it('uses the bundled design fonts with system fallbacks', () => {
-        expect(topskipTheme.fontFamily).toMatch(/^"Instrument Sans", system-ui/u);
-        expect(topskipTheme.fontFamilyMonospace).toMatch(
-            /^"Martian Mono", ui-monospace/u,
-        );
-        expect(topskipTheme.fontFamily).not.toContain('Inter');
-    });
-
     it('maps the stored theme onto Mantine color schemes', () => {
         expect(toMantineColorScheme('light')).toBe('light');
         expect(toMantineColorScheme('dark')).toBe('dark');
@@ -101,7 +93,6 @@ describe('topskipTheme', () => {
         expect(topskipTheme.spacing?.sm).toBe('0.625rem');
         expect(topskipTheme.spacing?.md).toBe('1rem');
         expect(topskipTheme.radius?.md).toBe('0.5rem');
-        expect(topskipTheme.fontFamily).toContain('system-ui');
     });
 
     it('defines component defaults for key components', () => {

@@ -3436,9 +3436,6 @@ test.describe('TopSkip extension', () => {
             await expect(
                 popupPage.getByTestId('popup-debug-logging-indicator'),
             ).toBeVisible({ timeout: DEBUG_LOG_UI_TIMEOUT_MS });
-            // color-contrast is disabled: known issues with Mantine's
-            // teal-on-light-teal button and dimmed summary text. Fixing
-            // these requires design-level decisions (tracked separately).
             const popupResults = await new AxeBuilder({ page: popupPage })
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
                 .disableRules(['color-contrast'])

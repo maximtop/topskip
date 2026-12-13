@@ -140,11 +140,7 @@ type ProviderListGetOkPayload = Extract<GetProviderListResponse, { ok: true }>;
  * Sidebar order. Label and description keys stay literal so
  * `pnpm locales info --unused` still recognises them as used.
  */
-const OPTIONS_SECTIONS: {
-    id: OptionsSection;
-    labelKey: string;
-    descriptionKey: string;
-}[] = [
+const OPTIONS_SECTIONS = [
     {
         id: OPTIONS_SECTION.Analysis,
         labelKey: 'options_section_analysis',
@@ -165,9 +161,9 @@ const OPTIONS_SECTIONS: {
         labelKey: 'options_section_about',
         descriptionKey: 'options_section_about_description',
     },
-];
+] as const;
 
-const DEFAULT_OPTIONS_SECTION: OptionsSection = OPTIONS_SECTION.Analysis;
+const DEFAULT_OPTIONS_SECTION: OptionsSection = OPTIONS_SECTIONS[0].id;
 
 /**
  * Hash ids that older builds and bookmarks used for today's sections.

@@ -17,6 +17,7 @@ import { ANALYSIS_MODE } from '@/shared/constants';
 import type {
     PlaybackPositionResponse,
     PromoDetectionStatePayload,
+    ServerAnalysisFailureContext,
 } from '@/shared/messages';
 
 const SERVER_SESSION_ID = '00000000-0000-4000-8000-000000000001';
@@ -90,9 +91,12 @@ const detected: PromoDetectionStatePayload = {
 
 /**
  * Server snapshot carrying one typed failure code.
+ *
+ * @param code - Failure returned by the server.
+ * @param retryAfterSec - Optional retry delay supplied by the server.
  */
 function serverFailure(
-    code: string,
+    code: ServerAnalysisFailureContext['code'],
     retryAfterSec?: number,
 ): PromoDetectionStatePayload {
     return {
@@ -101,8 +105,7 @@ function serverFailure(
         status: 'unavailable',
         source: 'server',
         serverFailure: {
-            // Codes come from the shared contract; the cast keeps fixtures short.
-            code: code as never,
+            code,
             apiVersion: 1,
             extensionVersion: '0.1.0',
             ...(retryAfterSec === undefined ? {} : { retryAfterSec }),
@@ -247,9 +250,11 @@ describe('buildPopupViewModel', () => {
     });
 
     it('falls back to the player duration and clamps the playhead', () => {
+        const detectionState = { ...detected };
+        delete detectionState.durationSec;
         const vm = buildPopupViewModel({
             ...baseArgs,
-            detectionState: { ...detected, durationSec: undefined },
+            detectionState,
             playback: playbackAt(900, 800),
         });
         expect(vm.track?.durationSec).toBe(800);
@@ -316,7 +321,7 @@ describe('buildPopupViewModel', () => {
         ['rate_limited', POPUP_STATE.ServerBusy, [POPUP_ACTION.Retry]],
         ['client_upgrade_required', POPUP_STATE.UpdateRequired, []],
         ['video_too_long', POPUP_STATE.VideoUnsupported, [POPUP_ACTION.Report]],
-    ])('maps server failure %s to %s', (code, state, actions) => {
+    ] as const)('maps server failure %s to %s', (code, state, actions) => {
         const vm = buildPopupViewModel({
             ...baseArgs,
             detectionState: serverFailure(code),

@@ -2,6 +2,7 @@ import {
 
     afterEach,
     beforeEach,
+    assert,
     describe,
     expect,
     it,
@@ -22,7 +23,7 @@ const mocks = vi.hoisted(() => ({
         removeListener: vi.fn(),
     },
     connectOnMessage: {
-        addListener: vi.fn(),
+        addListener: vi.fn<(listener: (msg: unknown) => void) => void>(),
         removeListener: vi.fn(),
     },
 }));
@@ -194,8 +195,8 @@ describe('PreferencesStore', () => {
         const store = new PreferencesStore();
         await store.load();
         store.connectPort();
-        const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0][0] as (msg: unknown) => void;
+        const listener = mocks.connectOnMessage.addListener.mock.calls[0]?.[0];
+        assert.isDefined(listener);
 
         listener({
             type: 'TOPSKIP_PREFS_UPDATED',
@@ -484,7 +485,7 @@ describe('PreferencesStore', () => {
 
         // Grab the listener that was registered
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         // Simulate a message from the background
         listener({
@@ -508,7 +509,7 @@ describe('PreferencesStore', () => {
         const store = new PreferencesStore();
         store.connectPort();
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         listener({
             type: TOPSKIP_MESSAGE.PREFS_UPDATED,
@@ -529,7 +530,7 @@ describe('PreferencesStore', () => {
         store.connectPort();
 
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         listener({ type: 'UNKNOWN_TYPE' });
         expect(store.enabled).toBe(true);
@@ -599,7 +600,7 @@ describe('PreferencesStore', () => {
         store.connectPort();
 
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         // Simulate provider change arriving on port
         listener({
@@ -622,7 +623,7 @@ describe('PreferencesStore', () => {
 
         store.connectPort();
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         // Same provider as loaded ('openrouter')
         listener({
@@ -713,7 +714,7 @@ describe('PreferencesStore', () => {
 
         store.connectPort();
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         listener({
             type: TOPSKIP_MESSAGE.PREFS_UPDATED,

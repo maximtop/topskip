@@ -3264,6 +3264,32 @@ test.describe('TopSkip extension', () => {
         }
     });
 
+    test('popup section links reuse the same settings tab', async () => {
+        const errors: string[] = [];
+        const context = await chromium.launchPersistentContext('', extensionContextOptions());
+        try {
+            const extensionId = await getExtensionId(context);
+            const popup = await openPopupAndWaitForUi(context, extensionId, errors);
+            const optionsUrl = `chrome-extension://${extensionId}/options.html`;
+            const countTabs = (): number => {
+                return context.pages().filter((page) => page.url().startsWith(optionsUrl)).length;
+            };
+            const opened = context.waitForEvent('page');
+            await popup.getByTestId('popup-log-link').or(popup.getByTestId('popup-debug-logging-indicator')).click();
+            const options = await opened;
+            await expect(options.getByRole('heading', { level: 1, name: 'Diagnostics' })).toBeVisible();
+            expect(countTabs()).toBe(1);
+            await popup.bringToFront();
+            await popup.getByTestId('popup-route-link').click();
+            await expect(options.getByRole('heading', { level: 1, name: 'Analysis' })).toBeVisible();
+            await expect.poll(() => options.evaluate(() => document.visibilityState)).toBe('visible');
+            expect(countTabs()).toBe(1);
+            expectNoCollectedErrors(errors);
+        } finally {
+            await context.close();
+        }
+    });
+
     test('a settings load error remains visible across all sections', async () => {
         const context = await chromium.launchPersistentContext('', extensionContextOptions());
         try {
@@ -3580,8 +3606,7 @@ test.describe('TopSkip extension', () => {
             await popupOn.close();
 
             await setDebugLoggingSwitch(optionsPage, false);
-            // The deep link reads the hash on load only; it must not flip the
-            // switch.
+            // Opening Diagnostics must not flip the switch.
             const deepLinkPage = await openOptionsDiagnostics(
                 context,
                 extensionId,

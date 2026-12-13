@@ -15,8 +15,6 @@ import {
     AboutSettingsSection,
     OptionsSidebar,
     ProviderChoiceCards,
-    getOptionsSectionLabel,
-    parseOptionsSectionHash,
 } from '@/options/options';
 import { topskipTheme } from '@/shared/theme';
 
@@ -175,31 +173,6 @@ describe('OptionsSidebar', () => {
         expect(order).toEqual([...order].sort((a, b) => a - b));
         expect(html).toContain('aria-current="page"');
         expect(html).not.toContain('Shortcuts');
-    });
-});
-
-describe('parseOptionsSectionHash', () => {
-    it('resolves known section hashes and rejects everything else', () => {
-        expect(parseOptionsSectionHash('#analysis')).toBe('analysis');
-        expect(parseOptionsSectionHash('#appearance')).toBe('appearance');
-        expect(parseOptionsSectionHash('#diagnostics')).toBe('diagnostics');
-        expect(parseOptionsSectionHash('#about')).toBe('about');
-        expect(parseOptionsSectionHash('diagnostics')).toBe('diagnostics');
-        expect(parseOptionsSectionHash('#nope')).toBeNull();
-        expect(parseOptionsSectionHash('#shortcuts')).toBeNull();
-        expect(parseOptionsSectionHash('')).toBeNull();
-        expect(parseOptionsSectionHash('#')).toBeNull();
-    });
-
-    it('keeps the old General deep link working', () => {
-        expect(parseOptionsSectionHash('#general')).toBe('analysis');
-    });
-});
-
-describe('getOptionsSectionLabel', () => {
-    it('returns the localized label for a section', () => {
-        expect(getOptionsSectionLabel('diagnostics')).toBe('Diagnostics');
-        expect(getOptionsSectionLabel('analysis')).toBe('Analysis');
     });
 });
 

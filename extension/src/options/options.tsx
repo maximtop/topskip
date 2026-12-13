@@ -36,7 +36,7 @@ import {
     ConnectionPanel,
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
-import { OPTIONS_DIAGNOSTICS_REQUEST_TIMEOUT_MS, OPTIONS_SECTION_HASH_PREFIX } from '@/options/constants';
+import { OPTIONS_DIAGNOSTICS_REQUEST_TIMEOUT_MS } from '@/options/constants';
 import { DiagnosticsSection } from '@/options/DiagnosticsSection';
 import {
     AddModelDialog,
@@ -87,6 +87,7 @@ import {
     type ValidateOpenRouterModelResponse,
     isPrefsPortMessage,
 } from '@/shared/messages';
+import { OPTIONS_SECTION_KEY, parseOptionsSectionHash } from '@/shared/options-section';
 import {
     PROVIDER_HOST_ACCESS_REQUEST_OUTCOME,
     PROVIDER_HOST_ACCESS_STATUS,
@@ -160,13 +161,6 @@ const OPTIONS_SECTIONS = [
 const DEFAULT_OPTIONS_SECTION: OptionsSection = OPTIONS_SECTIONS[0].id;
 
 /**
- * Hash ids that older builds and bookmarks used for today's sections.
- */
-const LEGACY_SECTION_ALIASES: Record<string, OptionsSection> = {
-    general: OPTIONS_SECTION.Analysis,
-};
-
-/**
  * Finds the sidebar entry for a section.
  *
  * @param sectionId - Section to look up.
@@ -178,33 +172,6 @@ function getSectionEntry(sectionId: OptionsSection): (typeof OPTIONS_SECTIONS)[n
         OPTIONS_SECTIONS.find((entry) => entry.id === sectionId)
         ?? OPTIONS_SECTIONS[0]
     );
-}
-
-/**
- * One localized label per section, shared by the sidebar and section titles.
- *
- * @param sectionId - Section to label.
- *
- * @returns Localized section label.
- */
-export function getOptionsSectionLabel(sectionId: OptionsSection): string {
-    return translator.getMessage(getSectionEntry(sectionId).labelKey);
-}
-
-/**
- * Resolves `options.html#<section>` so a section can be opened directly
- * without changing any setting; unknown hashes fall back to the default.
- *
- * @param hash - `window.location.hash` (with or without the `#`).
- *
- * @returns Matching section id, or `null` when the hash names none.
- */
-export function parseOptionsSectionHash(hash: string): OptionsSection | null {
-    const id = hash.startsWith(OPTIONS_SECTION_HASH_PREFIX)
-        ? hash.slice(OPTIONS_SECTION_HASH_PREFIX.length)
-        : hash;
-    const section = OPTIONS_SECTIONS.find((entry) => entry.id === id);
-    return section?.id ?? LEGACY_SECTION_ALIASES[id] ?? null;
 }
 
 /**
@@ -269,7 +236,7 @@ export function OptionsSidebar(props: {
                             aria-current={active ? 'page' : undefined}
                             onClick={() => props.onSectionChange(section.id)}
                         >
-                            {getOptionsSectionLabel(section.id)}
+                            {translator.getMessage(section.labelKey)}
                         </button>
                     );
                 })}
@@ -716,7 +683,6 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
     const [removeBusySlug, setRemoveBusySlug] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [activeSection, setActiveSection] = useState<OptionsSection>(
-        // Read once on load; the page never writes the hash back.
         () => parseOptionsSectionHash(window.location.hash)
             ?? DEFAULT_OPTIONS_SECTION,
     );
@@ -724,6 +690,51 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
     useEffect(() => {
         setColorScheme(toMantineColorScheme(theme));
     }, [setColorScheme, theme]);
+
+    useEffect(() => {
+        let cancelled = false;
+        let changed = false;
+        const applySection = (value: unknown): void => {
+            if (typeof value !== 'string') {
+                return;
+            }
+            const target = parseOptionsSectionHash(value);
+            if (target) {
+                setActiveSection(target);
+            }
+        };
+        const consume = (value: unknown): void => {
+            if (value !== undefined) {
+                applySection(value);
+                void browser.storage.session.remove(OPTIONS_SECTION_KEY);
+            }
+        };
+        const onChange = (
+            changes: Record<string, { newValue?: unknown }>,
+            area: string,
+        ): void => {
+            if (area === 'session' && OPTIONS_SECTION_KEY in changes) {
+                changed = true;
+                consume(changes[OPTIONS_SECTION_KEY]?.newValue);
+            }
+        };
+        const onHashChange = (): void => {
+            applySection(window.location.hash);
+        };
+        // Subscribe before reading so a newer click wins over a delayed startup read.
+        browser.storage.onChanged.addListener(onChange);
+        window.addEventListener('hashchange', onHashChange);
+        void browser.storage.session.get(OPTIONS_SECTION_KEY).then((values) => {
+            if (!cancelled && !changed) {
+                consume(values[OPTIONS_SECTION_KEY]);
+            }
+        });
+        return () => {
+            cancelled = true;
+            browser.storage.onChanged.removeListener(onChange);
+            window.removeEventListener('hashchange', onHashChange);
+        };
+    }, []);
 
     const activeModel = models.find((model) => model.id === activeModelId);
     const usesChromeModel = analysisMode === ANALYSIS_MODE.Byok

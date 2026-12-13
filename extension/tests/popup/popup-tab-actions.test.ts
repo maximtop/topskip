@@ -11,11 +11,13 @@ import {
 import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import { PopupTabActions } from '@/popup/popup-tab-actions';
 import { TOPSKIP_MESSAGE } from '@/shared/messages';
+import { OPTIONS_SECTION_KEY } from '@/shared/options-section';
 
 const mocks = vi.hoisted(() => ({
     tabsSendMessage: vi.fn(),
     tabsReload: vi.fn(),
-    tabsCreate: vi.fn(),
+    set: vi.fn(),
+    remove: vi.fn(),
     openOptionsPage: vi.fn(),
 }));
 
@@ -24,8 +26,9 @@ vi.mock('@/shared/browser', () => ({
         tabs: {
             sendMessage: mocks.tabsSendMessage,
             reload: mocks.tabsReload,
-            create: mocks.tabsCreate,
+
         },
+        storage: { session: { set: mocks.set, remove: mocks.remove } },
         runtime: {
             openOptionsPage: mocks.openOptionsPage,
             getURL: (path: string) => `chrome-extension://id/${path}`,
@@ -38,7 +41,7 @@ const TAB_ID = 7;
 describe('PopupTabActions', () => {
     beforeEach(() => {
         mocks.tabsReload.mockResolvedValue(undefined);
-        mocks.tabsCreate.mockResolvedValue(undefined);
+
         mocks.openOptionsPage.mockResolvedValue(undefined);
     });
 
@@ -127,13 +130,18 @@ describe('PopupTabActions', () => {
         expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
     });
 
-    it('deep-links settings sections and opens the page otherwise', async () => {
+    it('publishes the section before opening and leaves plain settings alone', async () => {
         await PopupTabActions.openOptions('diagnostics');
-        expect(mocks.tabsCreate).toHaveBeenCalledWith({
-            url: 'chrome-extension://id/options.html#diagnostics',
-        });
-
+        expect(mocks.set).toHaveBeenCalledWith({ [OPTIONS_SECTION_KEY]: '#diagnostics' });
+        expect(mocks.set).toHaveBeenCalledBefore(mocks.openOptionsPage);
         await PopupTabActions.openOptions();
-        expect(mocks.openOptionsPage).toHaveBeenCalledOnce();
+        expect(mocks.set).toHaveBeenCalledOnce();
+        expect(mocks.openOptionsPage).toHaveBeenCalledTimes(2);
+    });
+
+    it('clears an undeliverable destination', async () => {
+        mocks.openOptionsPage.mockRejectedValue(new Error('unavailable'));
+        await expect(PopupTabActions.openOptions('analysis')).rejects.toThrow('unavailable');
+        expect(mocks.remove).toHaveBeenCalledWith(OPTIONS_SECTION_KEY);
     });
 });

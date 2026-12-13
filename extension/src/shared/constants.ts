@@ -194,13 +194,7 @@ export const CAPTION_CAPTURE_VERBOSE_LOGS = typeof TOPSKIP_CAPTION_CAPTURE_VERBO
     && TOPSKIP_CAPTION_CAPTURE_VERBOSE_LOGS;
 
 /**
- * Options page file inside the extension package.
- */
-export const OPTIONS_PAGE_PATH = 'options.html';
-
-/**
- * Options page sections; the popup deep-links to them as
- * `options.html#<section>`.
+ * Navigation targets shared by the popup and options page.
  */
 export const OPTIONS_SECTION = {
     Analysis: 'analysis',

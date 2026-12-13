@@ -5,20 +5,19 @@
 import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import browser from '@/shared/browser';
 import {
-    OPTIONS_PAGE_PATH,
-    type OptionsSection,
-} from '@/shared/constants';
-import {
     TOPSKIP_MESSAGE,
     type RetryAnalysisResponse,
     type PlaybackPositionResponse,
 } from '@/shared/messages';
+import { OPTIONS_SECTION_KEY, formatSectionHash } from '@/shared/options-section';
 import { withReplyTimeout } from '@/ui/with-reply-timeout';
+
+import type { OptionsSection } from '@/shared/constants';
 
 /**
  * Popup actions that reach the active tab or open settings. The tab id comes
  * from the background's detection reply, so the popup needs no `tabs`
- * permission: `tabs.sendMessage`, `tabs.reload` and `tabs.create` work
+ * permission: `tabs.sendMessage`, `tabs.reload` and `runtime.openOptionsPage` work
  * without it. Static API only.
  */
 export class PopupTabActions {
@@ -98,20 +97,23 @@ export class PopupTabActions {
     }
 
     /**
-     * Opens settings, optionally at one section. `openOptionsPage` cannot
-     * carry a hash, so deep links open the page URL directly.
+     * Store the target before focus moves and the popup closes.
      *
-     * @param section - Section to show, or `undefined` for the default.
+     * @param section - Omit to keep the current section on an open page.
      *
-     * @returns Promise resolved once the page was requested.
+     * @throws {Error} When the browser cannot open settings.
      */
     static async openOptions(section?: OptionsSection): Promise<void> {
-        if (section === undefined) {
-            await browser.runtime.openOptionsPage();
-            return;
+        if (section !== undefined) {
+            await browser.storage.session.set({ [OPTIONS_SECTION_KEY]: formatSectionHash(section) });
         }
-        await browser.tabs.create({
-            url: browser.runtime.getURL(`${OPTIONS_PAGE_PATH}#${section}`),
-        });
+        try {
+            await browser.runtime.openOptionsPage();
+        } catch (error) {
+            if (section !== undefined) {
+                await browser.storage.session.remove(OPTIONS_SECTION_KEY);
+            }
+            throw error;
+        }
     }
 }

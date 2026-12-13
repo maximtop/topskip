@@ -2855,7 +2855,7 @@ test.describe('TopSkip extension', () => {
                     optionsPage.getByRole('heading', { name: 'Connection', exact: true }),
                 ).toBeVisible();
                 const provider = optionsPage.getByRole('combobox', { name: 'Provider' });
-                await expect(provider.locator('option')).toContainText([
+                await expect(provider.locator('option')).toHaveText([
                     'OpenRouter',
                     'OpenAI',
                 ]);

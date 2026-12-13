@@ -714,11 +714,7 @@ function OptionsApp(): ReactElement {
 
     // Only the selected model's provider needs a key, so settings show that
     // one connection instead of every provider's.
-    const activeConnection = activeModel?.requiresConnection
-        ? connections.find(
-            (entry) => entry.providerId === activeModel.providerId,
-        )
-        : undefined;
+    const activeConnection = connections.find((entry) => entry.requiredForActiveModel);
 
     const loadSettings = useCallback((): Promise<boolean> => {
         const onFailure = (): false => {
@@ -849,8 +845,8 @@ function OptionsApp(): ReactElement {
 
     const onModelChange = async (modelId: string): Promise<void> => {
         setError(null);
-        const previousModelId = activeModelId;
-        setActiveModelId(modelId);
+        // The selection and its connection controls must come from the same
+        // catalog response, even when refreshing the catalog fails.
         try {
             const res: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.SET_ACTIVE_MODEL,
@@ -864,7 +860,6 @@ function OptionsApp(): ReactElement {
                 const rawError: unknown = typeof res === 'object' && res !== null
                     ? Reflect.get(res, 'error')
                     : null;
-                setActiveModelId(previousModelId);
                 setError(
                     typeof rawError === 'string'
                         ? rawError
@@ -874,7 +869,6 @@ function OptionsApp(): ReactElement {
             }
             await reloadSettings();
         } catch (e) {
-            setActiveModelId(previousModelId);
             setError(getErrorMessage(e));
         }
     };

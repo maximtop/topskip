@@ -7,6 +7,16 @@ import {
     vi,
 } from 'vitest';
 
+const notifyTabs = vi.fn();
+const notifyPorts = vi.fn();
+
+vi.mock('@/background/messaging/broadcast-prefs-updated', () => ({
+    PrefsBroadcast: { sendUpdatedToAllTabs: notifyTabs },
+}));
+vi.mock('@/background/messaging/prefs-port-hub', () => ({
+    PrefsPortHub: { broadcastPrefsUpdate: notifyPorts },
+}));
+
 const storageGet = vi.fn();
 const storageSet = vi.fn();
 
@@ -28,6 +38,8 @@ describe('PrefsSyncStorage model migration', () => {
     beforeEach(() => {
         storageGet.mockReset();
         storageSet.mockReset();
+        notifyTabs.mockReset().mockResolvedValue(undefined);
+        notifyPorts.mockReset();
     });
 
     it('adds activeModelId to existing OpenRouter prefs', async () => {
@@ -40,12 +52,36 @@ describe('PrefsSyncStorage model migration', () => {
         expect(storageSet).toHaveBeenCalled();
     });
 
-    it('maps old Chrome provider prefs to the built-in model id', async () => {
+    it.each([
+        { providerId: 'chrome-prompt-api' },
+        { providerId: 'chrome-prompt-api', activeModelId: CHROME_BUILTIN_MODEL_ID },
+        { providerId: 'openrouter', activeModelId: CHROME_BUILTIN_MODEL_ID },
+    ])('repairs and publishes an unavailable Chrome selection once (%#)', async (selection) => {
+        const retained = { enabled: false, analysisMode: 'byok', theme: 'light' };
+        const expected = { ...retained, providerId: 'openrouter', activeModelId: DEFAULT_DETECTION_MODEL_ID };
+        storageGet.mockResolvedValueOnce({ 'topskip:prefs': { ...retained, ...selection } })
+            .mockResolvedValue({ 'topskip:prefs': expected });
+
+        expect(await PrefsSyncStorage.load()).toEqual(expected);
+        expect(await PrefsSyncStorage.load()).toEqual(expected);
+
+        expect(storageSet).toHaveBeenCalledExactlyOnceWith({ 'topskip:prefs': expected });
+        expect(notifyTabs).toHaveBeenCalledExactlyOnceWith(expected);
+        expect(notifyPorts).toHaveBeenCalledExactlyOnceWith(expected);
+        expect(storageSet).toHaveBeenCalledBefore(notifyTabs);
+        expect(storageSet).toHaveBeenCalledBefore(notifyPorts);
+    });
+
+    it('retains repaired preferences when tab notification fails', async () => {
         storageGet.mockResolvedValue({
-            'topskip:prefs': { enabled: true, providerId: 'chrome-prompt-api' },
+            'topskip:prefs': { enabled: false, providerId: 'chrome-prompt-api', theme: 'dark' },
         });
+        notifyTabs.mockRejectedValueOnce(new Error('tab query failed'));
         const prefs = await PrefsSyncStorage.load();
-        expect(prefs.activeModelId).toBe(CHROME_BUILTIN_MODEL_ID);
+        expect(prefs).toMatchObject({ activeModelId: DEFAULT_DETECTION_MODEL_ID, enabled: false, theme: 'dark' });
+        expect(notifyTabs).toHaveBeenCalledOnce();
+        expect(notifyPorts).toHaveBeenCalledExactlyOnceWith(prefs);
+        expect(storageSet).toHaveBeenCalledExactlyOnceWith({ 'topskip:prefs': prefs });
     });
 
     it('defaults legacy prefs to server analysis mode', async () => {

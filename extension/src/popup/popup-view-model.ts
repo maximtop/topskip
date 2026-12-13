@@ -16,17 +16,13 @@ import {
     CONNECTION_STATUS,
     PROMO_DETECTION_SOURCE,
     SERVER_ANALYSIS_PHASE,
-    type ConnectionStatus,
     type PlaybackPositionResponse,
     type PromoDetectionStatePayload,
     type ProviderAvailabilityMessage,
     type ServerAnalysisFailureContext,
 } from '@/shared/messages';
 import { formatSecondsAsTimecode } from '@/shared/promo-range-format';
-import {
-    PROVIDER_HOST_ACCESS_STATUS,
-    type ProviderHostAccessStatus,
-} from '@/shared/provider-host-permissions';
+import { PROVIDER_HOST_ACCESS_STATUS } from '@/shared/provider-host-permissions';
 import { PROVIDER_ID } from '@/shared/providers';
 import {
     SERVER_FAILURE_CATEGORY,
@@ -35,6 +31,8 @@ import {
     getServerFailureReportAction,
     type ServerFailureCategory,
 } from '@/shared/server-analysis-failure';
+
+import type { ActiveConnectionState } from '@/popup/preferences-store';
 
 /**
  * Every screen the popup can show. Each id maps to one copy and layout entry
@@ -244,27 +242,6 @@ export interface PopupViewModel {
      * Accessible name for the logging link when logging is on.
      */
     debugLoggingLabel: string | null;
-}
-
-/**
- * Saved-key and host-grant state of the provider behind the active BYOK
- * model; `null` when the model needs no connection.
- */
-export interface ActiveConnectionState {
-    /**
-     * Whether the provider has a saved key.
-     */
-    status: ConnectionStatus;
-
-    /**
-     * Browser grant independent of the saved key.
-     */
-    hostAccessStatus: ProviderHostAccessStatus;
-
-    /**
-     * Host named in the permission prompt.
-     */
-    hostLabel: string;
 }
 
 /**

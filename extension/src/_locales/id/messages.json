@@ -107,10 +107,6 @@
         "message": "Simpan menerapkan sakelar deteksi, kunci API (jika diubah), dan model yang dipilih. Gunakan Tambahkan untuk menyimpan ID model tambahan ke daftar Anda.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Proses latar belakang ekstensi tidak merespons. Klik Muat ulang atau muat ulang ekstensi di chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Gagal memuat pengaturan",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Memuat status…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip sedang membaca tab saat ini.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Lewati otomatis dijeda",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Aktifkan lagi lewati otomatis untuk melewati segmen sponsor.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Tidak ada yang dilewati sampai Anda mengaktifkannya lagi.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Buka video YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Video ini tidak dapat dianalisis",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Video ini tidak memiliki subtitel.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Pengaturan Anda berfungsi. Pemutaran tetap berjalan normal.",

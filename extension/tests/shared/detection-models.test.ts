@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildOpenAiModelId,
     buildOpenRouterModelId,
+    CHROME_BUILTIN_MODEL_ID,
     DEBUG_LOG_CUSTOM_MODEL_ID,
     DEFAULT_DETECTION_MODEL_ID,
     getBuiltinDetectionModels,
@@ -15,7 +16,7 @@ import { OPENROUTER_DEFAULT_MODEL_SLUG } from '@/shared/openrouter-model-presets
 import { PROVIDER_ID } from '@/shared/providers';
 
 describe('detection model catalog', () => {
-    it('includes OpenRouter, OpenAI, and Chrome built-in models', () => {
+    it('only offers providers enabled for this build', () => {
         const models = getBuiltinDetectionModels();
         expect(
             models.some((m) => m.providerId === PROVIDER_ID.OpenRouter),
@@ -25,7 +26,10 @@ describe('detection model catalog', () => {
         );
         expect(
             models.some((m) => m.providerId === PROVIDER_ID.ChromePromptApi),
-        ).toBe(true);
+        ).toBe(false);
+        expect(getBuiltinDetectionModels(true).some((m) => m.id === CHROME_BUILTIN_MODEL_ID)).toBe(true);
+        expect(resolveDetectionModel(CHROME_BUILTIN_MODEL_ID, [])?.id).toBe(DEFAULT_DETECTION_MODEL_ID);
+        expect(toDebugLogModelId(PROVIDER_ID.ChromePromptApi, CHROME_BUILTIN_MODEL_ID)).toBe(CHROME_BUILTIN_MODEL_ID);
     });
 
     it('builds and resolves custom OpenRouter model ids', () => {

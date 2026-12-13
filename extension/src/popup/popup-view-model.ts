@@ -2,7 +2,7 @@
  * @file Derive localized toolbar content from preferences, detection and playback.
  */
 
-import { DEFAULT_PROMO_BLOCK_DURATION_SEC } from '@topskip/common/promo-block';
+import { resolvePromoBlockEnd } from '@topskip/common/promo-block';
 import {
     PROMO_DETECTION_STATUS,
     type PromoBlock,
@@ -12,19 +12,17 @@ import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import { ANALYSIS_MODE, type AnalysisMode } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
 import {
+    CAPTION_CAPTURE_FAILURE_REASON,
     CONNECTION_STATUS,
     PROMO_DETECTION_SOURCE,
     SERVER_ANALYSIS_PHASE,
-    type ConnectionStatus,
     type PlaybackPositionResponse,
     type PromoDetectionStatePayload,
     type ProviderAvailabilityMessage,
+    type ServerAnalysisFailureContext,
 } from '@/shared/messages';
 import { formatSecondsAsTimecode } from '@/shared/promo-range-format';
-import {
-    PROVIDER_HOST_ACCESS_STATUS,
-    type ProviderHostAccessStatus,
-} from '@/shared/provider-host-permissions';
+import { PROVIDER_HOST_ACCESS_STATUS } from '@/shared/provider-host-permissions';
 import { PROVIDER_ID } from '@/shared/providers';
 import {
     SERVER_FAILURE_CATEGORY,
@@ -33,6 +31,8 @@ import {
     getServerFailureReportAction,
     type ServerFailureCategory,
 } from '@/shared/server-analysis-failure';
+
+import type { ActiveConnectionState } from '@/popup/preferences-store';
 
 /**
  * Every screen the popup can show. Each id maps to one copy and layout entry
@@ -69,13 +69,12 @@ export const POPUP_STATE = {
 export type PopupState = (typeof POPUP_STATE)[keyof typeof POPUP_STATE];
 
 /**
- * How the video track is drawn: a scanning sweep while work runs, plain
- * when there is nothing to mark, and amber marks for found segments.
+ * The scanning sweep hides marks during analysis. A static track shows
+ * any known marks even when skipping is paused.
  */
 export const POPUP_TRACK_MODE = {
     Scan: 'scan',
-    Plain: 'plain',
-    Segments: 'segments',
+    Static: 'static',
 } as const;
 
 /**
@@ -126,6 +125,11 @@ export interface PopupTrackSegment {
      * End used for both the mark and the duration label.
      */
     endSec: number;
+
+    /**
+     * A duration limit does not turn an estimated end into a detected one.
+     */
+    approximate: boolean;
 }
 
 /**
@@ -197,7 +201,7 @@ export interface PopupViewModel {
     /**
      * Explanation beneath the headline.
      */
-    sub: string;
+    sub: string | null;
 
     /**
      * Additional guidance such as a partial coverage warning.
@@ -238,27 +242,6 @@ export interface PopupViewModel {
      * Accessible name for the logging link when logging is on.
      */
     debugLoggingLabel: string | null;
-}
-
-/**
- * Saved-key and host-grant state of the provider behind the active BYOK
- * model; `null` when the model needs no connection.
- */
-export interface ActiveConnectionState {
-    /**
-     * Whether the provider has a saved key.
-     */
-    status: ConnectionStatus;
-
-    /**
-     * Browser grant independent of the saved key.
-     */
-    hostAccessStatus: ProviderHostAccessStatus;
-
-    /**
-     * Host named in the permission prompt.
-     */
-    hostLabel: string;
 }
 
 /**
@@ -355,7 +338,7 @@ interface PopupStateLayout {
     /**
      * Catalog key for the explanation.
      */
-    subKey: string;
+    subKey: string | null;
 
     /**
      * Optional guidance for this screen.
@@ -376,7 +359,7 @@ interface PopupStateLayout {
 const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
     [POPUP_STATE.Loading]: {
         headlineKey: 'popup_loading_title',
-        subKey: 'popup_loading_sub',
+        subKey: null,
         noteKey: null,
         track: null,
         actions: [],
@@ -391,8 +374,8 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
     [POPUP_STATE.Paused]: {
         headlineKey: 'popup_paused_title',
         subKey: 'popup_paused_sub',
-        noteKey: 'popup_paused_note',
-        track: POPUP_TRACK_MODE.Plain,
+        noteKey: null,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.NoVideo]: {
@@ -420,84 +403,84 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
         headlineKey: 'popup_found_title',
         subKey: 'popup_found_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Segments,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.NoSegments]: {
         headlineKey: 'popup_no_segments_title',
         subKey: 'popup_no_segments_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.CaptureError]: {
         headlineKey: 'popup_capture_error_title',
         subKey: 'popup_capture_error_sub',
         noteKey: 'popup_capture_error_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Reload, POPUP_ACTION.Report],
     },
     [POPUP_STATE.Interrupted]: {
         headlineKey: 'popup_interrupted_title',
         subKey: 'popup_interrupted_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Reload],
     },
     [POPUP_STATE.ServerError]: {
         headlineKey: 'popup_server_error_title',
         subKey: 'popup_server_error_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry, POPUP_ACTION.Report],
     },
     [POPUP_STATE.ServerBusy]: {
         headlineKey: 'popup_server_busy_title',
         subKey: 'popup_server_busy_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry],
     },
     [POPUP_STATE.UpdateRequired]: {
         headlineKey: 'popup_update_required_title',
         subKey: 'popup_update_required_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.VideoUnsupported]: {
         headlineKey: 'popup_video_unsupported_title',
         subKey: 'popup_video_unsupported_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Report],
     },
     [POPUP_STATE.ByokKeyMissing]: {
         headlineKey: 'popup_byok_key_missing_title',
         subKey: 'popup_byok_key_missing_sub',
         noteKey: 'popup_byok_private_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ByokAccessMissing]: {
         headlineKey: 'popup_byok_access_missing_title',
         subKey: 'popup_byok_access_missing_sub',
         noteKey: 'popup_byok_private_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ByokSetup]: {
         headlineKey: 'popup_byok_setup_title',
         subKey: 'popup_byok_setup_sub',
         noteKey: 'popup_byok_private_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ChromeDownloadRequired]: {
         headlineKey: 'popup_chrome_download_title',
         subKey: 'popup_chrome_download_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ChromeDownloading]: {
@@ -511,21 +494,21 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
         headlineKey: 'popup_chrome_unavailable_title',
         subKey: 'popup_chrome_unavailable_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.AnalysisFailed]: {
         headlineKey: 'popup_analysis_failed_title',
         subKey: 'popup_analysis_failed_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry, POPUP_ACTION.Settings],
     },
     [POPUP_STATE.AnalysisUnavailable]: {
         headlineKey: 'popup_analysis_unavailable_title',
         subKey: 'popup_analysis_unavailable_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry],
     },
 };
@@ -593,24 +576,8 @@ function isServerSource(state: PromoDetectionStatePayload): boolean {
 }
 
 /**
- * End of a block; blocks without a usable end span the shared default.
- *
- * @param block - Promo block from the analysis.
- *
- * @returns End time in seconds.
- */
-export function getPromoBlockEndSec(block: PromoBlock): number {
-    if (block.endSec !== undefined && block.endSec > block.startSec) {
-        return block.endSec;
-    }
-    return block.startSec + DEFAULT_PROMO_BLOCK_DURATION_SEC;
-}
-
-/**
- * Picks the detection snapshot that still describes the page. After an SPA
- * navigation the player already reports the new video while the background
- * may still hold the previous one; that stale result must not be drawn on
- * the new video's track.
+ * The background can retain a result after navigation. Only a matching
+ * playback reply confirms that its marks and retry actions still apply.
  *
  * @param args - Detection snapshot and the live player position.
  *
@@ -620,14 +587,9 @@ function currentDetection(
     args: PopupViewModelArgs,
 ): PromoDetectionStatePayload | null {
     const state = args.detectionState;
-    const playbackVideoId = args.playback?.videoId ?? null;
-    if (state === null) {
-        return null;
-    }
-    if (playbackVideoId !== null && playbackVideoId !== state.videoId) {
-        return null;
-    }
-    return state;
+    return state !== null && args.playback?.videoId === state.videoId
+        ? state
+        : null;
 }
 
 /**
@@ -635,17 +597,17 @@ function currentDetection(
  * They are shown even without a video so the user can fix them up front.
  *
  * @param args - Current preferences and provider readiness.
+ * @param provider - Same localized provider label as in the footer.
  *
  * @returns Setup state, or `null` when BYOK is ready or not selected.
  */
 function classifyByokSetup(
     args: PopupViewModelArgs,
+    provider: string,
 ): PopupClassification | null {
     if (args.analysisMode !== ANALYSIS_MODE.Byok) {
         return null;
     }
-    const provider = args.providerDisplayName.trim()
-        || translator.getMessage('popup_route_byok');
     if (
         args.providerId === PROVIDER_ID.ChromePromptApi
         && args.chromeModelAvailability !== null
@@ -672,17 +634,13 @@ function classifyByokSetup(
 /**
  * Maps a typed Server failure to its screen and report link.
  *
- * @param state - Snapshot carrying `serverFailure`.
+ * @param failure - Stable failure details for the current server request.
  *
  * @returns Classified failure screen.
  */
 function classifyServerFailureState(
-    state: PromoDetectionStatePayload,
+    failure: ServerAnalysisFailureContext,
 ): PopupClassification {
-    const failure = state.serverFailure;
-    if (failure === undefined) {
-        return { state: POPUP_STATE.ServerError };
-    }
     const category = classifyServerFailure(failure.code);
     const popupState = SERVER_FAILURE_STATE[category];
     const reportAction = getServerFailureReportAction(failure.code);
@@ -718,7 +676,12 @@ function classifyDetection(
 ): PopupClassification {
     const fromServer = isServerSource(state);
     if (fromServer && state.serverFailure !== undefined) {
-        return classifyServerFailureState(state);
+        return classifyServerFailureState(state.serverFailure);
+    }
+    if (state.source === PROMO_DETECTION_SOURCE.LocalProvider && state.captureFailureReason !== undefined) {
+        return state.captureFailureReason === CAPTION_CAPTURE_FAILURE_REASON.CaptionsUnavailable
+            ? { state: POPUP_STATE.VideoUnsupported, subKey: 'popup_no_captions_sub' }
+            : { state: POPUP_STATE.CaptureError };
     }
     switch (state.status) {
         case PROMO_DETECTION_STATUS.Analyzing:
@@ -766,12 +729,14 @@ function classifyDetection(
  *
  * @param args - Current preferences, readiness and detection state.
  * @param detection - Snapshot for the current video, if any.
+ * @param routeLabel - Footer label for provider-specific guidance.
  *
  * @returns Classified screen.
  */
 function classifyPopupState(
     args: PopupViewModelArgs,
     detection: PromoDetectionStatePayload | null,
+    routeLabel: string,
 ): PopupClassification {
     if (args.prefsError !== null || args.detectionError !== null) {
         return { state: POPUP_STATE.StatusUnavailable };
@@ -782,7 +747,7 @@ function classifyPopupState(
     if (!args.enabled) {
         return { state: POPUP_STATE.Paused };
     }
-    const byokSetup = classifyByokSetup(args);
+    const byokSetup = classifyByokSetup(args, routeLabel);
     const setupBlocksResult = detection === null
         || detection.status === PROMO_DETECTION_STATUS.NotConfigured;
     if (byokSetup !== null && setupBlocksResult) {
@@ -800,7 +765,8 @@ function classifyPopupState(
 }
 
 /**
- * Converts blocks into clamped track segments sorted by start.
+ * Sorts marks and floors negative starts at zero. Only buildTrack knows
+ * the duration needed to limit the far end of each interval.
  *
  * @param blocks - Promo blocks for the current video.
  *
@@ -810,7 +776,7 @@ function toTrackSegments(blocks: readonly PromoBlock[]): PopupTrackSegment[] {
     return blocks
         .map((block) => ({
             startSec: Math.max(0, block.startSec),
-            endSec: getPromoBlockEndSec(block),
+            ...resolvePromoBlockEnd(block),
         }))
         .sort((a, b) => a.startSec - b.startSec);
 }
@@ -889,6 +855,13 @@ function buildTrack(
     const blocks = detection?.status === PROMO_DETECTION_STATUS.Detected
         ? detection.promoBlocks ?? []
         : [];
+    const segments = toTrackSegments(blocks);
+    if (durationSec !== null) {
+        for (const segment of segments) {
+            segment.startSec = Math.min(segment.startSec, durationSec);
+            segment.endSec = Math.min(segment.endSec, durationSec);
+        }
+    }
     return {
         mode,
         durationSec,
@@ -896,7 +869,7 @@ function buildTrack(
             positionSec !== null && durationSec !== null
                 ? Math.min(positionSec, durationSec)
                 : positionSec,
-        segments: toTrackSegments(blocks),
+        segments,
     };
 }
 
@@ -910,19 +883,22 @@ function buildTrack(
 function buildSegmentRows(
     segments: readonly PopupTrackSegment[],
 ): PopupSegmentRow[] {
-    return segments.map((segment, index) => ({
-        key: `${segment.startSec}-${segment.endSec}-${index}`,
-        title: translator.getMessage('popup_segment_title', {
-            index: String(index + 1),
-        }),
-        rangeLabel: [
-            formatSecondsAsTimecode(segment.startSec),
-            formatSecondsAsTimecode(segment.endSec),
-        ].join('–'),
-        durationLabel: translator.getMessage('popup_segment_duration', {
-            seconds: String(Math.round(segment.endSec - segment.startSec)),
-        }),
-    }));
+    return segments.map((segment, index) => {
+        const marker = segment.approximate ? '~' : '';
+        const start = formatSecondsAsTimecode(segment.startSec);
+        const end = formatSecondsAsTimecode(segment.endSec);
+        const seconds = Math.round(segment.endSec - segment.startSec);
+        return {
+            key: `${segment.startSec}-${segment.endSec}-${index}`,
+            title: translator.getMessage('popup_segment_title', {
+                index: String(index + 1),
+            }),
+            rangeLabel: `${start}–${marker}${end}`,
+            durationLabel: translator.getMessage('popup_segment_duration', {
+                seconds: `${marker}${seconds}`,
+            }),
+        };
+    });
 }
 
 /**
@@ -995,7 +971,8 @@ function buildActions(
  */
 export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
     const detection = currentDetection(args);
-    const classification = classifyPopupState(args, detection);
+    const route = buildRoute(args);
+    const classification = classifyPopupState(args, detection, route.label);
     const layout = POPUP_STATE_LAYOUT[classification.state];
     const track = layout.track === null
         ? null
@@ -1007,12 +984,14 @@ export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
         ...classification.params,
         total: formatSecondsAsTimecode(getTotalSegmentSeconds(segments)),
     };
-    const partialCoverage = classification.state === POPUP_STATE.Found
-        && detection?.partialCoverage === true;
+    const noSegments = classification.state === POPUP_STATE.NoSegments;
+    const partialCoverage = detection?.partialCoverage === true
+        && (classification.state === POPUP_STATE.Found || noSegments);
+    // The usual empty-result subtitle promises that the whole video was checked.
+    const subKey = partialCoverage && noSegments ? null : classification.subKey ?? layout.subKey;
     const noteKey = partialCoverage
         ? 'popup_partial_coverage_note'
         : layout.noteKey;
-    const route = buildRoute(args);
     const showStale = args.detectionStale
         && args.prefsError === null
         && classification.state !== POPUP_STATE.Loading;
@@ -1021,14 +1000,9 @@ export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
         state: classification.state,
         headline: segments.length > 0
             // The found headline counts segments, so it needs plural forms.
-            ? translator.getPlural(layout.headlineKey, segments.length, {
-                count: String(segments.length),
-            })
+            ? translator.getPlural(layout.headlineKey, segments.length)
             : translator.getMessage(layout.headlineKey),
-        sub: translator.getMessage(
-            classification.subKey ?? layout.subKey,
-            params,
-        ),
+        sub: subKey === null ? null : translator.getMessage(subKey, params),
         note: noteKey === null ? null : translator.getMessage(noteKey),
         staleNote: showStale
             ? translator.getMessage('popup_status_stale_activity')

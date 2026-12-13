@@ -5,6 +5,8 @@
 
 import * as v from 'valibot';
 
+import { PrefsBroadcast } from '@/background/messaging/broadcast-prefs-updated';
+import { PrefsPortHub } from '@/background/messaging/prefs-port-hub';
 import { BackgroundStorageAccess } from '@/background/storage/background-storage-access';
 import browser from '@/shared/browser';
 import {
@@ -48,9 +50,9 @@ export class PrefsSyncStorage {
      *
      * @param raw Untrusted value previously read from `browser.storage.local`.
      *
-     * @returns Validated preferences object.
+     * @returns Validated preferences and whether an unavailable provider forced a route change.
      */
-    private static parseStoredPrefs(raw: unknown): UserPreferences {
+    private static parseStoredPrefs(raw: unknown): { prefs: UserPreferences; replacedChrome: boolean } {
         const parsed = v.parse(userPreferencesSchema, raw);
         const rawActiveModelId = PrefsSyncStorage.readRawActiveModelId(raw);
         const activeModelId = rawActiveModelId !== undefined && rawActiveModelId.length > 0
@@ -59,13 +61,16 @@ export class PrefsSyncStorage {
         const model = resolveDetectionModel(activeModelId, []);
         const providerId = model?.providerId
             ?? PrefsSyncStorage.providerIdFromModelId(activeModelId);
-        return {
+        const prefs = {
             enabled: parsed.enabled,
             providerId,
             activeModelId: model?.id ?? activeModelId,
             analysisMode: parsed.analysisMode,
             theme: parsed.theme,
         };
+        // Both explicit and legacy selections pass through the build's selectable catalog.
+        const replacedChrome = activeModelId === CHROME_BUILTIN_MODEL_ID && prefs.activeModelId !== activeModelId;
+        return { prefs, replacedChrome };
     }
 
     /**
@@ -161,14 +166,23 @@ export class PrefsSyncStorage {
         if (raw === undefined) {
             return PrefsSyncStorage.defaultPrefs;
         }
+        let prefs: UserPreferences;
+        let notifyRouteChange: boolean;
         try {
-            const prefs = PrefsSyncStorage.parseStoredPrefs(raw);
-            await PrefsSyncStorage.repairIfChanged(raw, prefs);
-            return prefs;
+            const parsed = PrefsSyncStorage.parseStoredPrefs(raw);
+            prefs = parsed.prefs;
+            const repaired = await PrefsSyncStorage.repairIfChanged(raw, prefs);
+            notifyRouteChange = repaired && parsed.replacedChrome;
         } catch {
             await PrefsSyncStorage.save(PrefsSyncStorage.defaultPrefs);
             return PrefsSyncStorage.defaultPrefs;
         }
+        if (notifyRouteChange) {
+            PrefsPortHub.broadcastPrefsUpdate(prefs);
+            // A failed tab query must never reset preferences that were already repaired.
+            await PrefsBroadcast.sendUpdatedToAllTabs(prefs).catch(() => undefined);
+        }
+        return prefs;
     }
 
     /**
@@ -189,16 +203,17 @@ export class PrefsSyncStorage {
      * @param raw Previous storage value.
      * @param prefs Normalized preferences.
      *
-     * @returns Promise resolved after optional repair.
+     * @returns Whether this read persisted a change.
      */
     private static async repairIfChanged(
         raw: unknown,
         prefs: UserPreferences,
-    ): Promise<void> {
+    ): Promise<boolean> {
         if (PrefsSyncStorage.storedPrefsMatch(raw, prefs)) {
-            return;
+            return false;
         }
         await PrefsSyncStorage.save(prefs);
+        return true;
     }
 
     /**

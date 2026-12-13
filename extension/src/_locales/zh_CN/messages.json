@@ -107,10 +107,6 @@
         "message": "“保存”会应用检测开关、API 密钥（如有更改）和所选模型。使用“添加”可将其他模型 ID 保存到列表中。",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "扩展程序后台未响应。请点击“重新加载”，或前往 chrome://extensions 重新加载扩展程序。",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "加载设置失败",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "正在加载状态…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip 正在读取当前标签页。",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "自动跳过已暂停",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "重新开启自动跳过，即可再次跳过赞助片段。",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "重新开启之前，不会跳过任何内容。",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "打开一个 YouTube 视频",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "无法分析此视频",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "此视频没有字幕。",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "您的设置没有问题。播放不受影响。",

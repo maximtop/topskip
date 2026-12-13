@@ -21,6 +21,7 @@ import { getErrorMessage } from '@/shared/error';
 import { translator } from '@/shared/i18n/translator';
 import {
     TOPSKIP_MESSAGE,
+    type ConnectionStatus,
     type GetActiveProviderResponse,
     type GetChromePromptApiStatusResponse,
     type GetModelSettingsResponse,
@@ -29,11 +30,31 @@ import {
     type SetPrefsResponse,
     isPrefsPortMessage,
 } from '@/shared/messages';
-import { PROVIDER_HOST_PERMISSION } from '@/shared/provider-host-permissions';
+import { PROVIDER_HOST_PERMISSION, type ProviderHostAccessStatus } from '@/shared/provider-host-permissions';
 import { PROVIDER_ID } from '@/shared/providers';
 
-import type { ActiveConnectionState } from '@/popup/popup-view-model';
 import type { Runtime } from 'webextension-polyfill/namespaces/runtime';
+
+/**
+ * Saved-key and host-grant state of the provider behind the active BYOK
+ * model; `null` when the model needs no connection.
+ */
+export interface ActiveConnectionState {
+    /**
+     * Whether the provider has a saved key.
+     */
+    status: ConnectionStatus;
+
+    /**
+     * Browser grant independent of the saved key.
+     */
+    hostAccessStatus: ProviderHostAccessStatus;
+
+    /**
+     * Host named in the permission prompt.
+     */
+    hostLabel: string;
+}
 
 const CORE_PREFS_TIMEOUT_ERROR = 'Core preferences request timed out.';
 
@@ -222,7 +243,7 @@ export class PreferencesStore {
             this.analysisMode = prefs.analysisMode ?? ANALYSIS_MODE.Server;
             this.providerId = prefs.providerId;
             this.activeModelId = prefs.activeModelId;
-            this.theme = prefs.theme ?? THEME_PREFERENCE.System;
+            this.theme = prefs.theme;
             this.loaded = true;
         });
     }
@@ -242,11 +263,7 @@ export class PreferencesStore {
                 (model) => model.id === res.activeModelId,
             );
             if (activeModel) {
-                const connection = activeModel.requiresConnection
-                    ? res.connections.find(
-                        (entry) => entry.providerId === activeModel.providerId,
-                    )
-                    : undefined;
+                const connection = res.connections.find((entry) => entry.requiredForActiveModel);
                 runInAction(() => {
                     this.providerId = activeModel.providerId;
                     this.providerDisplayName = activeModel.providerLabel;

@@ -107,10 +107,6 @@
         "message": "Nút Lưu áp dụng công tắc phát hiện, khóa API (nếu đã thay đổi) và mô hình được chọn. Dùng Thêm để lưu các ID mô hình khác vào danh sách.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Tiến trình nền của tiện ích không phản hồi. Nhấp vào Tải lại hoặc tải lại tiện ích tại chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Không thể tải cài đặt",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Đang tải trạng thái…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip đang đọc thẻ hiện tại.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Đã tạm dừng tự động bỏ qua",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Bật lại tự động bỏ qua để tiếp tục bỏ qua các đoạn tài trợ.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Sẽ không có gì bị bỏ qua cho đến khi bạn bật lại.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Mở một video YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Không thể phân tích video này",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Video này không có phụ đề.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Cài đặt của bạn vẫn hoạt động. Video vẫn phát bình thường.",

@@ -107,10 +107,6 @@
         "message": "Кнопка «Сохранить» применяет настройку обнаружения, изменённый API-ключ и выбранную модель. Чтобы добавить в список другие идентификаторы моделей, используйте кнопку «Добавить».",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Фоновый процесс расширения не ответил. Нажмите «Перезагрузить» или перезагрузите расширение на странице chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Не удалось загрузить настройки",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Загрузка статуса…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip проверяет текущую вкладку.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Автопропуск приостановлен",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Включите автопропуск, чтобы снова пропускать рекламные интеграции.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Пока автопропуск выключен, ничего не пропускается.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Откройте видео на YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Это видео нельзя проанализировать",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "У этого видео нет субтитров.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "С вашими настройками всё в порядке. Воспроизведение идёт как обычно.",

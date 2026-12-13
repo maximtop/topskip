@@ -454,6 +454,8 @@ export class PromoDetectionStore {
             && left.serverAnalysisPhase === right.serverAnalysisPhase
             && left.durationSec === right.durationSec
             && left.error === right.error
+            && ('captureFailureReason' in left ? left.captureFailureReason : undefined)
+                === ('captureFailureReason' in right ? right.captureFailureReason : undefined)
             && left.partialCoverage === right.partialCoverage
             && PromoDetectionStore.arePromoBlocksEqual(
                 left.promoBlocks,

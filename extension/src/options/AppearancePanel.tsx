@@ -71,7 +71,7 @@ function getThemeOptions(): ChoiceOption<ThemePreference>[] {
  *
  * @returns Human-readable language name.
  */
-export function getLanguageDisplayName(locale: string): string {
+function getLanguageDisplayName(locale: string): string {
     const tag = locale.replace('_', '-');
     try {
         return new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? tag;

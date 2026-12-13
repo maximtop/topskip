@@ -3,14 +3,18 @@
  * forwards valid transcripts into the promo analysis pipeline.
  */
 
+import { PROMO_DETECTION_STATUS } from '@topskip/common/promo-types';
+
 import { logTranscriptForDeveloper } from '@/background/captions/log-transcript-dev';
 import { DebugLog } from '@/background/debug-log/debug-log';
 import { PromoAnalysis } from '@/background/messaging/promo-analysis';
+import { PromoDetectionStore } from '@/background/promo-detection-store';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
 import { ANALYSIS_MODE, LOG_PREFIX_CAPTIONS } from '@/shared/constants';
 import { DEBUG_LOG_EVENT } from '@/shared/debug-log-events';
 import {
     CAPTION_CAPTURE_FAILURE_REASON,
+    PROMO_DETECTION_SOURCE,
     type CaptionCaptureFailureReason,
     type CaptionsFromContentAck,
     type CaptionsFromContentPayload,
@@ -54,12 +58,27 @@ export class CaptionRuntimeMessages {
                 { reason: payload.reason ?? 'unknown' },
                 { tab: sender.tab?.id },
             );
-            return { ok: true };
+            if (payload.reason === CAPTION_CAPTURE_FAILURE_REASON.StaleVideo) {
+                return { ok: true };
+            }
         }
 
         await PrefsSyncStorage.ready();
         const prefs = await PrefsSyncStorage.load();
         if (!prefs.enabled || prefs.analysisMode !== ANALYSIS_MODE.Byok) {
+            return { ok: true };
+        }
+
+        if (!payload.ok) {
+            const tabId = sender.tab?.id;
+            if (tabId !== undefined) {
+                await PromoDetectionStore.set(tabId, {
+                    videoId: payload.videoId,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                    status: PROMO_DETECTION_STATUS.Error,
+                    ...(payload.reason !== undefined ? { captureFailureReason: payload.reason } : {}),
+                });
+            }
             return { ok: true };
         }
 

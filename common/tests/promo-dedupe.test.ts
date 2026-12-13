@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sortAndDedupePromoBlocks } from '@topskip/common/promo-dedupe';
+import { mergePromoBlocksWithGap, sortAndDedupePromoBlocks } from '@topskip/common/promo-dedupe';
 
 describe('sortAndDedupePromoBlocks', () => {
     it('sorts by startSec', () => {
@@ -67,4 +67,19 @@ describe('sortAndDedupePromoBlocks', () => {
             ]);
         },
     );
+});
+
+describe('implied promo ends', () => {
+    it('merges overlapping estimates in both passes', () => {
+        const blocks = [{ startSec: 10 }, { startSec: 35, endSec: 35 }];
+        const merged = [{ startSec: 10, endSec: 65 }];
+        expect(sortAndDedupePromoBlocks(blocks)).toEqual(merged);
+        expect(mergePromoBlocksWithGap(blocks, 0)).toEqual(merged);
+    });
+
+    it('measures the gap from the estimated end', () => {
+        const blocks = [{ startSec: 10, endSec: 9 }, { startSec: 42, endSec: 50 }];
+        expect(mergePromoBlocksWithGap(blocks, 1)).toEqual(blocks);
+        expect(mergePromoBlocksWithGap(blocks, 2)).toEqual([{ startSec: 10, endSec: 50 }]);
+    });
 });

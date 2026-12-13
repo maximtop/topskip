@@ -107,10 +107,6 @@
         "message": "Salvar aplica a opção de detecção, a chave de API (se alterada) e o modelo selecionado. Use Adicionar para manter outros IDs de modelo na sua lista.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "O processo em segundo plano da extensão não respondeu. Clique em Recarregar ou recarregue a extensão em chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Falha ao carregar as configurações",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Carregando status…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "O TopSkip está lendo a guia atual.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "O pulo automático está pausado",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Ative o pulo automático de novo para voltar a pular os trechos patrocinados.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Nada será pulado até você ativá-lo de novo.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Abra um vídeo do YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Não é possível analisar este vídeo",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Este vídeo não tem legendas.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Suas configurações estão funcionando. A reprodução continua normalmente.",

@@ -107,10 +107,6 @@
         "message": "［保存］を押すと、検出のオン/オフ、API キー（変更した場合）、選択したモデルが適用されます。モデル ID をリストに追加するには［追加］を使用してください。",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "拡張機能のバックグラウンドから応答がありませんでした。［再読み込み］をクリックするか、chrome://extensions で拡張機能を再読み込みしてください。",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "設定を読み込めませんでした",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "ステータスを読み込み中…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip が現在のタブを確認しています。",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "自動スキップは一時停止中です",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "スポンサー区間を再びスキップするには、自動スキップをオンにしてください。",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "オンに戻すまで何もスキップされません。",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "YouTube の動画を開いてください",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "この動画は解析できません",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "この動画には字幕がありません。",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "設定に問題はありません。再生は通常どおり続きます。",

@@ -107,10 +107,6 @@
         "message": "Guardar aplica la opción de detección, la clave de API (si ha cambiado) y el modelo seleccionado. Usa Añadir para conservar otros identificadores de modelo en tu lista.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "El proceso en segundo plano de la extensión no respondió. Haz clic en Volver a cargar o vuelve a cargar la extensión en chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "No se pudo cargar la configuración",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Cargando estado…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip está leyendo la pestaña actual.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "La omisión automática está en pausa",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Vuelve a activar la omisión automática para omitir los segmentos patrocinados.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "No se omitirá nada hasta que la vuelvas a activar.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Abre un vídeo de YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "No se puede analizar este vídeo",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Este vídeo no tiene subtítulos.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Tu configuración funciona. La reproducción sigue con normalidad.",

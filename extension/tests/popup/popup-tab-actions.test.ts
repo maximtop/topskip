@@ -11,11 +11,13 @@ import {
 import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import { PopupTabActions } from '@/popup/popup-tab-actions';
 import { TOPSKIP_MESSAGE } from '@/shared/messages';
+import { OPTIONS_SECTION_KEY } from '@/shared/options-section';
 
 const mocks = vi.hoisted(() => ({
     tabsSendMessage: vi.fn(),
     tabsReload: vi.fn(),
-    tabsCreate: vi.fn(),
+    set: vi.fn(),
+    remove: vi.fn(),
     openOptionsPage: vi.fn(),
 }));
 
@@ -24,8 +26,9 @@ vi.mock('@/shared/browser', () => ({
         tabs: {
             sendMessage: mocks.tabsSendMessage,
             reload: mocks.tabsReload,
-            create: mocks.tabsCreate,
+
         },
+        storage: { session: { set: mocks.set, remove: mocks.remove } },
         runtime: {
             openOptionsPage: mocks.openOptionsPage,
             getURL: (path: string) => `chrome-extension://id/${path}`,
@@ -38,7 +41,7 @@ const TAB_ID = 7;
 describe('PopupTabActions', () => {
     beforeEach(() => {
         mocks.tabsReload.mockResolvedValue(undefined);
-        mocks.tabsCreate.mockResolvedValue(undefined);
+
         mocks.openOptionsPage.mockResolvedValue(undefined);
     });
 
@@ -86,10 +89,10 @@ describe('PopupTabActions', () => {
         await expect(pending).resolves.toBeNull();
     });
 
-    it('retries in the page without reloading when the route restarts', async () => {
-        mocks.tabsSendMessage.mockResolvedValue({ ok: true, restarted: true });
+    it.each([true, false])('keeps the tab in place for restarted=%s', async (restarted) => {
+        mocks.tabsSendMessage.mockResolvedValue({ ok: true, restarted });
 
-        await PopupTabActions.retryAnalysis(TAB_ID);
+        await expect(PopupTabActions.retryAnalysis(TAB_ID)).resolves.toBe(restarted);
 
         expect(mocks.tabsSendMessage).toHaveBeenCalledWith(TAB_ID, {
             type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
@@ -97,24 +100,48 @@ describe('PopupTabActions', () => {
         expect(mocks.tabsReload).not.toHaveBeenCalled();
     });
 
-    it.each([
-        ['no route to restart', { ok: true, restarted: false }],
-        ['an orphaned page', undefined],
-    ])('reloads the tab for %s', async (_label, reply) => {
+    it.each([undefined, null])('reloads once for an absent reply (%s)', async (reply) => {
         mocks.tabsSendMessage.mockResolvedValue(reply);
 
-        await PopupTabActions.retryAnalysis(TAB_ID);
+        await expect(PopupTabActions.retryAnalysis(TAB_ID)).resolves.toBeNull();
 
-        expect(mocks.tabsReload).toHaveBeenCalledWith(TAB_ID);
+        expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
     });
 
-    it('deep-links settings sections and opens the page otherwise', async () => {
-        await PopupTabActions.openOptions('diagnostics');
-        expect(mocks.tabsCreate).toHaveBeenCalledWith({
-            url: 'chrome-extension://id/options.html#diagnostics',
-        });
+    it('reloads once if the tab cannot receive the retry', async () => {
+        mocks.tabsSendMessage.mockRejectedValue(new Error('No listener'));
 
+        await expect(PopupTabActions.retryAnalysis(TAB_ID)).resolves.toBeNull();
+
+        expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
+    });
+
+    it('reloads once when the retry goes unanswered', async () => {
+        vi.useFakeTimers();
+        mocks.tabsSendMessage.mockReturnValue(new Promise(() => {
+            // The response is lost even though the tab accepted the request.
+        }));
+
+        const pending = PopupTabActions.retryAnalysis(TAB_ID);
+        expect(mocks.tabsReload).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(POPUP_TAB_REQUEST_TIMEOUT_MS);
+
+        await expect(pending).resolves.toBeNull();
+        expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
+    });
+
+    it('publishes the section before opening and leaves plain settings alone', async () => {
+        await PopupTabActions.openOptions('diagnostics');
+        expect(mocks.set).toHaveBeenCalledWith({ [OPTIONS_SECTION_KEY]: '#diagnostics' });
+        expect(mocks.set).toHaveBeenCalledBefore(mocks.openOptionsPage);
         await PopupTabActions.openOptions();
-        expect(mocks.openOptionsPage).toHaveBeenCalledOnce();
+        expect(mocks.set).toHaveBeenCalledOnce();
+        expect(mocks.openOptionsPage).toHaveBeenCalledTimes(2);
+    });
+
+    it('clears an undeliverable destination', async () => {
+        mocks.openOptionsPage.mockRejectedValue(new Error('unavailable'));
+        await expect(PopupTabActions.openOptions('analysis')).rejects.toThrow('unavailable');
+        expect(mocks.remove).toHaveBeenCalledWith(OPTIONS_SECTION_KEY);
     });
 });

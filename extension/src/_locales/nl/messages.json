@@ -107,10 +107,6 @@
         "message": "Opslaan past de detectieoptie, de API-sleutel (indien gewijzigd) en het geselecteerde model toe. Gebruik Toevoegen om extra model-ID's in je lijst te bewaren.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "De achtergrondservice van de extensie heeft niet gereageerd. Klik op Opnieuw laden of laad de extensie opnieuw via chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Instellingen laden mislukt",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Status laden…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip leest het huidige tabblad.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Automatisch overslaan is gepauzeerd",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Zet automatisch overslaan weer aan om sponsorsegmenten over te slaan.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Er wordt niets overgeslagen tot je het weer aanzet.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Open een YouTube-video",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Deze video kan niet worden geanalyseerd",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Deze video heeft geen ondertiteling.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Je instellingen werken. Afspelen gaat gewoon door.",

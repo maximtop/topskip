@@ -107,10 +107,6 @@
         "message": "บันทึก จะนำสวิตช์การตรวจจับ คีย์ API (หากมีการเปลี่ยนแปลง) และโมเดลที่เลือกไปใช้ ใช้ เพิ่ม เพื่อเก็บ ID โมเดลเพิ่มเติมไว้ในรายการ",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "กระบวนการเบื้องหลังของส่วนขยายไม่ตอบกลับ คลิก โหลดใหม่ หรือโหลดส่วนขยายใหม่ที่ chrome://extensions",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "โหลดการตั้งค่าไม่สำเร็จ",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "กำลังโหลดสถานะ…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip กำลังอ่านแท็บปัจจุบัน",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "หยุดการข้ามอัตโนมัติชั่วคราว",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "เปิดการข้ามอัตโนมัติอีกครั้งเพื่อข้ามช่วงสปอนเซอร์",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "จะไม่มีการข้ามใดๆ จนกว่าคุณจะเปิดอีกครั้ง",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "เปิดวิดีโอ YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "วิเคราะห์วิดีโอนี้ไม่ได้",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "วิดีโอนี้ไม่มีคำบรรยาย",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "การตั้งค่าของคุณใช้งานได้ วิดีโอยังเล่นได้ตามปกติ",

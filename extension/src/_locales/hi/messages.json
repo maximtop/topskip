@@ -107,10 +107,6 @@
         "message": "“सहेजें” से पहचान सेटिंग, बदली गई API कुंजी और चुना गया मॉडल लागू होता है। अपनी सूची में दूसरी मॉडल आईडी रखने के लिए “जोड़ें” का उपयोग करें।",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "एक्सटेंशन की बैकग्राउंड प्रक्रिया ने जवाब नहीं दिया। “फिर से लोड करें” चुनें या chrome://extensions पेज से एक्सटेंशन फिर से लोड करें।",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "सेटिंग्स लोड करने में विफल",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "स्थिति लोड हो रही है…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip मौजूदा टैब पढ़ रहा है।",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "अपने-आप स्किप करना रुका हुआ है",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "स्पॉन्सर सेगमेंट फिर से स्किप करने के लिए अपने-आप स्किप करना चालू करें।",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "जब तक आप इसे फिर से चालू नहीं करते, कुछ भी स्किप नहीं होगा।",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "YouTube वीडियो खोलें",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "इस वीडियो का विश्लेषण नहीं हो सकता",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "इस वीडियो में कैप्शन नहीं हैं।",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "आपकी सेटिंग्स ठीक काम कर रही हैं। वीडियो सामान्य रूप से चलता रहेगा।",

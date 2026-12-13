@@ -13,6 +13,7 @@ import { POPUP_CORE_PREFS_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import { PreferencesStore } from '@/popup/preferences-store';
 import { ANALYSIS_MODE } from '@/shared/constants';
 import { TOPSKIP_MESSAGE } from '@/shared/messages';
+import { PROVIDER_ID } from '@/shared/providers';
 
 const mocks = vi.hoisted(() => ({
     sendMessage: vi.fn(),
@@ -66,7 +67,7 @@ function defaultSendMessage(msg: unknown): Promise<unknown> {
     // Default: prefs response
     return Promise.resolve({
         ok: true,
-        prefs: { enabled: false, providerId: 'openrouter' },
+        prefs: { enabled: false, providerId: 'openrouter', theme: 'system' },
     });
 }
 
@@ -215,8 +216,8 @@ describe('PreferencesStore', () => {
         [true, { status: 'missing', hostAccessStatus: 'granted', hostLabel: 'openrouter.ai' }],
         [false, null],
     ] as const)(
-        'exposes the connection behind a model that requires one (%s)',
-        async (requiresConnection, expected) => {
+        'trusts the background connection flag even when model metadata disagrees (%s)',
+        async (requiredForActiveModel, expected) => {
             mocks.sendMessage.mockImplementation((msg: unknown) => {
                 const type: unknown = msg && typeof msg === 'object'
                     ? Reflect.get(msg, 'type')
@@ -229,18 +230,24 @@ describe('PreferencesStore', () => {
                             {
                                 id: 'openrouter:test-model',
                                 label: 'Test Model',
-                                providerId: 'openrouter',
-                                providerLabel: 'OpenRouter',
+                                providerId: PROVIDER_ID.OpenAI,
+                                providerLabel: 'Other provider',
                                 modelName: 'test-model',
-                                requiresConnection,
+                                requiresConnection: true,
                                 availability: 'available',
                             },
                         ],
                         connections: [
                             {
+                                providerId: PROVIDER_ID.OpenAI,
+                                requiredForActiveModel: false,
+                                status: 'saved',
+                                hostAccessStatus: 'missing',
+                            },
+                            {
                                 providerId: 'openrouter',
                                 providerLabel: 'OpenRouter',
-                                requiredForActiveModel: requiresConnection,
+                                requiredForActiveModel,
                                 apiKeyMasked: null,
                                 status: 'missing',
                                 hostAccessStatus: 'granted',

@@ -107,10 +107,6 @@
         "message": "يطبّق زر «حفظ» إعداد الاكتشاف ومفتاح API إذا تغيّر والنموذج المحدد. استخدم «إضافة» لحفظ معرّفات نماذج أخرى في قائمتك.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "لم تستجب عملية الإضافة في الخلفية. اختر «إعادة تحميل» أو أعد تحميل الإضافة من صفحة chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "فشل تحميل الإعدادات",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "جارٍ تحميل الحالة…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "يقرأ TopSkip علامة التبويب الحالية.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "التخطي التلقائي متوقف مؤقتًا",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "شغّل التخطي التلقائي مجددًا لتخطي مقاطع الرعاية.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "لن يُتخطى أي شيء حتى تشغّله مجددًا.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "افتح فيديو على YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "يتعذّر تحليل هذا الفيديو",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "لا تتوفر ترجمة لهذا الفيديو.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "إعداداتك تعمل. يستمر التشغيل بشكل طبيعي.",

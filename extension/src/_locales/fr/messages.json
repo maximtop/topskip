@@ -107,10 +107,6 @@
         "message": "Enregistrer applique l’option de détection, la clé API (si elle a changé) et le modèle sélectionné. Utilisez Ajouter pour conserver d’autres identifiants de modèle dans votre liste.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Le service d’arrière-plan de l’extension n’a pas répondu. Cliquez sur Recharger ou rechargez l’extension depuis chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Échec du chargement des paramètres",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Chargement du statut…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip lit l’onglet actuel.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Le saut automatique est en pause",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Réactivez le saut automatique pour sauter à nouveau les segments sponsorisés.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Rien ne sera sauté tant que vous ne l’aurez pas réactivé.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Ouvrez une vidéo YouTube",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Impossible d’analyser cette vidéo",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Cette vidéo n’a pas de sous-titres.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Vos paramètres fonctionnent. La lecture continue normalement.",

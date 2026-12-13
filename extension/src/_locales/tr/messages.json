@@ -107,10 +107,6 @@
         "message": "“Kaydet”; algılama ayarını, değiştirilen API anahtarını ve seçilen modeli uygular. Listenize ek model kimlikleri kaydetmek için “Ekle”yi kullanın.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Uzantının arka plan işlemi yanıt vermedi. “Yeniden yükle”yi seçin veya chrome://extensions sayfasından uzantıyı yeniden yükleyin.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Ayarlar yüklenemedi",
         "description": "Generic error when loading settings fails"
@@ -383,10 +379,6 @@
         "message": "Durum yükleniyor…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip geçerli sekmeyi okuyor.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Otomatik atlama duraklatıldı",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +386,6 @@
     "popup_paused_sub": {
         "message": "Sponsor bölümlerini yeniden atlamak için otomatik atlamayı açın.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Siz yeniden açana kadar hiçbir şey atlanmaz.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Bir YouTube videosu açın",
@@ -510,6 +498,10 @@
     "popup_video_unsupported_title": {
         "message": "Bu video analiz edilemiyor",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Bu videoda altyazı yok.",
+        "description": "Popup explanation when the player has no captions for local analysis."
     },
     "popup_video_unsupported_sub": {
         "message": "Ayarlarınız çalışıyor. Oynatma normal şekilde devam eder.",

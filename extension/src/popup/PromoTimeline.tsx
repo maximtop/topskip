@@ -109,7 +109,7 @@ export function PromoTimeline(props: { track: PopupTrack }): ReactElement {
             {durationSec === null ? null : (
                 <div className="ts-time-row" aria-hidden="true">
                     <span>
-                        {formatSecondsAsTimecode(track.positionSec ?? 0)}
+                        {track.positionSec === null ? null : formatSecondsAsTimecode(track.positionSec)}
                     </span>
                     <span data-testid="popup-timeline-duration">
                         {formatSecondsAsTimecode(durationSec)}

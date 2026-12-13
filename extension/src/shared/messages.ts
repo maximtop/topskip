@@ -487,6 +487,11 @@ type TerminalServerDetectionState = PromoDetectionStateBase & {
 export type LocalDetectionState = PromoDetectionStateBase & {
     status: PromoDetectionStatus;
     source?: typeof PROMO_DETECTION_SOURCE.LocalProvider;
+
+    /**
+     * Local capture failures need a safe reason without a Server session or raw page error.
+     */
+    captureFailureReason?: CaptionCaptureFailureReason;
     sessionId?: never;
     serverAnalysisPhase?: never;
 };
@@ -562,35 +567,42 @@ export type ReattachContentScriptResponse = v.InferOutput<
  * are `null` while no main video is bound, during ads, or before YouTube
  * exposes a finite duration (live streams never do).
  */
-export const playbackPositionResponseSchema = v.strictObject({
-    ok: v.literal(true),
-    videoId: v.nullable(v.string()),
-    currentTimeSec: v.nullable(v.pipe(v.number(), v.minValue(0))),
-    durationSec: v.nullable(v.pipe(v.number(), v.minValue(0))),
-});
+export interface PlaybackPositionResponse {
+    /**
+     * Distinguishes an acknowledgement from a lost request.
+     */
+    ok: true;
+
+    /**
+     * Null when the tab has left the watch page.
+     */
+    videoId: string | null;
+
+    /**
+     * Unknown until the main player reports a position.
+     */
+    currentTimeSec: number | null;
+
+    /**
+     * Live streams may never report a finite duration.
+     */
+    durationSec: number | null;
+}
 
 /**
- * Player position snapshot for the popup timeline.
+ * A disabled or off-route page acknowledges retry without restarting.
  */
-export type PlaybackPositionResponse = v.InferOutput<
-    typeof playbackPositionResponseSchema
->;
+export interface RetryAnalysisResponse {
+    /**
+     * Distinguishes an acknowledgement from a lost request.
+     */
+    ok: true;
 
-/**
- * Whether the watch content script restarted analysis for its current video;
- * `false` when the page has no active route (disabled, no video, off-page).
- */
-export const retryAnalysisResponseSchema = v.strictObject({
-    ok: v.literal(true),
-    restarted: v.boolean(),
-});
-
-/**
- * Retry acknowledgement returned to the popup.
- */
-export type RetryAnalysisResponse = v.InferOutput<
-    typeof retryAnalysisResponseSchema
->;
+    /**
+     * False keeps an inactive page inert.
+     */
+    restarted: boolean;
+}
 
 /**
  * Tab-scoped detection push sent over the extension-global runtime channel.

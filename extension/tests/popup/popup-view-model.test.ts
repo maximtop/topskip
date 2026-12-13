@@ -55,24 +55,6 @@ vi.mock('@/shared/browser', () => {
     };
 });
 
-const baseArgs: PopupViewModelArgs = {
-    prefsLoaded: true,
-    detectionLoaded: true,
-    enabled: true,
-    analysisMode: ANALYSIS_MODE.Server,
-    detectionState: null,
-    prefsError: null,
-    detectionError: null,
-    detectionStale: false,
-    providerId: 'openrouter',
-    providerDisplayName: 'OpenRouter',
-    modelDisplayName: 'DeepSeek V4.1 Flash',
-    chromeModelAvailability: null,
-    activeConnection: null,
-    debugLoggingEnabled: null,
-    playback: null,
-};
-
 /**
  * Builds a player snapshot for the test video.
  *
@@ -93,6 +75,24 @@ function playbackAt(
         durationSec,
     };
 }
+
+const baseArgs: PopupViewModelArgs = {
+    prefsLoaded: true,
+    detectionLoaded: true,
+    enabled: true,
+    analysisMode: ANALYSIS_MODE.Server,
+    detectionState: null,
+    prefsError: null,
+    detectionError: null,
+    detectionStale: false,
+    providerId: 'openrouter',
+    providerDisplayName: 'OpenRouter',
+    modelDisplayName: 'DeepSeek V4.1 Flash',
+    chromeModelAvailability: null,
+    activeConnection: null,
+    debugLoggingEnabled: null,
+    playback: playbackAt(12),
+};
 
 const detected: PromoDetectionStatePayload = {
     videoId: VIDEO_ID,
@@ -137,6 +137,7 @@ describe('buildPopupViewModel', () => {
         ).toBe(POPUP_STATE.Loading);
         const vm = buildPopupViewModel({ ...baseArgs, detectionLoaded: false });
         expect(vm.state).toBe(POPUP_STATE.Loading);
+        expect(vm.sub).toBeNull();
         expect(vm.track).toBeNull();
         expect(vm.staleNote).toBeNull();
     });
@@ -152,7 +153,7 @@ describe('buildPopupViewModel', () => {
     });
 
     it('asks for a YouTube video outside a watch page', () => {
-        const vm = buildPopupViewModel(baseArgs);
+        const vm = buildPopupViewModel({ ...baseArgs, playback: null });
         expect(vm.state).toBe(POPUP_STATE.NoVideo);
         expect(vm.headline).toBe('Open a YouTube video');
         expect(vm.track).toBeNull();
@@ -217,13 +218,14 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.Found);
         expect(vm.headline).toBe('2 sponsor segments on this timeline');
+        expect(vm.note).toBeNull();
         expect(vm.track).toEqual({
-            mode: POPUP_TRACK_MODE.Segments,
+            mode: POPUP_TRACK_MODE.Static,
             durationSec: 1471,
             positionSec: 372,
             segments: [
-                { startSec: 208, endSec: 275 },
-                { startSec: 536, endSec: 643 },
+                { startSec: 208, endSec: 275, approximate: false },
+                { startSec: 536, endSec: 643, approximate: false },
             ],
         });
         expect(vm.segments.map((row) => row.title)).toEqual([
@@ -233,6 +235,41 @@ describe('buildPopupViewModel', () => {
         expect(vm.segments[0]?.rangeLabel).toBe('3:28–4:35');
         expect(vm.segments[0]?.durationLabel).toBe('67s');
         expect(vm.actions).toEqual([]);
+    });
+
+    it('caps the estimated range, length and total at the video duration', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: { ...detected, durationSec: 307, promoBlocks: [{ startSec: 300 }] },
+        });
+        expect(vm.track?.segments).toEqual([{ startSec: 300, endSec: 307, approximate: true }]);
+        expect(vm.headline).toBe('1 sponsor segment on this timeline');
+        expect(vm.segments[0]?.rangeLabel).toBe('5:00–~5:07');
+        expect(vm.segments[0]?.durationLabel).toBe('~7s');
+        expect(vm.sub).toBe('0:07 in total, skipped automatically');
+    });
+
+    it('caps an explicit end without marking it approximate', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: { ...detected, durationSec: 307, promoBlocks: [{ startSec: 300, endSec: 340 }] },
+        });
+        expect(vm.segments[0]?.rangeLabel).toBe('5:00–5:07');
+        expect(vm.segments[0]?.durationLabel).toBe('7s');
+    });
+
+    it('keeps the estimated length when duration is unknown', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            playback: playbackAt(null, null),
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'detected',
+                promoBlocks: [{ startSec: 300, endSec: 300 }],
+            },
+        });
+        expect(vm.segments[0]?.rangeLabel).toBe('5:00–~5:30');
+        expect(vm.segments[0]?.durationLabel).toBe('~30s');
     });
 
     it('states the total sponsor time, not a remaining skip time', () => {
@@ -248,9 +285,9 @@ describe('buildPopupViewModel', () => {
     it('counts overlapping segments once in the total', () => {
         expect(
             getTotalSegmentSeconds([
-                { startSec: 10, endSec: 30 },
-                { startSec: 20, endSec: 40 },
-                { startSec: 50, endSec: 55 },
+                { startSec: 10, endSec: 30, approximate: false },
+                { startSec: 20, endSec: 40, approximate: false },
+                { startSec: 50, endSec: 55, approximate: false },
             ]),
         ).toBe(35);
     });
@@ -264,6 +301,29 @@ describe('buildPopupViewModel', () => {
         expect(vm.state).toBe(POPUP_STATE.Capturing);
         expect(vm.track?.segments).toEqual([]);
         expect(vm.track?.durationSec).toBe(300);
+    });
+
+    it.each([
+        ['an unanswered read', null],
+        ['leaving the watch page', playbackAt(null, null, null)],
+    ] as const)('hides old results and retry after %s', (_case, playback) => {
+        for (const detectionState of [detected, serverFailure('internal_error')]) {
+            const vm = buildPopupViewModel({ ...baseArgs, playback, detectionState });
+            expect(vm.state).toBe(POPUP_STATE.NoVideo);
+            expect(vm.track).toBeNull();
+            expect(vm.segments).toEqual([]);
+            expect(vm.actions).toEqual([]);
+        }
+    });
+
+    it('does not offer retry for an error from the previous video', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: serverFailure('internal_error'),
+            playback: playbackAt(5, 300, OTHER_VIDEO_ID),
+        });
+        expect(vm.state).toBe(POPUP_STATE.Capturing);
+        expect(vm.actions).toEqual([]);
     });
 
     it('falls back to the player duration and clamps the playhead', () => {
@@ -300,7 +360,24 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.NoSegments);
         expect(vm.headline).toBe('No sponsor segments');
-        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Plain);
+        expect(vm.sub).toBe('This video has been checked. There is nothing to skip.');
+        expect(vm.note).toBeNull();
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Static);
+    });
+
+    it('qualifies an empty partial result without promising a complete check', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'no_promo',
+                source: 'local_provider',
+                partialCoverage: true,
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.NoSegments);
+        expect(vm.sub).toBeNull();
+        expect(vm.note).toBe('Part of this video could not be checked.');
     });
 
     it('notes partial coverage on found results', () => {
@@ -319,8 +396,9 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.Paused);
         expect(vm.headline).toBe('Auto-skip is paused');
-        expect(vm.sub).not.toMatch(/tap a segment/iu);
-        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Plain);
+        expect(vm.sub).toBe('Turn auto-skip back on to skip sponsor segments again.');
+        expect(vm.note).toBeNull();
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Static);
         expect(vm.track?.segments).toHaveLength(2);
         expect(vm.segments).toEqual([]);
     });
@@ -385,9 +463,35 @@ describe('buildPopupViewModel', () => {
         expect(JSON.stringify(vm)).not.toContain('raw backend text');
     });
 
+    it('distinguishes missing captions from capture errors and later BYOK results', () => {
+        const args = { ...baseArgs, analysisMode: ANALYSIS_MODE.Byok, playback: playbackAt(5) };
+        const failure = { videoId: VIDEO_ID, source: 'local_provider', status: 'error' } as const;
+        const missing = buildPopupViewModel({
+            ...args,
+            detectionState: { ...failure, captureFailureReason: 'captions-unavailable' },
+        });
+        expect(missing.state).toBe(POPUP_STATE.VideoUnsupported);
+        expect(missing.sub).toMatch(/no captions/i);
+        expect(missing.actions).toEqual([]);
+
+        const timeout = buildPopupViewModel({
+            ...args,
+            detectionState: { ...failure, captureFailureReason: 'capture-timeout' },
+        });
+        expect(timeout.state).toBe(POPUP_STATE.CaptureError);
+        expect(timeout.actions.map((action) => action.kind)).toEqual([POPUP_ACTION.Reload]);
+
+        const recovered = buildPopupViewModel({
+            ...args,
+            detectionState: { ...failure, status: 'no_promo' },
+        });
+        expect(recovered.state).toBe(POPUP_STATE.NoSegments);
+    });
+
     it('asks for a missing BYOK key even before a video is open', () => {
         const vm = buildPopupViewModel({
             ...baseArgs,
+            playback: null,
             analysisMode: ANALYSIS_MODE.Byok,
             activeConnection: {
                 status: 'missing',
@@ -402,6 +506,21 @@ describe('buildPopupViewModel', () => {
         expect(vm.actions.map((action) => action.kind)).toEqual([
             POPUP_ACTION.Settings,
         ]);
+    });
+
+    it('shares the route fallback with setup when the provider label is blank', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            providerDisplayName: ' ',
+            activeConnection: {
+                status: 'missing',
+                hostAccessStatus: 'missing',
+                hostLabel: 'openrouter.ai',
+            },
+        });
+        expect(vm.routeLabel).toBe('Your API key or local model');
+        expect(vm.sub).toBe(`${vm.routeLabel} needs an API key before analysis can run.`);
     });
 
     it('asks for host access once the key is saved', () => {
@@ -465,6 +584,7 @@ describe('buildPopupViewModel', () => {
             ...baseArgs,
             providerId: 'chrome-prompt-api',
             chromeModelAvailability: 'unavailable',
+            playback: null,
         });
         expect(vm.state).toBe(POPUP_STATE.NoVideo);
     });

@@ -7,7 +7,7 @@ import { observer } from 'mobx-react-lite';
 import {
 
     useEffect,
-    useMemo,
+    useRef,
     useState,
     type ReactElement,
 } from 'react';
@@ -40,8 +40,8 @@ import {
     type PopupAction,
     type PopupViewModel,
 } from '@/popup/popup-view-model';
-import { PreferencesStore } from '@/popup/preferences-store';
 import { PromoTimeline } from '@/popup/PromoTimeline';
+import { BrandMark } from '@/shared/BrandMark';
 import browser from '@/shared/browser';
 import { OPTIONS_SECTION } from '@/shared/constants';
 import { getErrorMessage } from '@/shared/error';
@@ -54,10 +54,7 @@ import {
 } from '@/shared/messages';
 import { toMantineColorScheme } from '@/shared/theme';
 
-/**
- * Toolbar icon reused as the popup brand mark.
- */
-const BRAND_ICON_PATH = 'icons/icon128.png';
+import type { PreferencesStore } from '@/popup/preferences-store';
 
 /**
  * Rendered brand mark size in CSS pixels.
@@ -92,12 +89,14 @@ export function isGetDetectionOk(
  *
  * @param action - Action the user picked.
  * @param tabId - Active tab, when the background reported one.
+ * @param onRetryDeclined - Reconcile the popup with a route that has gone idle.
  *
  * @returns Promise resolved once the action was requested.
  */
 async function runPopupAction(
     action: PopupAction,
     tabId: number | null,
+    onRetryDeclined: () => void,
 ): Promise<void> {
     switch (action.kind) {
         case POPUP_ACTION.Reload:
@@ -107,7 +106,10 @@ async function runPopupAction(
             return;
         case POPUP_ACTION.Retry:
             if (tabId !== null) {
-                await PopupTabActions.retryAnalysis(tabId);
+                const restarted = await PopupTabActions.retryAnalysis(tabId);
+                if (restarted === false) {
+                    onRetryDeclined();
+                }
             }
             return;
         case POPUP_ACTION.Settings:
@@ -152,7 +154,6 @@ function PopupStatus(props: {
             {loading ? (
                 <div
                     data-testid="popup-detection-loading"
-                    className="ts-loading"
                     role="status"
                     aria-busy="true"
                 >
@@ -162,9 +163,9 @@ function PopupStatus(props: {
                     <Skeleton height={8} radius="xl" mt={16} />
                 </div>
             ) : (
-                <div role="status" aria-live="polite" className="ts-status">
+                <div role="status" aria-live="polite">
                     <h1 className="ts-headline">{view.headline}</h1>
-                    <p className="ts-sub">{view.sub}</p>
+                    {view.sub === null ? null : <p className="ts-sub">{view.sub}</p>}
                 </div>
             )}
             {view.track === null ? null : <PromoTimeline track={view.track} />}
@@ -199,9 +200,7 @@ function PopupStatus(props: {
                         </p>
                     )}
                     {view.note === null ? null : <p>{view.note}</p>}
-                    {view.staleNote === null ? null : (
-                        <p className="ts-stale">{view.staleNote}</p>
-                    )}
+                    {view.staleNote === null ? null : <p>{view.staleNote}</p>}
                     {view.actions.length > 0 ? (
                         <div className="ts-actions">
                             {view.actions.map((action) => (
@@ -226,8 +225,7 @@ function PopupStatus(props: {
     );
 }
 
-export const PopupApp = observer(() => {
-    const store = useMemo(() => new PreferencesStore(), []);
+export const PopupApp = observer(({ store }: { store: PreferencesStore }) => {
     const { setColorScheme } = useMantineColorScheme();
     const [prefsError, setPrefsError] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -236,9 +234,12 @@ export const PopupApp = observer(() => {
     const [detectionTransport, setDetectionTransport] = useState<DetectionTransportState>(
         INITIAL_DETECTION_TRANSPORT_STATE,
     );
-    const [playback, setPlayback] = useState<PlaybackPositionResponse | null>(
-        null,
-    );
+    const [playback, setPlayback] = useState<{
+        tabId: number;
+        position: PlaybackPositionResponse;
+    } | null>(null);
+    const [playbackRevision, setPlaybackRevision] = useState(0);
+    const refreshDetectionRef = useRef<(() => void) | null>(null);
     // Last switch state read from the background; left untouched on failed
     // reads so a stale popup keeps the last known value.
     const [debugLoggingEnabled, setDebugLoggingEnabled] = useState<
@@ -271,7 +272,9 @@ export const PopupApp = observer(() => {
             }
         };
 
-        void loadPrefs();
+        if (!store.loaded) {
+            void loadPrefs();
+        }
         store.connectPort();
         return () => {
             cancelled = true;
@@ -419,10 +422,12 @@ export const PopupApp = observer(() => {
             );
         };
         browser.runtime.onMessage.addListener(onRuntimeMessage);
+        refreshDetectionRef.current = refreshDetection;
         refreshDetection();
         return () => {
             cancelled = true;
             clearRefreshTimer();
+            refreshDetectionRef.current = null;
             browser.runtime.onMessage.removeListener(onRuntimeMessage);
         };
     }, []);
@@ -444,7 +449,7 @@ export const PopupApp = observer(() => {
             if (cancelled) {
                 return;
             }
-            setPlayback(position);
+            setPlayback(position === null ? null : { tabId: activeTabId, position });
             timerId = window.setTimeout(() => {
                 void poll();
             }, POPUP_PLAYBACK_POLL_MS);
@@ -456,7 +461,7 @@ export const PopupApp = observer(() => {
                 window.clearTimeout(timerId);
             }
         };
-    }, [activeTabId]);
+    }, [activeTabId, playbackRevision]);
 
     const view = buildPopupViewModel({
         prefsLoaded: store.loaded,
@@ -480,7 +485,7 @@ export const PopupApp = observer(() => {
         debugLoggingEnabled: isDetectionTransportKnown(detectionTransport)
             ? debugLoggingEnabled
             : null,
-        playback: activeTabId === null ? null : playback,
+        playback: playback?.tabId === activeTabId ? playback.position : null,
     });
 
     const onToggleEnabled = (): void => {
@@ -500,7 +505,12 @@ export const PopupApp = observer(() => {
 
     const onAction = (action: PopupAction): void => {
         setActionPending(true);
-        runPopupAction(action, activeTabId)
+        runPopupAction(action, activeTabId, () => {
+            // Retire an in-flight read from before the route declined the retry.
+            setPlayback(null);
+            setPlaybackRevision((revision) => revision + 1);
+            refreshDetectionRef.current?.();
+        })
             .catch(() => undefined)
             .finally(() => {
                 setActionPending(false);
@@ -515,14 +525,7 @@ export const PopupApp = observer(() => {
         >
             <header className="ts-top" data-testid="popup-current-video">
                 <span className="ts-brand">
-                    <img
-                        className="ts-brand-mark"
-                        src={BRAND_ICON_PATH}
-                        width={BRAND_ICON_SIZE_PX}
-                        height={BRAND_ICON_SIZE_PX}
-                        alt=""
-                    />
-                    <span>{translator.getMessage('popup_heading')}</span>
+                    <BrandMark size={BRAND_ICON_SIZE_PX} />
                 </span>
                 <span className="ts-auto" data-testid="popup-auto-skip">
                     <button

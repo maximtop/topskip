@@ -10,9 +10,6 @@ is local-only.
 - [ ] Let the user choose how much of a detected block to cut, with sensible
       defaults. More settings here is a feature, not clutter.
 - [ ] Collect skip stats — total time skipped, top channels.
-- [ ] Fill in or remove the placeholder options sections. `options.tsx` still
-      renders `PlaceholderSettingsSection` for Detection, Appearance, and
-      Shortcuts, which reads as "not configurable yet".
 - [ ] Advanced-settings toggle and a clear button for the promo-detection
       cache. Server mode already mirrors ready results in a versioned
       background cache (`server-result-cache.ts`, 30-day freshness), but the

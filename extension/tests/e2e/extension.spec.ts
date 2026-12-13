@@ -584,6 +584,57 @@ async function getExtensionId(context: BrowserContext): Promise<string> {
 }
 
 /**
+ * Seeded snapshots belong to extension tabs without a watch script. Supply
+ * only its playback and declined-retry replies, keeping real tab reloads.
+ *
+ * @param context Browser context hosting the synthetic watch tab.
+ * @param videoId Video reported until the page loses its route on retry.
+ */
+async function installSeededPlayback(
+    context: BrowserContext,
+    videoId = E2E_VIDEO_ID,
+): Promise<void> {
+    await context.addInitScript(({ id, position, retry }) => {
+        if (window.location.pathname !== '/popup.html') {
+            return;
+        }
+        let current: string | null = id;
+        const { tabs } = chrome;
+        const original = tabs.sendMessage;
+        Reflect.set(tabs, 'sendMessage', (...args: unknown[]) => {
+            const message = args[1];
+            const type = typeof message === 'object' && message !== null && 'type' in message
+                ? message.type
+                : null;
+            if (type !== position && type !== retry) {
+                return Reflect.apply(original, tabs, args);
+            }
+            if (type === retry) {
+                current = null;
+            }
+            const reply = type === retry
+                ? { ok: true, restarted: false }
+                : {
+
+                    ok: true,
+                    videoId: current,
+                    currentTimeSec: null,
+                    durationSec: null,
+                };
+            const callback = args.at(-1);
+            if (typeof callback === 'function') {
+                callback(reply);
+            }
+            return Promise.resolve(reply);
+        });
+    }, {
+        id: videoId,
+        position: TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION,
+        retry: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+    });
+}
+
+/**
  * Seeds one tab's detection snapshot through a dev-only background message.
  *
  * @param extensionPage - Extension page whose tab owns the snapshot.
@@ -1651,6 +1702,7 @@ test.describe('TopSkip extension', () => {
 
         try {
             trackServiceWorkerConsoleErrors(context, errors);
+            await installSeededPlayback(context, 'popup-provider-race');
             const extensionId = await getExtensionId(context);
             const setupPage = await context.newPage();
             trackPageErrors(setupPage, 'popup-race-setup', errors);
@@ -2591,6 +2643,7 @@ test.describe('TopSkip extension', () => {
 
         try {
             trackServiceWorkerConsoleErrors(context, errors);
+            await installSeededPlayback(context);
             const extensionId = await getExtensionId(context);
             const setupPage = await context.newPage();
             trackPageErrors(setupPage, 'fixture-caption-failure', errors);
@@ -2678,6 +2731,7 @@ test.describe('TopSkip extension', () => {
 
         try {
             trackServiceWorkerConsoleErrors(context, errors);
+            await installSeededPlayback(context);
             const extensionId = await getExtensionId(context);
             const setupPage = await context.newPage();
             trackPageErrors(setupPage, 'fixture-stale-session', errors);
@@ -2801,7 +2855,7 @@ test.describe('TopSkip extension', () => {
                     optionsPage.getByRole('heading', { name: 'Connection', exact: true }),
                 ).toBeVisible();
                 const provider = optionsPage.getByRole('combobox', { name: 'Provider' });
-                await expect(provider.locator('option')).toContainText([
+                await expect(provider.locator('option')).toHaveText([
                     'OpenRouter',
                     'OpenAI',
                 ]);
@@ -3030,6 +3084,33 @@ test.describe('TopSkip extension', () => {
         }
     });
 
+    test('a declined retry refreshes the popup without navigating the tab', async () => {
+        const errors: string[] = [];
+        const context = await chromium.launchPersistentContext('', extensionContextOptions());
+        try {
+            const extensionId = await getExtensionId(context);
+            await installSeededPlayback(context);
+            const owner = await context.newPage();
+            await owner.goto(`chrome-extension://${extensionId}/options.html`);
+            await seedPopupState(owner, {
+                videoId: E2E_VIDEO_ID,
+                status: 'error',
+                source: 'local_provider',
+            });
+            const popup = await openPopupAndWaitForUi(context, extensionId, errors, owner);
+            const navigations: string[] = [];
+            owner.on('framenavigated', (frame) => {
+                navigations.push(frame.url());
+            });
+            await popup.getByRole('button', { name: 'Retry analysis' }).click();
+            await expect(popup.getByText('Open a YouTube video')).toBeVisible();
+            expect(navigations).toEqual([]);
+            expectNoCollectedErrors(errors);
+        } finally {
+            await context.close();
+        }
+    });
+
     test('popup renders reference layout sections', async () => {
         const errors: string[] = [];
         const context = await chromium.launchPersistentContext(
@@ -3039,6 +3120,7 @@ test.describe('TopSkip extension', () => {
 
         try {
             trackServiceWorkerConsoleErrors(context, errors);
+            await installSeededPlayback(context, 'visual-fixture');
             const extensionId = await getExtensionId(context);
             const popupPage = await openPopupAndWaitForUi(
                 context,
@@ -3182,11 +3264,57 @@ test.describe('TopSkip extension', () => {
         }
     });
 
+    test('popup section links reuse the same settings tab', async () => {
+        const errors: string[] = [];
+        const context = await chromium.launchPersistentContext('', extensionContextOptions());
+        try {
+            const extensionId = await getExtensionId(context);
+            const popup = await openPopupAndWaitForUi(context, extensionId, errors);
+            const optionsUrl = `chrome-extension://${extensionId}/options.html`;
+            const countTabs = (): number => {
+                return context.pages().filter((page) => page.url().startsWith(optionsUrl)).length;
+            };
+            const opened = context.waitForEvent('page');
+            await popup.getByTestId('popup-log-link').or(popup.getByTestId('popup-debug-logging-indicator')).click();
+            const options = await opened;
+            await expect(options.getByRole('heading', { level: 1, name: 'Diagnostics' })).toBeVisible();
+            expect(countTabs()).toBe(1);
+            await popup.bringToFront();
+            await popup.getByTestId('popup-route-link').click();
+            await expect(options.getByRole('heading', { level: 1, name: 'Analysis' })).toBeVisible();
+            await expect.poll(() => options.evaluate(() => document.visibilityState)).toBe('visible');
+            expect(countTabs()).toBe(1);
+            expectNoCollectedErrors(errors);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('a settings load error remains visible across all sections', async () => {
+        const context = await chromium.launchPersistentContext('', extensionContextOptions());
+        try {
+            const extensionId = await getExtensionId(context);
+            const page = await context.newPage();
+            await installRuntimeMessageGate(page, GET_MODEL_SETTINGS_MESSAGE_TYPE);
+            await page.goto(`chrome-extension://${extensionId}/options.html`);
+            await waitForHeldRuntimeMessage(page);
+            const error = page.getByText('Failed to load settings');
+            await expect(error).toBeVisible({ timeout: DEBUG_LOG_UI_TIMEOUT_MS });
+            for (const name of ['Appearance', 'Diagnostics', 'About', 'Analysis']) {
+                await page.getByTestId('options-sidebar').getByRole('button', { name }).click();
+                await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+                await expect(error).toBeVisible();
+            }
+        } finally {
+            await context.close();
+        }
+    });
+
     test('theme chosen in settings applies to settings and popup', async () => {
         const errors: string[] = [];
         const context = await chromium.launchPersistentContext(
             '',
-            extensionContextOptions(),
+            { ...extensionContextOptions(), colorScheme: 'light' },
         );
 
         try {
@@ -3206,6 +3334,23 @@ test.describe('TopSkip extension', () => {
                 'dark',
             );
 
+            await expect(optionsPage.getByText('Theme applied')).toBeVisible();
+
+            // Capture the scheme at the first React commit, before later
+            // preference updates can mask an initial system-theme flash.
+            await context.addInitScript(() => {
+                const observer = new MutationObserver(() => {
+                    if (!document.querySelector('#root > *')) {
+                        return;
+                    }
+                    observer.disconnect();
+                    const { dataset } = document.documentElement;
+                    dataset.initialScheme = dataset.mantineColorScheme ?? 'missing';
+                });
+                observer.observe(document, { childList: true, subtree: true });
+            });
+            await optionsPage.reload();
+            await expect(optionsPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
             const popupPage = await openPopupAndWaitForUi(
                 context,
                 extensionId,
@@ -3215,6 +3360,8 @@ test.describe('TopSkip extension', () => {
                 'data-mantine-color-scheme',
                 'dark',
             );
+
+            await expect(popupPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
 
             // A live change from settings reaches the open popup too.
             await optionsPage.bringToFront();
@@ -3459,8 +3606,7 @@ test.describe('TopSkip extension', () => {
             await popupOn.close();
 
             await setDebugLoggingSwitch(optionsPage, false);
-            // The deep link reads the hash on load only; it must not flip the
-            // switch.
+            // Opening Diagnostics must not flip the switch.
             const deepLinkPage = await openOptionsDiagnostics(
                 context,
                 extensionId,
@@ -3820,6 +3966,7 @@ test.describe('TopSkip extension', () => {
 
         try {
             trackServiceWorkerConsoleErrors(context, errors);
+            await installSeededPlayback(context);
             const extensionId = await getExtensionId(context);
             const setupPage = await context.newPage();
             trackPageErrors(setupPage, 'options-issue-hint', errors);

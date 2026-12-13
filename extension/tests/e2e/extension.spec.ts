@@ -140,8 +140,6 @@ const DEBUG_LOG_HEADER_EVENTS = 'events';
 const DEBUG_LOG_HEADER_EVICTED = 'evicted';
 const DEBUG_LOG_HEADER_OLDEST_RETAINED = 'oldestRetained';
 const DEBUG_LOG_FILE_NAME_PATTERN = /^topskip-debug-log-\d{8}T\d{6}Z\.txt$/u;
-// Content flush delay + store debounce + slack before a snapshot is read.
-const DEBUG_LOG_SETTLE_MS = 1_500;
 // Long enough for a released (late) bundle reply to reach the page.
 const DEBUG_LOG_LATE_REPLY_WAIT_MS = 500;
 // Block delivery settles shortly after the ready poll (see the polling test).
@@ -1178,6 +1176,7 @@ function findEventLineIndex(
 async function waitForFixtureEvent(
     extensionPage: Page,
     eventName: DebugLogEventName,
+    occurrence = 1,
 ): Promise<void> {
     const pattern = eventLinePattern(eventName);
     await expect.poll(async () => {
@@ -1188,14 +1187,16 @@ async function waitForFixtureEvent(
             || typeof preview.text !== 'string') {
             throw new Error('Missing debug log preview');
         }
-        return preview.text.split('\n').some(
-            (line) => pattern.test(line) && line.includes(`v=${E2E_VIDEO_ID}`),
-        );
+        // Each visit may log several decisions, but only one starts analysis.
+        return preview.text.split('\n').filter(
+            (line) => pattern.test(line) && line.includes(`v=${E2E_VIDEO_ID}`)
+                && (eventName !== DEBUG_LOG_EVENT.RouteDecision || line.includes('decision=server-request')),
+        ).length;
     }, {
         message: `Waiting for ${eventName} from the fixture`,
         timeout: DEBUG_LOG_UI_TIMEOUT_MS,
         intervals: [100],
-    }).toBe(true);
+    }).toBeGreaterThanOrEqual(occurrence);
 }
 
 // The positioning seek ends before playback. Observe the crossing in capture
@@ -1445,8 +1446,6 @@ async function runServerPollingFlow(
             { timeout: 8_000 },
         )
         .toBeGreaterThan(44);
-    // Let the content client flush its batch and the store persist it.
-    await page.waitForTimeout(DEBUG_LOG_SETTLE_MS);
     return page;
 }
 
@@ -2380,6 +2379,10 @@ test.describe('TopSkip extension', () => {
     test('job loss resubmits one exact captured transcript', async () => {
         const jobId = 'lost-e2eFixture1-server-v8';
         const requestBodies: string[] = [];
+        let signalReplay: () => void;
+        const replaySeen = new Promise<void>((resolve) => {
+            signalReplay = resolve;
+        });
         let pollRequestCount = 0;
         const backend = createServer((req, res) => {
             if (handlePublicApiBootstrap(req, res)) {
@@ -2394,6 +2397,9 @@ test.describe('TopSkip extension', () => {
                 });
                 req.on('end', () => {
                     requestBodies.push(body);
+                    if (requestBodies.length === 2) {
+                        signalReplay();
+                    }
                     res.writeHead(requestBodies.length === 1 ? 202 : 200, {
                         'content-type': 'application/json',
                     });
@@ -2473,9 +2479,8 @@ test.describe('TopSkip extension', () => {
             trackPageErrors(page, 'fixture-job-resubmit', errors);
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
 
-            await expect
-                .poll(() => requestBodies.length, { timeout: 15_000 })
-                .toBe(2);
+            await test.step('Wait for the second analysis POST', () => replaySeen, { timeout: 15_000 });
+            expect(requestBodies).toHaveLength(2);
             expect(requestBodies[1]).toBe(requestBodies[0]);
             expect(pollRequestCount).toBe(1);
 
@@ -3385,6 +3390,7 @@ test.describe('TopSkip extension', () => {
                 await setDebugLoggingSwitch(optionsPage, false);
                 await setDebugLoggingSwitch(optionsPage, true);
                 const fixture = await runServerPollingFlow(context, errors, backend);
+                await waitForFixtureEvent(optionsPage, DEBUG_LOG_EVENT.SkipApplied);
                 await optionsPage.bringToFront();
                 return { fixturePage: fixture, copied: await copyDebugLog(optionsPage) };
             });
@@ -3772,7 +3778,7 @@ test.describe('TopSkip extension', () => {
                 await fixturePage.goto('/video.html', {
                     waitUntil: 'domcontentloaded',
                 });
-                await fixturePage.waitForTimeout(DEBUG_LOG_SETTLE_MS);
+                await waitForFixtureEvent(optionsPage, DEBUG_LOG_EVENT.RouteDecision, visit + 1);
             }
             await fixturePage.close();
             await optionsPage.bringToFront();

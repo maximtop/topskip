@@ -50,6 +50,7 @@ import type {
  */
 export const DEFAULT_CAPTURE_TIMEOUT_MS = 15_000;
 const ACTIVATION_RETRY_DELAY_MS = 250;
+const SILENCE_RETRY_DELAY_MS = 1_500;
 const TRACKS_PENDING_BUDGET_MS = 3_000;
 
 /**
@@ -195,6 +196,16 @@ interface ActiveCaptureWait {
      * schedules nothing.
      */
     reloadTimeoutId: ReturnType<typeof setTimeout> | null;
+
+    /**
+     * The first matching response hands recovery over to the empty-body policy.
+     */
+    silenceTimeoutId: ReturnType<typeof setTimeout> | null;
+
+    /**
+     * A response can arrive before the previous Activate command acknowledges.
+     */
+    reloadInFlight: Promise<void>;
 
     /**
      * Whether the exhausted-budget line was already emitted, so a storm of
@@ -1010,7 +1021,7 @@ export class PlayerCaptionCapture {
         if (kind !== 'timedtext-capture') {
             if (kind === 'diagnostic') {
                 PlayerCaptionCapture.logPageDiagnostic(data);
-                PlayerCaptionCapture.reloadAfterEmptyTimedtext(data);
+                PlayerCaptionCapture.handleTimedtextDiagnostic(data);
             }
             return;
         }
@@ -1218,8 +1229,9 @@ export class PlayerCaptionCapture {
                 });
                 return null;
             }
-            const canRetry = failure.reason
-                === CAPTION_CAPTURE_FAILURE_REASON.PlayerNotReady;
+            // Recovery commands share the original deadline and never start a second readiness loop.
+            const canRetry = wait.timeoutId === null
+                && failure.reason === CAPTION_CAPTURE_FAILURE_REASON.PlayerNotReady;
             const hidden = canRetry && PlayerCaptionCapture.isTabHidden();
             // Charge the round trip that just ended, plus the gap that
             // preceded it, to the visible budget only while the tab is
@@ -1442,6 +1454,8 @@ export class PlayerCaptionCapture {
                 emptyPotCount: 0,
                 potEmptyBodyReloads: 0,
                 reloadTimeoutId: null,
+                silenceTimeoutId: null,
+                reloadInFlight: Promise.resolve(),
                 reloadBudgetSkipLogged: false,
             };
             PlayerCaptionCapture.releaseVisibilityWaits();
@@ -1481,6 +1495,41 @@ export class PlayerCaptionCapture {
                 },
             );
         }, session.captureTimeoutMs);
+        if (session.captureTimeoutMs > SILENCE_RETRY_DELAY_MS) {
+            activeWait.silenceTimeoutId = globalThis.setTimeout(() => {
+                activeWait.silenceTimeoutId = null;
+                PlayerCaptionCapture.queueReload(session);
+            }, SILENCE_RETRY_DELAY_MS);
+        }
+    }
+
+    /**
+     * Serialize recovery commands without rearming either deadline. The activation
+     * loop checks the owning session and abort signal on both sides of each command.
+     *
+     * @param session Capture that scheduled the retry.
+     */
+    private static queueReload(session: CaptionCaptureSession): void {
+        const wait = PlayerCaptionCapture.getWaitForSession(session);
+        if (wait === null) {
+            return;
+        }
+        wait.reloadInFlight = wait.reloadInFlight.then(async () => {
+            if (PlayerCaptionCapture.activeWait === wait && !wait.signal.aborted) {
+                await PlayerCaptionCapture.activateCaptions(wait.session, wait.signal);
+            }
+        }).catch(() => undefined);
+    }
+
+    /**
+     * A slow body and the silence retry must never compete with empty-body backoff.
+     */
+    private static clearSilenceRetry(): void {
+        const wait = PlayerCaptionCapture.activeWait;
+        if (wait !== null && wait.silenceTimeoutId !== null) {
+            globalThis.clearTimeout(wait.silenceTimeoutId);
+            wait.silenceTimeoutId = null;
+        }
     }
 
     /**
@@ -1496,6 +1545,7 @@ export class PlayerCaptionCapture {
         // Every path that settles a wait — capture, parse failure, timeout,
         // `cancel`, `dispose`, `resetForTest` — comes through here, so no
         // empty-body reload can outlive the wait it was scheduled for.
+        PlayerCaptionCapture.clearSilenceRetry();
         if (activeWait.reloadTimeoutId !== null) {
             globalThis.clearTimeout(activeWait.reloadTimeoutId);
             activeWait.reloadTimeoutId = null;
@@ -1802,13 +1852,21 @@ export class PlayerCaptionCapture {
      *
      * @param data Untrusted page bridge diagnostic message.
      */
-    private static reloadAfterEmptyTimedtext(data: object): void {
-        const stage: unknown = Reflect.get(data, 'stage');
-        if (stage !== EMPTY_TIMEDTEXT_BODY_STAGE) {
-            return;
-        }
+    private static handleTimedtextDiagnostic(data: object): void {
         const wait = PlayerCaptionCapture.activeWait;
         if (wait === null || wait.timeoutId === null) {
+            return;
+        }
+        if (!('videoId' in data) || data.videoId !== wait.session.videoId) {
+            return;
+        }
+        const stage: unknown = Reflect.get(data, 'stage');
+        const isObservation = stage === CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved
+            || stage === CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextTranslated;
+        if (isObservation || stage === EMPTY_TIMEDTEXT_BODY_STAGE) {
+            PlayerCaptionCapture.clearSilenceRetry();
+        }
+        if (stage !== EMPTY_TIMEDTEXT_BODY_STAGE) {
             return;
         }
         const { session } = wait;
@@ -1848,13 +1906,7 @@ export class PlayerCaptionCapture {
         });
         wait.reloadTimeoutId = globalThis.setTimeout(() => {
             wait.reloadTimeoutId = null;
-            if (PlayerCaptionCapture.activeWait !== wait) {
-                return;
-            }
-            void PlayerCaptionCapture.activateCaptions(
-                session,
-                wait.signal,
-            ).catch(() => undefined);
+            PlayerCaptionCapture.queueReload(session);
         }, delayMs);
     }
 

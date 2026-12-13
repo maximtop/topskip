@@ -252,9 +252,11 @@ function dispatchPageDiagnostic(
  *
  * @param messageId Diagnostic message id to dispatch.
  * @param hasPot Whether the reported URL shape should include a `pot` param.
+ * @param videoId Video whose request returned an empty body.
  */
-function dispatchEmptyBody(messageId: string, hasPot: boolean): void {
+function dispatchEmptyBody(messageId: string, hasPot: boolean, videoId = 'abc'): void {
     dispatchPageDiagnostic(messageId, 'window', {
+        videoId,
         urlShape: {
             pathname: '/api/timedtext',
             paramNames: hasPot
@@ -505,6 +507,86 @@ describe('PlayerCaptionCapture', () => {
         expect(activationCalls).toBe(3);
     });
 
+    it('retries silence once despite unrelated responses and captures late captions', async () => {
+        const { signal } = new AbortController();
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal });
+        await acceptActivation();
+        dispatchPageDiagnostic('wrong', 'window', { videoId: 'def' });
+        dispatchPageDiagnostic('missing', 'window', { videoId: null });
+        dispatchPageDiagnostic('other', 'window', { stage: 'timedtext-observed', videoId: 'def', videoMatches: false });
+        await vi.advanceTimersByTimeAsync(1499);
+        expect(mockActivateBridge).toHaveBeenCalledOnce();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(mockActivateBridge).toHaveBeenCalledTimes(2);
+        expect(mockActivateBridge).toHaveBeenLastCalledWith('abc', signal);
+        dispatchTimedtextCapture('abc', CAPTION_JSON);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ status: 'ready' });
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('serializes an empty-body reload behind a pending silence retry', async () => {
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+        await acceptActivation();
+        mockActivateBridge.mockImplementationOnce(() => new Promise((resolve) => {
+            setTimeout(() => resolve({ ok: true }), EMPTY_BODY_RELOAD_BASE_DELAY_MS + 1);
+        }));
+        await vi.advanceTimersByTimeAsync(1500);
+        dispatchEmptyBody('during-retry', false);
+        await vi.advanceTimersByTimeAsync(EMPTY_BODY_RELOAD_BASE_DELAY_MS);
+        expect(mockActivateBridge).toHaveBeenCalledTimes(2);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(mockActivateBridge).toHaveBeenCalledTimes(3);
+        dispatchTimedtextCapture('abc', CAPTION_JSON);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ status: 'ready' });
+    });
+
+    it('keeps the initial deadline even when the silence retry is refused', async () => {
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+        await acceptActivation();
+        mockActivateBridge.mockResolvedValue(PLAYER_NOT_READY_RESULT);
+        await vi.advanceTimersByTimeAsync(DEFAULT_CAPTURE_TIMEOUT_MS - 1);
+        expect(mockActivateBridge).toHaveBeenCalledTimes(2);
+        expect(mockDeactivateBridge).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ failure: { reason: 'capture-timeout' } });
+        expect(debugLogCalls(DEBUG_LOG_EVENT.CaptureFailed)[0]?.[1]).toMatchObject({ attempts: 2 });
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it.each(['timedtext-translated', 'timedtext-observed'])(
+        'stops silence recovery on matching %s even with logging off',
+        async (stage) => {
+            debugLogClientMocks.isEnabled.mockReturnValue(false);
+            const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+            await acceptActivation();
+            dispatchPageDiagnostic('response', 'window', { stage, videoMatches: true, bodyLength: 20 });
+            await vi.advanceTimersByTimeAsync(3000);
+            expect(mockActivateBridge).toHaveBeenCalledOnce();
+            PlayerCaptionCapture.cancel('test');
+            await finishCleanup();
+            await run;
+        },
+    );
+
+    it('cancels the old silence timer on replacement and the new one on abort', async () => {
+        const owner = new AbortController();
+        const first = PlayerCaptionCapture.capture({ videoId: 'abc', signal: owner.signal });
+        await acceptActivation();
+        await vi.advanceTimersByTimeAsync(1000);
+        const next = PlayerCaptionCapture.capture({ videoId: 'def', signal: owner.signal });
+        await acceptActivation();
+        await vi.advanceTimersByTimeAsync(1000);
+        owner.abort();
+        await vi.advanceTimersByTimeAsync(3000);
+        await expect(first).resolves.toMatchObject({ status: 'cancelled' });
+        await expect(next).resolves.toMatchObject({ status: 'cancelled' });
+        expect(mockActivateBridge).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('reactivates after an empty json3 body while waiting for capture', async () => {
         const run = PlayerCaptionCapture.capture({
             videoId: 'abc',
@@ -570,7 +652,7 @@ describe('PlayerCaptionCapture', () => {
         await acceptActivation();
         const delays = [250, 500, 1000, 2000];
         for (const [index, delayMs] of delays.entries()) {
-            dispatchEmptyBody(`pot:${String(index)}`, true);
+            dispatchEmptyBody(`pot:${String(index)}`, true, 'dQw4w9WgXcQ');
             await acceptActivation();
             await vi.advanceTimersByTimeAsync(delayMs);
             await acceptActivation();
@@ -609,16 +691,16 @@ describe('PlayerCaptionCapture', () => {
         await acceptActivation();
         const delays = [250, 500, 1000];
         for (const [index, delayMs] of delays.entries()) {
-            dispatchEmptyBody(`pot:${String(index)}`, true);
+            dispatchEmptyBody(`pot:${String(index)}`, true, 'dQw4w9WgXcQ');
             await acceptActivation();
             await vi.advanceTimersByTimeAsync(delayMs);
             await acceptActivation();
         }
         // Budget gone: every further pot-bearing empty is silent apart from
         // the single line that says why.
-        dispatchEmptyBody('pot:over-1', true);
+        dispatchEmptyBody('pot:over-1', true, 'dQw4w9WgXcQ');
         await acceptActivation();
-        dispatchEmptyBody('pot:over-2', true);
+        dispatchEmptyBody('pot:over-2', true, 'dQw4w9WgXcQ');
         await acceptActivation();
         await vi.advanceTimersByTimeAsync(EMPTY_BODY_RELOAD_MAX_DELAY_MS);
         await acceptActivation();
@@ -661,7 +743,7 @@ describe('PlayerCaptionCapture', () => {
             EMPTY_BODY_RELOAD_BASE_DELAY_MS * 2,
         ];
         for (const [index, delayMs] of delays.entries()) {
-            dispatchEmptyBody(`no-pot:${String(index)}`, false);
+            dispatchEmptyBody(`no-pot:${String(index)}`, false, 'dQw4w9WgXcQ');
             await acceptActivation();
             await vi.advanceTimersByTimeAsync(delayMs);
             await acceptActivation();
@@ -764,6 +846,7 @@ describe('PlayerCaptionCapture', () => {
         await acceptActivation();
         for (let index = 0; index < 4; index += 1) {
             dispatchPageDiagnostic(`malformed:${String(index)}`, 'window', {
+                videoId: 'dQw4w9WgXcQ',
                 urlShape: { pathname: '/api/timedtext' },
             });
             await acceptActivation();
@@ -906,6 +989,34 @@ describe('PlayerCaptionCapture', () => {
         expect(successMessages).toHaveLength(1);
     });
 
+    it('accepts late tracks before the visible grace period ends', async () => {
+        mockActivateBridge.mockResolvedValue({ ...PLAYER_NOT_READY_RESULT, tracksPending: true });
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+        await acceptActivation();
+        await vi.advanceTimersByTimeAsync(2500);
+        mockActivateBridge.mockResolvedValue({ ok: true });
+        await vi.advanceTimersByTimeAsync(500);
+        dispatchTimedtextCapture('abc', CAPTION_JSON);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ status: 'ready' });
+    });
+
+    it('limits missing tracks only while the matching player is visible', async () => {
+        setVisibilityState('hidden');
+        mockActivateBridge.mockResolvedValue({ ...PLAYER_NOT_READY_RESULT, tracksPending: true });
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+        await acceptActivation();
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(mockActivateBridge).toHaveBeenCalledOnce();
+        setVisibilityState('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(2999);
+        expect(mockDeactivateBridge).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ failure: { reason: 'captions-unavailable' } });
+    });
+
     it('retries activation while the player is not ready', async () => {
         let activationCalls = 0;
         mockActivateBridge.mockImplementation(() => {
@@ -925,6 +1036,7 @@ describe('PlayerCaptionCapture', () => {
         await finishCleanup();
         await run;
         expect(mockActivateBridge).toHaveBeenCalledTimes(2);
+        expect(mockActivateBridge.mock.calls.map(([id]) => id)).toEqual(['abc', 'abc']);
     });
 
     it('keeps the capture budget unspent while a visible player is not ready', async () => {
@@ -1827,6 +1939,22 @@ describe('PlayerCaptionCapture', () => {
             ],
         ]);
         expect(JSON.stringify(debugLogClientMocks.log.mock.calls)).not.toContain('SENTINEL');
+    });
+
+    it('logs only the boolean match against the owned video for observations', async () => {
+        const { run } = await startCapture('dQw4w9WgXcQ');
+        dispatchPageDiagnostic('mismatch', 'window', {
+            stage: 'timedtext-observed',
+            videoMatches: false,
+            videoId: 'other',
+        });
+        expect(pageStageCalls()).toMatchObject([
+            [DEBUG_LOG_EVENT.CaptureStage, { videoMatches: false }, { video: 'dQw4w9WgXcQ' }],
+        ]);
+        expect(JSON.stringify(pageStageCalls())).not.toContain('other');
+        PlayerCaptionCapture.cancel('test');
+        await finishCleanup();
+        await run;
     });
 
     it('forwards allow-listed page diagnostics only during an owned capture', async () => {

@@ -46,7 +46,7 @@ const AUTO_GENERATED_TRACK_KIND = 'asr';
  *
  * @returns Property value, or undefined for non-objects.
  */
-function readProperty(value: unknown, key: string): unknown {
+export function readProperty(value: unknown, key: string): unknown {
     if (value === null || typeof value !== 'object') {
         return undefined;
     }

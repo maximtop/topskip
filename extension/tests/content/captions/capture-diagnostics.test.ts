@@ -263,6 +263,7 @@ describe('CaptureDiagnostics.toDebugLogEvent', () => {
                     bodyLength: 0,
                     contentType: null,
                     videoId: 'abc',
+                    videoMatches: false,
                     languageCode: 'en',
                     urlShape: URL_SHAPE,
                 },
@@ -271,6 +272,7 @@ describe('CaptureDiagnostics.toDebugLogEvent', () => {
             event: DEBUG_LOG_EVENT.CaptureStage,
             fields: {
                 stage: 'page:timedtext-observed',
+                videoMatches: false,
                 transport: 'xhr',
                 status: 200,
                 bodyLength: 0,

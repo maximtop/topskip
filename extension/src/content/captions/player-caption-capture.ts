@@ -50,6 +50,8 @@ import type {
  */
 export const DEFAULT_CAPTURE_TIMEOUT_MS = 15_000;
 const ACTIVATION_RETRY_DELAY_MS = 250;
+const SILENCE_RETRY_DELAY_MS = 1_500;
+const TRACKS_PENDING_BUDGET_MS = 3_000;
 
 /**
  * Wall-clock time activation may spend on a *visible* watch player that keeps
@@ -196,6 +198,16 @@ interface ActiveCaptureWait {
     reloadTimeoutId: ReturnType<typeof setTimeout> | null;
 
     /**
+     * The first matching response hands recovery over to the empty-body policy.
+     */
+    silenceTimeoutId: ReturnType<typeof setTimeout> | null;
+
+    /**
+     * A response can arrive before the previous Activate command acknowledges.
+     */
+    reloadInFlight: Promise<void>;
+
+    /**
      * Whether the exhausted-budget line was already emitted, so a storm of
      * pot-bearing empties still costs the log exactly one entry.
      */
@@ -205,8 +217,7 @@ interface ActiveCaptureWait {
 /**
  * Local lifecycle commands used by the content orchestrator.
  */
-type BridgeCommandName = | typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate
-    | typeof CAPTION_PAGE_BRIDGE_COMMAND.Deactivate;
+type BridgeCommand = { videoId: string } | typeof CAPTION_PAGE_BRIDGE_COMMAND.Deactivate;
 
 /**
  * Safe diagnostic fields forwarded from page-world capture.
@@ -221,6 +232,11 @@ interface PageDiagnosticDetails {
      * Video id the page reported, when present.
      */
     videoId?: string | null;
+
+    /**
+     * Whether the observed response belongs to the active video.
+     */
+    videoMatches?: boolean;
 
     /**
      * Caption track language the page reported, when present.
@@ -1005,7 +1021,7 @@ export class PlayerCaptionCapture {
         if (kind !== 'timedtext-capture') {
             if (kind === 'diagnostic') {
                 PlayerCaptionCapture.logPageDiagnostic(data);
-                PlayerCaptionCapture.reloadAfterEmptyTimedtext(data);
+                PlayerCaptionCapture.handleTimedtextDiagnostic(data);
             }
             return;
         }
@@ -1182,6 +1198,7 @@ export class PlayerCaptionCapture {
         signal: AbortSignal,
     ): Promise<CaptionCaptureFailure | null> {
         let visibleElapsedMs = 0;
+        let tracksPendingSince: number | null = null;
         let visibleSince = Date.now();
         for (;;) {
             const wait = PlayerCaptionCapture.getWaitForSession(session);
@@ -1194,7 +1211,7 @@ export class PlayerCaptionCapture {
                 attempt: wait.activationAttempts,
             });
             const result = await PlayerCaptionCapture.runBridgeCommand(
-                CAPTION_PAGE_BRIDGE_COMMAND.Activate,
+                { videoId: session.videoId },
                 signal,
             );
             if (
@@ -1212,8 +1229,9 @@ export class PlayerCaptionCapture {
                 });
                 return null;
             }
-            const canRetry = failure.reason
-                === CAPTION_CAPTURE_FAILURE_REASON.PlayerNotReady;
+            // Recovery commands share the original deadline and never start a second readiness loop.
+            const canRetry = wait.timeoutId === null
+                && failure.reason === CAPTION_CAPTURE_FAILURE_REASON.PlayerNotReady;
             const hidden = canRetry && PlayerCaptionCapture.isTabHidden();
             // Charge the round trip that just ended, plus the gap that
             // preceded it, to the visible budget only while the tab is
@@ -1226,6 +1244,18 @@ export class PlayerCaptionCapture {
                 visibleElapsedMs += now - visibleSince;
             }
             visibleSince = now;
+            // Charge only consecutive visible time on a confirmed matching player.
+            const tracksPending = canRetry && result !== null && typeof result === 'object'
+                && 'tracksPending' in result && result.tracksPending === true;
+            tracksPendingSince = tracksPending ? tracksPendingSince ?? visibleElapsedMs : null;
+            if (!hidden && tracksPendingSince !== null
+                && visibleElapsedMs - tracksPendingSince >= TRACKS_PENDING_BUDGET_MS) {
+                return {
+                    reason: CAPTION_CAPTURE_FAILURE_REASON.CaptionsUnavailable,
+                    message: 'No caption tracks available',
+                    diagnostics: { stage: 'activating' },
+                };
+            }
             const budgetSpent = !hidden && visibleElapsedMs >= ACTIVATION_VISIBLE_BUDGET_MS;
             const retrying = canRetry && !budgetSpent;
             PlayerCaptionCapture.log('activation-failed', {
@@ -1424,6 +1454,8 @@ export class PlayerCaptionCapture {
                 emptyPotCount: 0,
                 potEmptyBodyReloads: 0,
                 reloadTimeoutId: null,
+                silenceTimeoutId: null,
+                reloadInFlight: Promise.resolve(),
                 reloadBudgetSkipLogged: false,
             };
             PlayerCaptionCapture.releaseVisibilityWaits();
@@ -1463,6 +1495,41 @@ export class PlayerCaptionCapture {
                 },
             );
         }, session.captureTimeoutMs);
+        if (session.captureTimeoutMs > SILENCE_RETRY_DELAY_MS) {
+            activeWait.silenceTimeoutId = globalThis.setTimeout(() => {
+                activeWait.silenceTimeoutId = null;
+                PlayerCaptionCapture.queueReload(session);
+            }, SILENCE_RETRY_DELAY_MS);
+        }
+    }
+
+    /**
+     * Serialize recovery commands without rearming either deadline. The activation
+     * loop checks the owning session and abort signal on both sides of each command.
+     *
+     * @param session Capture that scheduled the retry.
+     */
+    private static queueReload(session: CaptionCaptureSession): void {
+        const wait = PlayerCaptionCapture.getWaitForSession(session);
+        if (wait === null) {
+            return;
+        }
+        wait.reloadInFlight = wait.reloadInFlight.then(async () => {
+            if (PlayerCaptionCapture.activeWait === wait && !wait.signal.aborted) {
+                await PlayerCaptionCapture.activateCaptions(wait.session, wait.signal);
+            }
+        }).catch(() => undefined);
+    }
+
+    /**
+     * A slow body and the silence retry must never compete with empty-body backoff.
+     */
+    private static clearSilenceRetry(): void {
+        const wait = PlayerCaptionCapture.activeWait;
+        if (wait !== null && wait.silenceTimeoutId !== null) {
+            globalThis.clearTimeout(wait.silenceTimeoutId);
+            wait.silenceTimeoutId = null;
+        }
     }
 
     /**
@@ -1478,6 +1545,7 @@ export class PlayerCaptionCapture {
         // Every path that settles a wait — capture, parse failure, timeout,
         // `cancel`, `dispose`, `resetForTest` — comes through here, so no
         // empty-body reload can outlive the wait it was scheduled for.
+        PlayerCaptionCapture.clearSilenceRetry();
         if (activeWait.reloadTimeoutId !== null) {
             globalThis.clearTimeout(activeWait.reloadTimeoutId);
             activeWait.reloadTimeoutId = null;
@@ -1546,12 +1614,12 @@ export class PlayerCaptionCapture {
      * @returns Bridge command result, or a bounded failure.
      */
     private static async runBridgeCommand(
-        command: BridgeCommandName,
+        command: BridgeCommand,
         signal?: AbortSignal,
     ): Promise<unknown> {
         try {
-            if (command === CAPTION_PAGE_BRIDGE_COMMAND.Activate) {
-                return await CaptionPageBridgeClient.activate(signal);
+            if (command !== CAPTION_PAGE_BRIDGE_COMMAND.Deactivate) {
+                return await CaptionPageBridgeClient.activate(command.videoId, signal);
             }
             return await CaptionPageBridgeClient.deactivate(signal);
         } catch {
@@ -1784,13 +1852,21 @@ export class PlayerCaptionCapture {
      *
      * @param data Untrusted page bridge diagnostic message.
      */
-    private static reloadAfterEmptyTimedtext(data: object): void {
-        const stage: unknown = Reflect.get(data, 'stage');
-        if (stage !== EMPTY_TIMEDTEXT_BODY_STAGE) {
-            return;
-        }
+    private static handleTimedtextDiagnostic(data: object): void {
         const wait = PlayerCaptionCapture.activeWait;
         if (wait === null || wait.timeoutId === null) {
+            return;
+        }
+        if (!('videoId' in data) || data.videoId !== wait.session.videoId) {
+            return;
+        }
+        const stage: unknown = Reflect.get(data, 'stage');
+        const isObservation = stage === CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved
+            || stage === CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextTranslated;
+        if (isObservation || stage === EMPTY_TIMEDTEXT_BODY_STAGE) {
+            PlayerCaptionCapture.clearSilenceRetry();
+        }
+        if (stage !== EMPTY_TIMEDTEXT_BODY_STAGE) {
             return;
         }
         const { session } = wait;
@@ -1830,13 +1906,7 @@ export class PlayerCaptionCapture {
         });
         wait.reloadTimeoutId = globalThis.setTimeout(() => {
             wait.reloadTimeoutId = null;
-            if (PlayerCaptionCapture.activeWait !== wait) {
-                return;
-            }
-            void PlayerCaptionCapture.activateCaptions(
-                session,
-                wait.signal,
-            ).catch(() => undefined);
+            PlayerCaptionCapture.queueReload(session);
         }, delayMs);
     }
 
@@ -1960,6 +2030,9 @@ export class PlayerCaptionCapture {
             details,
             'hasTracks',
         );
+        if (stage === CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved) {
+            PlayerCaptionCapture.copyOptionalBoolean(data, details, 'videoMatches');
+        }
         PlayerCaptionCapture.copyOptionalBoolean(data, details, 'ok');
         PlayerCaptionCapture.copyOptionalBoolean(
             data,

@@ -945,7 +945,8 @@ export type TriggerChromeModelDownloadResponse = | { ok: true }
 /**
  * Response from slug validation: format check + optional API check.
  */
-export type ValidateOpenRouterModelResponse = | { ok: true; valid: boolean; error?: string; unverified?: boolean }
+export type ValidateOpenRouterModelResponse = | { ok: true; valid: true; unverified?: boolean }
+    | { ok: true; valid: false; reason: 'invalid_format' | 'not_found' }
     | { ok: false; error: string };
 
 /**

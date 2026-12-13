@@ -854,5 +854,17 @@
     "options_open_popup": {
         "message": "ポップアップを開く",
         "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "形式が正しくありません。vendor/model を使用してください。",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "OpenRouter にモデルが見つかりません。",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "閉じる",
+        "description": "Accessible name for the dialog close button."
     }
 }

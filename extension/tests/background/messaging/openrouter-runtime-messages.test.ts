@@ -178,7 +178,7 @@ describe('OpenRouterRuntimeMessages', () => {
         expect(r).toEqual({
             ok: true,
             valid: false,
-            error: 'Invalid format. Use owner/model-name.',
+            reason: 'invalid_format',
         });
     });
 
@@ -234,7 +234,7 @@ describe('OpenRouterRuntimeMessages', () => {
         expect(r).toEqual({
             ok: true,
             valid: false,
-            error: 'Model not found on OpenRouter.',
+            reason: 'not_found',
         });
     });
 

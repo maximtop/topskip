@@ -854,5 +854,17 @@
     "options_open_popup": {
         "message": "Buka pop-up",
         "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "Format tidak valid. Gunakan vendor/model.",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "Model tidak ditemukan di OpenRouter.",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "Tutup",
+        "description": "Accessible name for the dialog close button."
     }
 }

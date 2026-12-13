@@ -854,5 +854,17 @@
     "options_open_popup": {
         "message": "打开弹出窗口",
         "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "格式无效。请使用 vendor/model。",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "在 OpenRouter 上找不到该模型。",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "关闭",
+        "description": "Accessible name for the dialog close button."
     }
 }

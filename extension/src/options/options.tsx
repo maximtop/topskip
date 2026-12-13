@@ -324,7 +324,7 @@ async function readModels(): Promise<GetModelSettingsResponse | null> {
  *
  * @returns Options page React tree
  */
-function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactElement {
+export function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactElement {
     const { initialPrefs } = props;
     const loadRevision = useRef(0);
     const [loadFailed, setLoadFailed] = useState(initialPrefs === null);
@@ -766,6 +766,9 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
 
     const onAddCustomModel = async (): Promise<void> => {
         const slug = newModelDraft.trim();
+        if (addBusy || !slug) {
+            return;
+        }
         setAddModelError(null);
         setAddBusy(true);
         try {
@@ -784,8 +787,9 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
             }
             if (!validationRes.valid) {
                 setAddModelError(
-                    validationRes.error
-                        ?? translator.getMessage('options_error_add_model'),
+                    translator.getMessage(validationRes.reason === 'invalid_format'
+                        ? 'options_model_invalid_format'
+                        : 'options_model_not_found'),
                 );
                 return;
             }
@@ -806,8 +810,8 @@ function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactEleme
             setAddModelOpen(false);
             // The design selects the model the user just added.
             await onModelChange(buildOpenRouterModelId(slug));
-        } catch (e) {
-            setAddModelError(getErrorMessage(e));
+        } catch {
+            setAddModelError(translator.getMessage('options_error_add_model'));
         } finally {
             setAddBusy(false);
         }

@@ -170,7 +170,7 @@ export class OpenRouterRuntimeMessages {
                 return {
                     ok: true,
                     valid: false,
-                    error: 'Invalid format. Use owner/model-name.',
+                    reason: 'invalid_format',
                 };
             }
 
@@ -195,7 +195,7 @@ export class OpenRouterRuntimeMessages {
                 return {
                     ok: true,
                     valid: false,
-                    error: 'Model not found on OpenRouter.',
+                    reason: 'not_found',
                 };
             }
 

@@ -854,5 +854,17 @@
     "options_open_popup": {
         "message": "Відкрити спливне вікно",
         "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "Неправильний формат. Використовуйте vendor/model.",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "Модель не знайдено в OpenRouter.",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "Закрити",
+        "description": "Accessible name for the dialog close button."
     }
 }

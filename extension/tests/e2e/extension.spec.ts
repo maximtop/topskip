@@ -31,6 +31,7 @@ import {
 import { MAX_PLAYBACK_DELTA_SEC } from '../../src/content/skip-logic';
 import {
     BYTES_PER_KIB,
+    MS_PER_SECOND,
     SKIP_START_SEC,
     STORAGE_KEY_DEBUG_LOG_PREFIX,
 } from '../../src/shared/constants';
@@ -2285,10 +2286,17 @@ test.describe('TopSkip extension', () => {
     });
 
     test('prefs update cancellation stops scheduled server status polling', async () => {
-        const jobId = 'local-e2eFixture1-server-v8';
+        const pollAfterSec = 2;
+        const pollSlackMs = 800;
+        const processing = JSON.stringify({
+            status: 'processing',
+            ...E2E_TRANSCRIPT_IDENTITY,
+            jobId: E2E_POLLING_JOB_ID,
+            pollAfterSec,
+        });
         let statusRequestCount = 0;
-        let resolveRequestSeen: () => void = () => {};
-        const requestSeen = new Promise<void>((resolve) => {
+        let resolveRequestSeen: (response: ServerResponse) => void;
+        const requestSeen = new Promise<ServerResponse>((resolve) => {
             resolveRequestSeen = resolve;
         });
         const backend = createServer((req, res) => {
@@ -2297,34 +2305,19 @@ test.describe('TopSkip extension', () => {
             }
             if (req.method === 'POST' && req.url === '/v1/analysis') {
                 expectAuthenticatedServerRequest(req);
-                res.writeHead(202, { 'content-type': 'application/json' });
-                res.end(
-                    JSON.stringify({
-                        status: 'processing',
-                        ...E2E_TRANSCRIPT_IDENTITY,
-                        jobId,
-                        pollAfterSec: 4,
-                    }),
-                );
-                resolveRequestSeen();
+                req.resume();
+                resolveRequestSeen(res);
                 return;
             }
 
             if (
                 req.method === 'GET'
-                && req.url === `/v1/analysis/jobs/${jobId}`
+                && req.url === `/v1/analysis/jobs/${E2E_POLLING_JOB_ID}`
             ) {
                 expectAuthenticatedServerRequest(req);
                 statusRequestCount += 1;
-                res.writeHead(202, { 'content-type': 'application/json' });
-                res.end(
-                    JSON.stringify({
-                        status: 'processing',
-                        ...E2E_TRANSCRIPT_IDENTITY,
-                        jobId,
-                        pollAfterSec: 4,
-                    }),
-                );
+                res.writeHead(202, JSON_RESPONSE_HEADERS);
+                res.end(processing);
                 return;
             }
 
@@ -2354,19 +2347,25 @@ test.describe('TopSkip extension', () => {
             const page = await context.newPage();
             trackPageErrors(page, 'fixture-polling-cancel', errors);
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
-            await requestSeen;
+            const response = await requestSeen;
 
+            // Only start the poll interval once the switch is ready to click.
             const popupPage = await openPopupAndWaitForUi(
                 context,
                 extensionId,
                 errors,
+                page,
             );
+            response.writeHead(202, JSON_RESPONSE_HEADERS);
+            response.end(processing);
+            await expect(popupPage.getByText('Server analysis pending')).toBeVisible();
             await popupPage
                 .getByRole('switch', { name: /enable/i })
                 .click({ force: true, timeout: 30_000 });
             await popupPage.close();
 
-            await page.waitForTimeout(4_800);
+            // A missed cancellation must have time to reach the real listener.
+            await page.waitForTimeout(pollAfterSec * MS_PER_SECOND + pollSlackMs);
             expect(statusRequestCount).toBe(0);
 
             expectNoCollectedErrors(errors);

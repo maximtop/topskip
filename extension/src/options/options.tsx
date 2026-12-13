@@ -48,7 +48,6 @@ import {
 } from '@/options/provider-host-access-actions';
 import { ProviderHostAccessRequest } from '@/options/provider-host-access-request';
 import browser from '@/shared/browser';
-import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import {
     ANALYSIS_MODE,
     OPTIONS_SECTION,
@@ -73,6 +72,8 @@ import {
     type GetModelSettingsResponse,
     type GetOpenRouterConfigResponse,
     type GetPrefsResponse,
+    type SetThemeResponse,
+    type GetChromePromptApiStatusResponse,
     type GetProviderListResponse,
     type MutateOpenRouterCustomModelResponse,
     type ProviderAvailabilityMessage,
@@ -104,21 +105,6 @@ const BRAND_ICON_PATH = 'icons/icon128.png';
  * Rendered brand mark size in CSS pixels.
  */
 const BRAND_ICON_SIZE_PX = 26;
-
-/**
- * Narrows the Chrome model readiness value read from the background.
- *
- * @param value - `availability` field of the status reply.
- *
- * @returns Whether it is a known readiness state.
- */
-function isProviderAvailability(
-    value: unknown,
-): value is ProviderAvailabilityMessage {
-    return Object.values(PROVIDER_AVAILABILITY).some(
-        (availability) => availability === value,
-    );
-}
 
 /**
  * Successful OpenRouter config response used after runtime shape narrowing.
@@ -636,46 +622,6 @@ export function isSetOpenRouterOk(
 }
 
 /**
- * Type guard for successful custom model add/remove responses.
- *
- * @param res - Untyped runtime response
- *
- * @returns Whether the payload is a successful add/remove custom model response
- */
-export function isMutateOpenRouterCustomModelOk(
-    res: unknown,
-): res is Extract<MutateOpenRouterCustomModelResponse, { ok: true }> {
-    return (
-        typeof res === 'object'
-        && res !== null
-        && 'ok' in res
-        && (res as { ok: boolean }).ok === true
-        && 'customModels' in res
-        && Array.isArray((res as { customModels: unknown }).customModels)
-    );
-}
-
-/**
- * Type guard for successful VALIDATE_OPENROUTER_MODEL responses.
- *
- * @param res - Untyped runtime response
- *
- * @returns Whether the payload is a successful validation response
- */
-export function isValidateOpenRouterModelOk(
-    res: unknown,
-): res is Extract<ValidateOpenRouterModelResponse, { ok: true }> {
-    return (
-        typeof res === 'object'
-        && res !== null
-        && 'ok' in res
-        && (res as { ok: boolean }).ok === true
-        && 'valid' in res
-        && typeof (res as { valid: unknown }).valid === 'boolean'
-    );
-}
-
-/**
  * A failed availability check leaves the local status unknown.
  *
  * @returns Validated browser readiness, or null without a usable reply.
@@ -685,10 +631,9 @@ async function readChromeAvailability(): Promise<ProviderAvailabilityMessage | n
         const res: unknown = await browser.runtime.sendMessage({
             type: TOPSKIP_MESSAGE.GET_CHROME_PROMPT_API_STATUS,
         });
-        const availability = typeof res === 'object' && res !== null && 'availability' in res
-            ? res.availability
-            : undefined;
-        return isProviderAvailability(availability) ? availability : null;
+        // The worker owns the reply shape.
+        const status = res as GetChromePromptApiStatusResponse | undefined;
+        return status?.ok ? status.availability : null;
     } catch {
         return null;
     }
@@ -781,25 +726,12 @@ function OptionsApp(): ReactElement {
             return false;
         };
         return requestSettings().then(([res, prefsRes]) => {
-            if (
-                typeof res !== 'object'
-                || res === null
-                || Reflect.get(res, 'ok') !== true
-            ) {
+            // Both replies come from our worker.
+            const data = res as GetModelSettingsResponse | undefined;
+            const prefsData = prefsRes as GetPrefsResponse | undefined;
+            if (!data?.ok || !prefsData?.ok) {
                 return onFailure();
             }
-            const data = res as Extract<GetModelSettingsResponse, { ok: true }>;
-            if (
-                typeof prefsRes !== 'object'
-                || prefsRes === null
-                || Reflect.get(prefsRes, 'ok') !== true
-            ) {
-                return onFailure();
-            }
-            const prefsData = prefsRes as Extract<
-                GetPrefsResponse,
-                { ok: true }
-            >;
             setActiveModelId(data.activeModelId);
             setAnalysisMode(prefsData.prefs.analysisMode);
             setTheme(prefsData.prefs.theme);
@@ -887,9 +819,8 @@ function OptionsApp(): ReactElement {
                 type: TOPSKIP_MESSAGE.SET_THEME,
                 theme: nextTheme,
             });
-            const saved = typeof res === 'object'
-                && res !== null
-                && Reflect.get(res, 'ok') === true;
+            // The worker may explicitly reject a write.
+            const saved = (res as SetThemeResponse | undefined)?.ok === true;
             if (!saved) {
                 setTheme(previousTheme);
             }
@@ -1119,12 +1050,14 @@ function OptionsApp(): ReactElement {
         setAddModelError(null);
         setAddBusy(true);
         try {
-            const validationRes: unknown = await browser.runtime.sendMessage({
+            const validationResReply: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.VALIDATE_OPENROUTER_MODEL,
                 slug,
                 apiKey: connectionDrafts.openrouter,
             });
-            if (!isValidateOpenRouterModelOk(validationRes)) {
+            // Only the worker answers this request.
+            const validationRes = validationResReply as ValidateOpenRouterModelResponse | undefined;
+            if (!validationRes?.ok) {
                 setAddModelError(
                     translator.getMessage('options_error_validate_model'),
                 );
@@ -1138,11 +1071,13 @@ function OptionsApp(): ReactElement {
                 return;
             }
 
-            const addRes: unknown = await browser.runtime.sendMessage({
+            const addResReply: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.ADD_OPENROUTER_CUSTOM_MODEL,
                 slug,
             });
-            if (!isMutateOpenRouterCustomModelOk(addRes)) {
+            // Only the worker answers this request.
+            const addRes = addResReply as MutateOpenRouterCustomModelResponse | undefined;
+            if (!addRes?.ok) {
                 setAddModelError(
                     translator.getMessage('options_error_add_model'),
                 );
@@ -1163,11 +1098,13 @@ function OptionsApp(): ReactElement {
         setError(null);
         setRemoveBusySlug(slug);
         try {
-            const res: unknown = await browser.runtime.sendMessage({
+            const resReply: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.REMOVE_OPENROUTER_CUSTOM_MODEL,
                 slug,
             });
-            if (!isMutateOpenRouterCustomModelOk(res)) {
+            // Only the worker answers this request.
+            const res = resReply as MutateOpenRouterCustomModelResponse | undefined;
+            if (!res?.ok) {
                 setError(translator.getMessage('options_error_remove_model'));
                 return;
             }

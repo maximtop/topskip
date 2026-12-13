@@ -2,8 +2,6 @@
  * @file Bounded requests from the toolbar to the active watch tab.
  */
 
-import * as v from 'valibot';
-
 import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import browser from '@/shared/browser';
 import {
@@ -12,10 +10,10 @@ import {
 } from '@/shared/constants';
 import {
     TOPSKIP_MESSAGE,
-    playbackPositionResponseSchema,
-    retryAnalysisResponseSchema,
+    type RetryAnalysisResponse,
     type PlaybackPositionResponse,
 } from '@/shared/messages';
+import { withReplyTimeout } from '@/ui/with-reply-timeout';
 
 /**
  * Popup actions that reach the active tab or open settings. The tab id comes
@@ -35,23 +33,16 @@ export class PopupTabActions {
      */
     private static async request(
         tabId: number,
-        type: string,
+        type: typeof TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION | typeof TOPSKIP_MESSAGE.RETRY_ANALYSIS,
     ): Promise<unknown> {
-        let timeoutId: ReturnType<typeof setTimeout> | undefined;
-        const timeout = new Promise<null>((resolve) => {
-            timeoutId = setTimeout(() => {
-                resolve(null);
-            }, POPUP_TAB_REQUEST_TIMEOUT_MS);
-        });
         try {
-            const reply: Promise<unknown> = browser.tabs.sendMessage(tabId, {
-                type,
-            });
-            return await Promise.race([reply.catch(() => null), timeout]);
+            return await withReplyTimeout(
+                () => browser.tabs.sendMessage(tabId, { type }),
+                POPUP_TAB_REQUEST_TIMEOUT_MS,
+                'Tab request timed out.',
+            ) ?? null;
         } catch {
             return null;
-        } finally {
-            clearTimeout(timeoutId);
         }
     }
 
@@ -69,8 +60,8 @@ export class PopupTabActions {
             tabId,
             TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION,
         );
-        const parsed = v.safeParse(playbackPositionResponseSchema, reply);
-        return parsed.success ? parsed.output : null;
+        // The bundled watch script owns this reply.
+        return reply as PlaybackPositionResponse | null;
     }
 
     /**
@@ -87,8 +78,9 @@ export class PopupTabActions {
             tabId,
             TOPSKIP_MESSAGE.RETRY_ANALYSIS,
         );
-        const parsed = v.safeParse(retryAnalysisResponseSchema, reply);
-        if (parsed.success && parsed.output.restarted) {
+        // The bundled watch script owns this reply.
+        const result = reply as RetryAnalysisResponse | null;
+        if (result?.restarted) {
             return;
         }
         await PopupTabActions.reloadTab(tabId);

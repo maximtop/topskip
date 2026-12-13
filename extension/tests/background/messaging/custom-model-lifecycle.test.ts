@@ -8,9 +8,12 @@ import {
 } from 'vitest';
 
 import { ModelRuntimeMessages } from '@/background/messaging/model-runtime-messages';
+import { OpenRouterRuntimeMessages } from '@/background/messaging/openrouter-runtime-messages';
 import { OpenRouterAdapter } from '@/background/providers/openrouter-adapter';
 import { OpenRouterStorage } from '@/background/storage/openrouter-storage';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
+import { STORAGE_KEY_OPENROUTER } from '@/shared/constants';
+import { buildOpenRouterModelId, DEFAULT_DETECTION_MODEL_ID } from '@/shared/detection-models';
 import { OPENROUTER_DEFAULT_MODEL_SLUG } from '@/shared/openrouter-model-presets';
 
 import { createMemoryStorageArea } from '../../helpers/memory-storage-area';
@@ -30,6 +33,18 @@ vi.mock('@/shared/browser', () => ({
 vi.mock('@/background/debug-log/debug-log', () => ({ DebugLog: { record: vi.fn() } }));
 vi.mock('@/background/messaging/promo-analysis', () => ({ PromoAnalysis: { abortForProviderChange: vi.fn() } }));
 
+const { tabs, ports } = vi.hoisted(() => ({ tabs: vi.fn(), ports: vi.fn() }));
+vi.mock('@/background/messaging/broadcast-prefs-updated', () => ({ PrefsBroadcast: { sendUpdatedToAllTabs: tabs } }));
+vi.mock('@/background/messaging/prefs-port-hub', () => ({ PrefsPortHub: { broadcastPrefsUpdate: ports } }));
+
+const slug = 'vendor/custom';
+const activeModelId = buildOpenRouterModelId(slug);
+
+async function selectCustom(): Promise<void> {
+    expect((await OpenRouterRuntimeMessages.handleAddCustomModel(slug)).ok).toBe(true);
+    expect((await ModelRuntimeMessages.handleSetActiveModel(activeModelId)).ok).toBe(true);
+}
+
 describe('provider settings across storage reads', () => {
     beforeEach(async () => {
         local.reset();
@@ -42,5 +57,30 @@ describe('provider settings across storage reads', () => {
         expect(saved.ok).toBe(true);
         expect((await OpenRouterStorage.load()).model).toBe(OPENROUTER_DEFAULT_MODEL_SLUG);
         expect(await new OpenRouterAdapter().availability()).toBe('available');
+    });
+
+    it('retains the new selection across preferences and settings reads', async () => {
+        await selectCustom();
+        expect((await PrefsSyncStorage.load()).activeModelId).toBe(activeModelId);
+        expect(await ModelRuntimeMessages.handleGetSettings()).toMatchObject({ activeModelId });
+        expect((await OpenRouterStorage.load()).model).toBe(slug);
+    });
+
+    it('propagates a catalog failure without rewriting either row', async () => {
+        await selectCustom();
+        const before = structuredClone(local.data);
+        local.get.mockResolvedValueOnce(before).mockRejectedValueOnce(new Error('read failed'));
+        await expect(PrefsSyncStorage.load()).rejects.toThrow('read failed');
+        expect(local.data).toEqual(before);
+    });
+
+    it('recognizes legacy selections without migrating on a preference read', async () => {
+        local.data[STORAGE_KEY_OPENROUTER] = { model: slug, apiKey: 'test' };
+        await PrefsSyncStorage.save({ ...await PrefsSyncStorage.load(), activeModelId });
+        local.set.mockClear();
+        expect((await PrefsSyncStorage.load()).activeModelId).toBe(activeModelId);
+        expect(local.set).not.toHaveBeenCalled();
+        delete local.data[STORAGE_KEY_OPENROUTER];
+        expect((await PrefsSyncStorage.load()).activeModelId).toBe(DEFAULT_DETECTION_MODEL_ID);
     });
 });

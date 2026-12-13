@@ -86,10 +86,10 @@ describe('PopupTabActions', () => {
         await expect(pending).resolves.toBeNull();
     });
 
-    it('retries in the page without reloading when the route restarts', async () => {
-        mocks.tabsSendMessage.mockResolvedValue({ ok: true, restarted: true });
+    it.each([true, false])('keeps the tab in place for restarted=%s', async (restarted) => {
+        mocks.tabsSendMessage.mockResolvedValue({ ok: true, restarted });
 
-        await PopupTabActions.retryAnalysis(TAB_ID);
+        await expect(PopupTabActions.retryAnalysis(TAB_ID)).resolves.toBe(restarted);
 
         expect(mocks.tabsSendMessage).toHaveBeenCalledWith(TAB_ID, {
             type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
@@ -97,15 +97,34 @@ describe('PopupTabActions', () => {
         expect(mocks.tabsReload).not.toHaveBeenCalled();
     });
 
-    it.each([
-        ['no route to restart', { ok: true, restarted: false }],
-        ['an orphaned page', undefined],
-    ])('reloads the tab for %s', async (_label, reply) => {
+    it.each([undefined, null])('reloads once for an absent reply (%s)', async (reply) => {
         mocks.tabsSendMessage.mockResolvedValue(reply);
 
-        await PopupTabActions.retryAnalysis(TAB_ID);
+        await expect(PopupTabActions.retryAnalysis(TAB_ID)).resolves.toBeNull();
 
-        expect(mocks.tabsReload).toHaveBeenCalledWith(TAB_ID);
+        expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
+    });
+
+    it('reloads once if the tab cannot receive the retry', async () => {
+        mocks.tabsSendMessage.mockRejectedValue(new Error('No listener'));
+
+        await expect(PopupTabActions.retryAnalysis(TAB_ID)).resolves.toBeNull();
+
+        expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
+    });
+
+    it('reloads once when the retry goes unanswered', async () => {
+        vi.useFakeTimers();
+        mocks.tabsSendMessage.mockReturnValue(new Promise(() => {
+            // The response is lost even though the tab accepted the request.
+        }));
+
+        const pending = PopupTabActions.retryAnalysis(TAB_ID);
+        expect(mocks.tabsReload).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(POPUP_TAB_REQUEST_TIMEOUT_MS);
+
+        await expect(pending).resolves.toBeNull();
+        expect(mocks.tabsReload).toHaveBeenCalledExactlyOnceWith(TAB_ID);
     });
 
     it('deep-links settings sections and opens the page otherwise', async () => {

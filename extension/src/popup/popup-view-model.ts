@@ -607,10 +607,8 @@ export function getPromoBlockEndSec(block: PromoBlock): number {
 }
 
 /**
- * Picks the detection snapshot that still describes the page. After an SPA
- * navigation the player already reports the new video while the background
- * may still hold the previous one; that stale result must not be drawn on
- * the new video's track.
+ * The background can retain a result after navigation. Only a matching
+ * playback reply confirms that its marks and retry actions still apply.
  *
  * @param args - Detection snapshot and the live player position.
  *
@@ -620,14 +618,9 @@ function currentDetection(
     args: PopupViewModelArgs,
 ): PromoDetectionStatePayload | null {
     const state = args.detectionState;
-    const playbackVideoId = args.playback?.videoId ?? null;
-    if (state === null) {
-        return null;
-    }
-    if (playbackVideoId !== null && playbackVideoId !== state.videoId) {
-        return null;
-    }
-    return state;
+    return state !== null && args.playback?.videoId === state.videoId
+        ? state
+        : null;
 }
 
 /**

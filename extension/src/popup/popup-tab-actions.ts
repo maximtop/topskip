@@ -65,25 +65,25 @@ export class PopupTabActions {
     }
 
     /**
-     * Restarts analysis in the page. When the content script cannot restart
-     * (it is gone after an extension update, or it has no route), reloading
-     * the page is the only way to run the analysis again.
+     * A reply from an inactive page is authoritative. Only a missing
+     * listener or lost reply needs a reload to restore the route.
      *
      * @param tabId - Active tab reported by the background.
      *
-     * @returns Promise resolved once the retry or reload was requested.
+     * @returns Restart decision, or null after requesting a reload.
      */
-    static async retryAnalysis(tabId: number): Promise<void> {
+    static async retryAnalysis(tabId: number): Promise<boolean | null> {
         const reply = await PopupTabActions.request(
             tabId,
             TOPSKIP_MESSAGE.RETRY_ANALYSIS,
         );
         // The bundled watch script owns this reply.
         const result = reply as RetryAnalysisResponse | null;
-        if (result?.restarted) {
-            return;
+        if (result !== null) {
+            return result.restarted;
         }
         await PopupTabActions.reloadTab(tabId);
+        return null;
     }
 
     /**

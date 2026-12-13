@@ -8,6 +8,7 @@ import {
 
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactElement,
 } from 'react';
@@ -92,12 +93,14 @@ export function isGetDetectionOk(
  *
  * @param action - Action the user picked.
  * @param tabId - Active tab, when the background reported one.
+ * @param onRetryDeclined - Reconcile the popup with a route that has gone idle.
  *
  * @returns Promise resolved once the action was requested.
  */
 async function runPopupAction(
     action: PopupAction,
     tabId: number | null,
+    onRetryDeclined: () => void,
 ): Promise<void> {
     switch (action.kind) {
         case POPUP_ACTION.Reload:
@@ -107,7 +110,10 @@ async function runPopupAction(
             return;
         case POPUP_ACTION.Retry:
             if (tabId !== null) {
-                await PopupTabActions.retryAnalysis(tabId);
+                const restarted = await PopupTabActions.retryAnalysis(tabId);
+                if (restarted === false) {
+                    onRetryDeclined();
+                }
             }
             return;
         case POPUP_ACTION.Settings:
@@ -236,9 +242,12 @@ export const PopupApp = observer(() => {
     const [detectionTransport, setDetectionTransport] = useState<DetectionTransportState>(
         INITIAL_DETECTION_TRANSPORT_STATE,
     );
-    const [playback, setPlayback] = useState<PlaybackPositionResponse | null>(
-        null,
-    );
+    const [playback, setPlayback] = useState<{
+        tabId: number;
+        position: PlaybackPositionResponse;
+    } | null>(null);
+    const [playbackRevision, setPlaybackRevision] = useState(0);
+    const refreshDetectionRef = useRef<(() => void) | null>(null);
     // Last switch state read from the background; left untouched on failed
     // reads so a stale popup keeps the last known value.
     const [debugLoggingEnabled, setDebugLoggingEnabled] = useState<
@@ -419,10 +428,12 @@ export const PopupApp = observer(() => {
             );
         };
         browser.runtime.onMessage.addListener(onRuntimeMessage);
+        refreshDetectionRef.current = refreshDetection;
         refreshDetection();
         return () => {
             cancelled = true;
             clearRefreshTimer();
+            refreshDetectionRef.current = null;
             browser.runtime.onMessage.removeListener(onRuntimeMessage);
         };
     }, []);
@@ -444,7 +455,7 @@ export const PopupApp = observer(() => {
             if (cancelled) {
                 return;
             }
-            setPlayback(position);
+            setPlayback(position === null ? null : { tabId: activeTabId, position });
             timerId = window.setTimeout(() => {
                 void poll();
             }, POPUP_PLAYBACK_POLL_MS);
@@ -456,7 +467,7 @@ export const PopupApp = observer(() => {
                 window.clearTimeout(timerId);
             }
         };
-    }, [activeTabId]);
+    }, [activeTabId, playbackRevision]);
 
     const view = buildPopupViewModel({
         prefsLoaded: store.loaded,
@@ -480,7 +491,7 @@ export const PopupApp = observer(() => {
         debugLoggingEnabled: isDetectionTransportKnown(detectionTransport)
             ? debugLoggingEnabled
             : null,
-        playback: activeTabId === null ? null : playback,
+        playback: playback?.tabId === activeTabId ? playback.position : null,
     });
 
     const onToggleEnabled = (): void => {
@@ -500,7 +511,12 @@ export const PopupApp = observer(() => {
 
     const onAction = (action: PopupAction): void => {
         setActionPending(true);
-        runPopupAction(action, activeTabId)
+        runPopupAction(action, activeTabId, () => {
+            // Retire an in-flight read from before the route declined the retry.
+            setPlayback(null);
+            setPlaybackRevision((revision) => revision + 1);
+            refreshDetectionRef.current?.();
+        })
             .catch(() => undefined)
             .finally(() => {
                 setActionPending(false);

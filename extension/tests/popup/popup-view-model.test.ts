@@ -55,24 +55,6 @@ vi.mock('@/shared/browser', () => {
     };
 });
 
-const baseArgs: PopupViewModelArgs = {
-    prefsLoaded: true,
-    detectionLoaded: true,
-    enabled: true,
-    analysisMode: ANALYSIS_MODE.Server,
-    detectionState: null,
-    prefsError: null,
-    detectionError: null,
-    detectionStale: false,
-    providerId: 'openrouter',
-    providerDisplayName: 'OpenRouter',
-    modelDisplayName: 'DeepSeek V4.1 Flash',
-    chromeModelAvailability: null,
-    activeConnection: null,
-    debugLoggingEnabled: null,
-    playback: null,
-};
-
 /**
  * Builds a player snapshot for the test video.
  *
@@ -93,6 +75,24 @@ function playbackAt(
         durationSec,
     };
 }
+
+const baseArgs: PopupViewModelArgs = {
+    prefsLoaded: true,
+    detectionLoaded: true,
+    enabled: true,
+    analysisMode: ANALYSIS_MODE.Server,
+    detectionState: null,
+    prefsError: null,
+    detectionError: null,
+    detectionStale: false,
+    providerId: 'openrouter',
+    providerDisplayName: 'OpenRouter',
+    modelDisplayName: 'DeepSeek V4.1 Flash',
+    chromeModelAvailability: null,
+    activeConnection: null,
+    debugLoggingEnabled: null,
+    playback: playbackAt(12),
+};
 
 const detected: PromoDetectionStatePayload = {
     videoId: VIDEO_ID,
@@ -152,7 +152,7 @@ describe('buildPopupViewModel', () => {
     });
 
     it('asks for a YouTube video outside a watch page', () => {
-        const vm = buildPopupViewModel(baseArgs);
+        const vm = buildPopupViewModel({ ...baseArgs, playback: null });
         expect(vm.state).toBe(POPUP_STATE.NoVideo);
         expect(vm.headline).toBe('Open a YouTube video');
         expect(vm.track).toBeNull();
@@ -264,6 +264,29 @@ describe('buildPopupViewModel', () => {
         expect(vm.state).toBe(POPUP_STATE.Capturing);
         expect(vm.track?.segments).toEqual([]);
         expect(vm.track?.durationSec).toBe(300);
+    });
+
+    it.each([
+        ['an unanswered read', null],
+        ['leaving the watch page', playbackAt(null, null, null)],
+    ] as const)('hides old results and retry after %s', (_case, playback) => {
+        for (const detectionState of [detected, serverFailure('internal_error')]) {
+            const vm = buildPopupViewModel({ ...baseArgs, playback, detectionState });
+            expect(vm.state).toBe(POPUP_STATE.NoVideo);
+            expect(vm.track).toBeNull();
+            expect(vm.segments).toEqual([]);
+            expect(vm.actions).toEqual([]);
+        }
+    });
+
+    it('does not offer retry for an error from the previous video', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: serverFailure('internal_error'),
+            playback: playbackAt(5, 300, OTHER_VIDEO_ID),
+        });
+        expect(vm.state).toBe(POPUP_STATE.Capturing);
+        expect(vm.actions).toEqual([]);
     });
 
     it('falls back to the player duration and clamps the playhead', () => {
@@ -388,6 +411,7 @@ describe('buildPopupViewModel', () => {
     it('asks for a missing BYOK key even before a video is open', () => {
         const vm = buildPopupViewModel({
             ...baseArgs,
+            playback: null,
             analysisMode: ANALYSIS_MODE.Byok,
             activeConnection: {
                 status: 'missing',
@@ -465,6 +489,7 @@ describe('buildPopupViewModel', () => {
             ...baseArgs,
             providerId: 'chrome-prompt-api',
             chromeModelAvailability: 'unavailable',
+            playback: null,
         });
         expect(vm.state).toBe(POPUP_STATE.NoVideo);
     });

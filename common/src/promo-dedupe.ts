@@ -4,7 +4,7 @@
  * detection paths.
  */
 
-import { DEFAULT_PROMO_BLOCK_DURATION_SEC } from '@topskip/common/promo-block';
+import { resolvePromoBlockEnd } from '@topskip/common/promo-block';
 
 import type { PromoBlock, PromoConfidence } from '@topskip/common/promo-types';
 
@@ -49,12 +49,6 @@ export function sortAndDedupePromoBlocks(blocks: PromoBlock[]): PromoBlock[] {
     }
     const sorted = [...blocks].sort((a, b) => a.startSec - b.startSec);
     const out: PromoBlock[] = [];
-    const impliedEnd = (b: PromoBlock): number => {
-        if (b.endSec !== undefined && b.endSec > b.startSec) {
-            return b.endSec;
-        }
-        return b.startSec + DEFAULT_PROMO_BLOCK_DURATION_SEC;
-    };
     for (const b of sorted) {
         if (out.length === 0) {
             out.push({ ...b });
@@ -63,9 +57,9 @@ export function sortAndDedupePromoBlocks(blocks: PromoBlock[]): PromoBlock[] {
             if (last === undefined) {
                 out.push({ ...b });
             } else {
-                const lastEnd = impliedEnd(last);
+                const lastEnd = resolvePromoBlockEnd(last).endSec;
                 if (b.startSec < lastEnd) {
-                    const mergedEnd = Math.max(lastEnd, impliedEnd(b));
+                    const mergedEnd = Math.max(lastEnd, resolvePromoBlockEnd(b).endSec);
                     last.endSec = mergedEnd;
                 } else {
                     out.push({ ...b });
@@ -93,12 +87,6 @@ export function mergePromoBlocksWithGap(
         return [];
     }
     const sorted = [...blocks].sort((a, b) => a.startSec - b.startSec);
-    const impliedEnd = (b: PromoBlock): number => {
-        if (b.endSec !== undefined && b.endSec > b.startSec) {
-            return b.endSec;
-        }
-        return b.startSec + DEFAULT_PROMO_BLOCK_DURATION_SEC;
-    };
     const out: PromoBlock[] = [];
     for (const b of sorted) {
         if (out.length === 0) {
@@ -108,10 +96,10 @@ export function mergePromoBlocksWithGap(
             if (last === undefined) {
                 out.push({ ...b });
             } else {
-                const lastEnd = impliedEnd(last);
+                const lastEnd = resolvePromoBlockEnd(last).endSec;
                 const gap = b.startSec - lastEnd;
                 if (gap <= gapSec) {
-                    const mergedEnd = Math.max(lastEnd, impliedEnd(b));
+                    const mergedEnd = Math.max(lastEnd, resolvePromoBlockEnd(b).endSec);
                     last.endSec = mergedEnd;
                     last.confidence = maxConfidence(last.confidence, b.confidence);
                 } else {

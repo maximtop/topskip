@@ -2,7 +2,7 @@
  * @file Derive localized toolbar content from preferences, detection and playback.
  */
 
-import { DEFAULT_PROMO_BLOCK_DURATION_SEC } from '@topskip/common/promo-block';
+import { resolvePromoBlockEnd } from '@topskip/common/promo-block';
 import {
     PROMO_DETECTION_STATUS,
     type PromoBlock,
@@ -70,13 +70,12 @@ export const POPUP_STATE = {
 export type PopupState = (typeof POPUP_STATE)[keyof typeof POPUP_STATE];
 
 /**
- * How the video track is drawn: a scanning sweep while work runs, plain
- * when there is nothing to mark, and amber marks for found segments.
+ * The scanning sweep hides marks during analysis. A static track shows
+ * any known marks even when skipping is paused.
  */
 export const POPUP_TRACK_MODE = {
     Scan: 'scan',
-    Plain: 'plain',
-    Segments: 'segments',
+    Static: 'static',
 } as const;
 
 /**
@@ -127,6 +126,11 @@ export interface PopupTrackSegment {
      * End used for both the mark and the duration label.
      */
     endSec: number;
+
+    /**
+     * A duration limit does not turn an estimated end into a detected one.
+     */
+    approximate: boolean;
 }
 
 /**
@@ -393,7 +397,7 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
         headlineKey: 'popup_paused_title',
         subKey: 'popup_paused_sub',
         noteKey: 'popup_paused_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.NoVideo]: {
@@ -421,84 +425,84 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
         headlineKey: 'popup_found_title',
         subKey: 'popup_found_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Segments,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.NoSegments]: {
         headlineKey: 'popup_no_segments_title',
         subKey: 'popup_no_segments_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.CaptureError]: {
         headlineKey: 'popup_capture_error_title',
         subKey: 'popup_capture_error_sub',
         noteKey: 'popup_capture_error_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Reload, POPUP_ACTION.Report],
     },
     [POPUP_STATE.Interrupted]: {
         headlineKey: 'popup_interrupted_title',
         subKey: 'popup_interrupted_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Reload],
     },
     [POPUP_STATE.ServerError]: {
         headlineKey: 'popup_server_error_title',
         subKey: 'popup_server_error_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry, POPUP_ACTION.Report],
     },
     [POPUP_STATE.ServerBusy]: {
         headlineKey: 'popup_server_busy_title',
         subKey: 'popup_server_busy_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry],
     },
     [POPUP_STATE.UpdateRequired]: {
         headlineKey: 'popup_update_required_title',
         subKey: 'popup_update_required_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
     [POPUP_STATE.VideoUnsupported]: {
         headlineKey: 'popup_video_unsupported_title',
         subKey: 'popup_video_unsupported_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Report],
     },
     [POPUP_STATE.ByokKeyMissing]: {
         headlineKey: 'popup_byok_key_missing_title',
         subKey: 'popup_byok_key_missing_sub',
         noteKey: 'popup_byok_private_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ByokAccessMissing]: {
         headlineKey: 'popup_byok_access_missing_title',
         subKey: 'popup_byok_access_missing_sub',
         noteKey: 'popup_byok_private_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ByokSetup]: {
         headlineKey: 'popup_byok_setup_title',
         subKey: 'popup_byok_setup_sub',
         noteKey: 'popup_byok_private_note',
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ChromeDownloadRequired]: {
         headlineKey: 'popup_chrome_download_title',
         subKey: 'popup_chrome_download_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.ChromeDownloading]: {
@@ -512,21 +516,21 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
         headlineKey: 'popup_chrome_unavailable_title',
         subKey: 'popup_chrome_unavailable_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Settings],
     },
     [POPUP_STATE.AnalysisFailed]: {
         headlineKey: 'popup_analysis_failed_title',
         subKey: 'popup_analysis_failed_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry, POPUP_ACTION.Settings],
     },
     [POPUP_STATE.AnalysisUnavailable]: {
         headlineKey: 'popup_analysis_unavailable_title',
         subKey: 'popup_analysis_unavailable_sub',
         noteKey: null,
-        track: POPUP_TRACK_MODE.Plain,
+        track: POPUP_TRACK_MODE.Static,
         actions: [POPUP_ACTION.Retry],
     },
 };
@@ -591,20 +595,6 @@ function isServerSource(state: PromoDetectionStatePayload): boolean {
         state.source !== undefined
         && state.source !== PROMO_DETECTION_SOURCE.LocalProvider
     );
-}
-
-/**
- * End of a block; blocks without a usable end span the shared default.
- *
- * @param block - Promo block from the analysis.
- *
- * @returns End time in seconds.
- */
-export function getPromoBlockEndSec(block: PromoBlock): number {
-    if (block.endSec !== undefined && block.endSec > block.startSec) {
-        return block.endSec;
-    }
-    return block.startSec + DEFAULT_PROMO_BLOCK_DURATION_SEC;
 }
 
 /**
@@ -799,7 +789,8 @@ function classifyPopupState(
 }
 
 /**
- * Converts blocks into clamped track segments sorted by start.
+ * Sorts marks and floors negative starts at zero. Only buildTrack knows
+ * the duration needed to limit the far end of each interval.
  *
  * @param blocks - Promo blocks for the current video.
  *
@@ -809,7 +800,7 @@ function toTrackSegments(blocks: readonly PromoBlock[]): PopupTrackSegment[] {
     return blocks
         .map((block) => ({
             startSec: Math.max(0, block.startSec),
-            endSec: getPromoBlockEndSec(block),
+            ...resolvePromoBlockEnd(block),
         }))
         .sort((a, b) => a.startSec - b.startSec);
 }
@@ -888,6 +879,13 @@ function buildTrack(
     const blocks = detection?.status === PROMO_DETECTION_STATUS.Detected
         ? detection.promoBlocks ?? []
         : [];
+    const segments = toTrackSegments(blocks);
+    if (durationSec !== null) {
+        for (const segment of segments) {
+            segment.startSec = Math.min(segment.startSec, durationSec);
+            segment.endSec = Math.min(segment.endSec, durationSec);
+        }
+    }
     return {
         mode,
         durationSec,
@@ -895,7 +893,7 @@ function buildTrack(
             positionSec !== null && durationSec !== null
                 ? Math.min(positionSec, durationSec)
                 : positionSec,
-        segments: toTrackSegments(blocks),
+        segments,
     };
 }
 
@@ -909,19 +907,22 @@ function buildTrack(
 function buildSegmentRows(
     segments: readonly PopupTrackSegment[],
 ): PopupSegmentRow[] {
-    return segments.map((segment, index) => ({
-        key: `${segment.startSec}-${segment.endSec}-${index}`,
-        title: translator.getMessage('popup_segment_title', {
-            index: String(index + 1),
-        }),
-        rangeLabel: [
-            formatSecondsAsTimecode(segment.startSec),
-            formatSecondsAsTimecode(segment.endSec),
-        ].join('–'),
-        durationLabel: translator.getMessage('popup_segment_duration', {
-            seconds: String(Math.round(segment.endSec - segment.startSec)),
-        }),
-    }));
+    return segments.map((segment, index) => {
+        const marker = segment.approximate ? '~' : '';
+        const start = formatSecondsAsTimecode(segment.startSec);
+        const end = formatSecondsAsTimecode(segment.endSec);
+        const seconds = Math.round(segment.endSec - segment.startSec);
+        return {
+            key: `${segment.startSec}-${segment.endSec}-${index}`,
+            title: translator.getMessage('popup_segment_title', {
+                index: String(index + 1),
+            }),
+            rangeLabel: `${start}–${marker}${end}`,
+            durationLabel: translator.getMessage('popup_segment_duration', {
+                seconds: `${marker}${seconds}`,
+            }),
+        };
+    });
 }
 
 /**

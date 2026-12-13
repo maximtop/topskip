@@ -218,12 +218,12 @@ describe('buildPopupViewModel', () => {
         expect(vm.state).toBe(POPUP_STATE.Found);
         expect(vm.headline).toBe('2 sponsor segments on this timeline');
         expect(vm.track).toEqual({
-            mode: POPUP_TRACK_MODE.Segments,
+            mode: POPUP_TRACK_MODE.Static,
             durationSec: 1471,
             positionSec: 372,
             segments: [
-                { startSec: 208, endSec: 275 },
-                { startSec: 536, endSec: 643 },
+                { startSec: 208, endSec: 275, approximate: false },
+                { startSec: 536, endSec: 643, approximate: false },
             ],
         });
         expect(vm.segments.map((row) => row.title)).toEqual([
@@ -233,6 +233,40 @@ describe('buildPopupViewModel', () => {
         expect(vm.segments[0]?.rangeLabel).toBe('3:28–4:35');
         expect(vm.segments[0]?.durationLabel).toBe('67s');
         expect(vm.actions).toEqual([]);
+    });
+
+    it('caps the estimated range, length and total at the video duration', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: { ...detected, durationSec: 307, promoBlocks: [{ startSec: 300 }] },
+        });
+        expect(vm.track?.segments).toEqual([{ startSec: 300, endSec: 307, approximate: true }]);
+        expect(vm.segments[0]?.rangeLabel).toBe('5:00–~5:07');
+        expect(vm.segments[0]?.durationLabel).toBe('~7s');
+        expect(vm.sub).toBe('0:07 in total, skipped automatically');
+    });
+
+    it('caps an explicit end without marking it approximate', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: { ...detected, durationSec: 307, promoBlocks: [{ startSec: 300, endSec: 340 }] },
+        });
+        expect(vm.segments[0]?.rangeLabel).toBe('5:00–5:07');
+        expect(vm.segments[0]?.durationLabel).toBe('7s');
+    });
+
+    it('keeps the estimated length when duration is unknown', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            playback: playbackAt(null, null),
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'detected',
+                promoBlocks: [{ startSec: 300, endSec: 300 }],
+            },
+        });
+        expect(vm.segments[0]?.rangeLabel).toBe('5:00–~5:30');
+        expect(vm.segments[0]?.durationLabel).toBe('~30s');
     });
 
     it('states the total sponsor time, not a remaining skip time', () => {
@@ -248,9 +282,9 @@ describe('buildPopupViewModel', () => {
     it('counts overlapping segments once in the total', () => {
         expect(
             getTotalSegmentSeconds([
-                { startSec: 10, endSec: 30 },
-                { startSec: 20, endSec: 40 },
-                { startSec: 50, endSec: 55 },
+                { startSec: 10, endSec: 30, approximate: false },
+                { startSec: 20, endSec: 40, approximate: false },
+                { startSec: 50, endSec: 55, approximate: false },
             ]),
         ).toBe(35);
     });
@@ -323,7 +357,7 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.NoSegments);
         expect(vm.headline).toBe('No sponsor segments');
-        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Plain);
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Static);
     });
 
     it('notes partial coverage on found results', () => {
@@ -343,7 +377,7 @@ describe('buildPopupViewModel', () => {
         expect(vm.state).toBe(POPUP_STATE.Paused);
         expect(vm.headline).toBe('Auto-skip is paused');
         expect(vm.sub).not.toMatch(/tap a segment/iu);
-        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Plain);
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Static);
         expect(vm.track?.segments).toHaveLength(2);
         expect(vm.segments).toEqual([]);
     });

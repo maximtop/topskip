@@ -22,6 +22,10 @@ describe('computePromoBlockTargetTime', () => {
         expect(computePromoBlockTargetTime({ startSec: 5 }, 100)).toBe(35);
     });
 
+    it('caps an implied end at the end of the video', () => {
+        expect(computePromoBlockTargetTime({ startSec: 300 }, 307)).toBe(307);
+    });
+
     it('clamps to duration', () => {
         expect(
             computePromoBlockTargetTime({ startSec: 1, endSec: 999 }, 50),

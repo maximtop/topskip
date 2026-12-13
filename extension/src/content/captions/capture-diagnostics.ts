@@ -21,7 +21,7 @@ import type { CapturedTimedtextUrlShape } from '@/content/captions/caption-captu
  * ISOLATED stages and stay out of the log.
  */
 export const CAPTION_PAGE_DIAGNOSTIC_STAGES: ReadonlySet<string> = new Set([
-    'timedtext-observed',
+    CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved,
     'timedtext-empty-body',
     'timedtext-non-json',
     'timedtext-forwarded',
@@ -98,6 +98,7 @@ const CAPTURE_SCALAR_FIELDS = [
     'wasOn',
     'userIntervened',
     'hasTracks',
+    'videoMatches',
     'reason',
     'attempts',
     'emptyNoPot',
@@ -130,7 +131,8 @@ const CAPTURE_STAGE_EVENTS: Readonly<Partial<Record<string, DebugLogEventName>>>
     'cleanup-start': DEBUG_LOG_EVENT.CaptureStage,
     'cleanup-finished': DEBUG_LOG_EVENT.CaptureStage,
     'cleanup-failed': DEBUG_LOG_EVENT.CaptureStage,
-    [`${PAGE_DIAGNOSTIC_STAGE_PREFIX}timedtext-observed`]: DEBUG_LOG_EVENT.CaptureStage,
+    [`${PAGE_DIAGNOSTIC_STAGE_PREFIX}${CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved}`]:
+        DEBUG_LOG_EVENT.CaptureStage,
     [`${PAGE_DIAGNOSTIC_STAGE_PREFIX}timedtext-empty-body`]: DEBUG_LOG_EVENT.CaptureStage,
     [`${PAGE_DIAGNOSTIC_STAGE_PREFIX}timedtext-non-json`]: DEBUG_LOG_EVENT.CaptureStage,
     [`${PAGE_DIAGNOSTIC_STAGE_PREFIX}timedtext-forwarded`]: DEBUG_LOG_EVENT.CaptureStage,

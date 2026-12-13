@@ -188,6 +188,7 @@ const CAPTION_CAPTURE_FIELDS = [
     'wasOn',
     'userIntervened',
     'hasTracks',
+    'videoMatches',
     'actions',
     'stage',
     'transport',

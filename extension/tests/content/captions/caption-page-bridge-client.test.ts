@@ -71,6 +71,8 @@ function dispatchResult(requestId: string, result: unknown): void {
     );
 }
 
+const VIDEO_ID = '1Dj7ns_U7Xc';
+
 describe('CaptionPageBridgeClient', () => {
     beforeEach(() => {
         installDocumentHarness();
@@ -97,12 +99,17 @@ describe('CaptionPageBridgeClient', () => {
                 (event) => {
                     const command = readCommand(event);
                     expect(command.command).toBe(expectedCommand);
+                    if (method === 'activate') {
+                        expect(command).toHaveProperty('videoId', VIDEO_ID);
+                    }
                     dispatchResult(command.requestId, reply);
                 },
                 { once: true },
             );
 
-            const result = await CaptionPageBridgeClient[method]();
+            const result = method === 'activate'
+                ? await CaptionPageBridgeClient.activate(VIDEO_ID)
+                : await CaptionPageBridgeClient[method]();
 
             expect(result).toEqual(reply);
         },
@@ -119,7 +126,7 @@ describe('CaptionPageBridgeClient', () => {
         );
 
         const first = CaptionPageBridgeClient.probe();
-        const second = CaptionPageBridgeClient.activate();
+        const second = CaptionPageBridgeClient.activate(VIDEO_ID);
         expect(requests).toHaveLength(2);
         const resultListenerCalls = addListener.mock.calls.filter(
             ([eventName]) => eventName === CAPTION_PAGE_BRIDGE_EVENT.CommandResult,
@@ -161,7 +168,7 @@ describe('CaptionPageBridgeClient', () => {
             controller.signal,
             'removeEventListener',
         );
-        const run = CaptionPageBridgeClient.activate(controller.signal);
+        const run = CaptionPageBridgeClient.activate(VIDEO_ID, controller.signal);
 
         controller.abort('private abort reason');
 
@@ -203,7 +210,7 @@ describe('CaptionPageBridgeClient', () => {
             (requestId: string) => ({
                 source: CAPTION_PAGE_BRIDGE_SOURCE.Main,
                 kind: 'command-result',
-                protocolVersion: 2,
+                protocolVersion: 1,
                 requestId,
                 result: { ok: true },
             }),
@@ -281,7 +288,7 @@ describe('CaptionPageBridgeClient', () => {
             { once: true },
         );
 
-        await expect(CaptionPageBridgeClient.activate()).resolves.toEqual({
+        await expect(CaptionPageBridgeClient.activate(VIDEO_ID)).resolves.toEqual({
             sequence: 1,
         });
     });
@@ -314,7 +321,7 @@ describe('CaptionPageBridgeClient', () => {
     it('settles every pending command and removes its listener on dispose', async () => {
         const removeListener = vi.spyOn(document, 'removeEventListener');
         const first = CaptionPageBridgeClient.probe();
-        const second = CaptionPageBridgeClient.activate();
+        const second = CaptionPageBridgeClient.activate(VIDEO_ID);
 
         CaptionPageBridgeClient.dispose();
 

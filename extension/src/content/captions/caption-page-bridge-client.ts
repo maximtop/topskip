@@ -93,13 +93,14 @@ export class CaptionPageBridgeClient {
      * reactivation after an empty-body reload, say) reuse that generation
      * and only refresh the lease.
      *
+     * @param videoId Video owned by the capture session.
      * @param signal Optional owner cancellation.
      *
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
-    static activate(signal?: AbortSignal): Promise<unknown> {
+    static activate(videoId: string, signal?: AbortSignal): Promise<unknown> {
         return CaptionPageBridgeClient.sendCommand(
-            CAPTION_PAGE_BRIDGE_COMMAND.Activate,
+            { command: CAPTION_PAGE_BRIDGE_COMMAND.Activate, videoId },
             signal,
         );
     }
@@ -170,7 +171,8 @@ export class CaptionPageBridgeClient {
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
     private static sendCommand(
-        command: CaptionPageBridgeCommand,
+        command: Exclude<CaptionPageBridgeCommand, typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate>
+            | { command: typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate; videoId: string },
         signal?: AbortSignal,
     ): Promise<unknown> {
         if (
@@ -188,7 +190,7 @@ export class CaptionPageBridgeClient {
             kind: CAPTION_PAGE_BRIDGE_KIND.Command,
             protocolVersion: CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION,
             requestId,
-            command,
+            ...(typeof command === 'string' ? { command } : command),
         };
         const detail = JSON.stringify(request);
 

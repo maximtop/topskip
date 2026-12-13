@@ -669,7 +669,7 @@ async function installRuntimeMessageGate(
                 throw new Error('Missing chrome.runtime.sendMessage API');
             }
 
-            let heldCalls: unknown[][] = [];
+            const heldCalls: (() => void)[] = [];
             let released = false;
             const gatedSendMessage = (...args: unknown[]): unknown => {
                 const matchingMessage = args.find(
@@ -684,21 +684,22 @@ async function installRuntimeMessageGate(
                     return Reflect.apply(sendMessage, runtime, args);
                 }
 
-                heldCalls.push(args);
                 Reflect.set(globalThis, stateKey, heldState);
-                return undefined;
+                // Native browser.runtime callers await the return value. Returning
+                // undefined would let them continue before the gate opens.
+                return new Promise<void>((resolve) => {
+                    heldCalls.push(resolve);
+                }).then(() => Reflect.apply(sendMessage, runtime, args));
             };
 
             const release = (): void => {
                 if (heldCalls.length === 0) {
                     throw new Error('Runtime message gate has no held call');
                 }
-                const calls = heldCalls;
-                heldCalls = [];
                 released = true;
                 Reflect.set(globalThis, stateKey, releasedState);
-                for (const args of calls) {
-                    Reflect.apply(sendMessage, runtime, args);
+                for (const resume of heldCalls.splice(0)) {
+                    resume();
                 }
             };
 

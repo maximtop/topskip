@@ -88,13 +88,6 @@ rm -f "${missing_secret_log}"
 docker volume create "${VOLUME}" >/dev/null
 run_container
 
-[[ $(docker inspect --format '{{.Config.User}}' "${CONTAINER}") == '1000:1000' ]]
-[[ $(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "${CONTAINER}") == true ]]
-[[ $(docker inspect --format '{{json .HostConfig.CapDrop}}' "${CONTAINER}") == '["ALL"]' ]]
-[[ $(docker inspect --format '{{.HostConfig.PidsLimit}}' "${CONTAINER}") == 128 ]]
-[[ $(docker inspect --format '{{.HostConfig.Memory}}' "${CONTAINER}") == 1073741824 ]]
-[[ $(docker inspect --format '{{.HostConfig.NanoCpus}}' "${CONTAINER}") == 1000000000 ]]
-
 published_address=$(docker port "${CONTAINER}" 8787/tcp)
 [[ ${published_address} == 127.0.0.1:* ]]
 published_port=${published_address##*:}

@@ -18,6 +18,7 @@ const VALID_REQUEST = {
     protocolVersion: CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION,
     requestId: REQUEST_ID,
     command: CAPTION_PAGE_BRIDGE_COMMAND.Activate,
+    videoId: '1Dj7ns_U7Xc',
 };
 
 const VALID_RESULT = {
@@ -58,7 +59,7 @@ describe('caption page bridge contract', () => {
         ['wrong kind', encode({ ...VALID_REQUEST, kind: 'request' })],
         [
             'wrong protocol',
-            encode({ ...VALID_REQUEST, protocolVersion: 2 }),
+            encode({ ...VALID_REQUEST, protocolVersion: 1 }),
         ],
         ['missing request id', encode({ ...VALID_REQUEST, requestId: undefined })],
         ['empty request id', encode({ ...VALID_REQUEST, requestId: '' })],
@@ -72,6 +73,10 @@ describe('caption page bridge contract', () => {
                 ),
             }),
         ],
+        ['missing video', encode({ ...VALID_REQUEST, videoId: undefined })],
+        ['invalid video', encode({ ...VALID_REQUEST, videoId: 'bad' })],
+        ['non-string video', encode({ ...VALID_REQUEST, videoId: 123 })],
+        ['unexpected video', encode({ ...VALID_REQUEST, command: CAPTION_PAGE_BRIDGE_COMMAND.Probe })],
         ['missing command', encode({ ...VALID_REQUEST, command: undefined })],
         ['unknown command', encode({ ...VALID_REQUEST, command: 'capture' })],
         ['extra field', encode({ ...VALID_REQUEST, token: 'secret' })],
@@ -82,11 +87,11 @@ describe('caption page bridge contract', () => {
     it.each(Object.values(CAPTION_PAGE_BRIDGE_COMMAND))(
         'accepts the %s command',
         (command) => {
-            expect(
-                parseCaptionPageBridgeCommandRequest(
-                    encode({ ...VALID_REQUEST, command }),
-                ),
-            ).toEqual({ ...VALID_REQUEST, command });
+            const { videoId, ...base } = VALID_REQUEST;
+            const request = command === CAPTION_PAGE_BRIDGE_COMMAND.Activate
+                ? { ...base, command, videoId }
+                : { ...base, command };
+            expect(parseCaptionPageBridgeCommandRequest(encode(request))).toEqual(request);
         },
     );
 
@@ -112,7 +117,7 @@ describe('caption page bridge contract', () => {
         ['wrong kind', encode({ ...VALID_RESULT, kind: 'result' })],
         [
             'wrong protocol',
-            encode({ ...VALID_RESULT, protocolVersion: 2 }),
+            encode({ ...VALID_RESULT, protocolVersion: 1 }),
         ],
         ['missing request id', encode({ ...VALID_RESULT, requestId: undefined })],
         ['empty request id', encode({ ...VALID_RESULT, requestId: '' })],
@@ -140,8 +145,8 @@ describe('caption page bridge contract', () => {
         expect(parseCaptionPageBridgeCommandResult(value)).toBeNull();
     });
 
-    it('keeps the payload-less command contract at protocol 1 and rejects a logging flag', () => {
-        expect(CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION).toBe(1);
+    it('uses the video-bound command contract at protocol 2 and rejects a logging flag', () => {
+        expect(CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION).toBe(2);
         expect(Object.values(CAPTION_PAGE_BRIDGE_COMMAND).sort()).toEqual([
             'activate-captions',
             'deactivate-captions',

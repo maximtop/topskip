@@ -1,9 +1,15 @@
+/**
+ * @file Wire contract for the ISOLATED/MAIN caption page bridge: command and
+ * result envelope shapes, protocol constants, and their valibot parsers.
+ */
+
+import { youtubeVideoIdSchema } from '@topskip/common/server-analysis-contract';
 import * as v from 'valibot';
 
 /**
  * Versioning prevents an updated isolated bundle from trusting stale page code.
  */
-export const CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION = 1;
+export const CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION = 2;
 
 /**
  * Explicit world identities let each parser reject traffic in the wrong
@@ -15,7 +21,7 @@ export const CAPTION_PAGE_BRIDGE_SOURCE = {
 } as const;
 
 /**
- * The page bridge exposes only lifecycle commands and never accepts payloads.
+ * The page bridge exposes only lifecycle commands, with a target video for activation.
  *
  * `Teardown` retires the whole bridge (restores `fetch`/XHR and drops the
  * command listener) and is only sent by an ISOLATED context whose extension
@@ -64,14 +70,10 @@ export const CAPTION_PAGE_BRIDGE_EVENT = {
 } as const;
 
 /**
- * The subset of MAIN-bridge diagnostic stage names shared with the ISOLATED
- * side through this constant instead of a duplicated string literal:
- * `TimedtextEmptyBody` drives ISOLATED's reload logic, and the other two are
- * allow-listed for the debug log. Most other MAIN-bridge stage names (for
- * example `timedtext-observed`) are still duplicated as literals in
- * `capture-diagnostics.ts` rather than named here.
+ * Shared stages distinguish actual timedtext responses from activation acknowledgements.
  */
 export const CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE = {
+    TimedtextObserved: 'timedtext-observed',
     TimedtextEmptyBody: 'timedtext-empty-body',
     TimedtextTranslated: 'timedtext-translated',
     TimedtextOriginalRefetched: 'timedtext-original-refetched',
@@ -88,31 +90,43 @@ export const TIMEDTEXT_TRANSLATION_PARAM = 'tlang';
 /**
  * Commands accepted by the declaratively installed MAIN bridge.
  */
-export type CaptionPageBridgeCommand =
-    (typeof CAPTION_PAGE_BRIDGE_COMMAND)[keyof typeof CAPTION_PAGE_BRIDGE_COMMAND];
+export type CaptionPageBridgeCommand = (typeof CAPTION_PAGE_BRIDGE_COMMAND)[keyof typeof CAPTION_PAGE_BRIDGE_COMMAND];
 
 /**
  * Strict local request transported from ISOLATED to MAIN as JSON event detail.
  */
-export type CaptionPageBridgeCommandRequest = {
-    source: typeof CAPTION_PAGE_BRIDGE_SOURCE.Isolated;
-    kind: typeof CAPTION_PAGE_BRIDGE_KIND.Command;
-    protocolVersion: typeof CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION;
-    requestId: string;
-    command: CaptionPageBridgeCommand;
-};
+export type CaptionPageBridgeCommandRequest = v.InferOutput<typeof commandRequestSchema>;
 
 /**
  * Correlated local result transported from MAIN to ISOLATED as JSON event
  * detail.
  */
-export type CaptionPageBridgeCommandResult = {
+export interface CaptionPageBridgeCommandResult {
+    /**
+     * Fixed world tag rejecting traffic that did not originate from MAIN.
+     */
     source: typeof CAPTION_PAGE_BRIDGE_SOURCE.Main;
+
+    /**
+     * Fixed message kind distinguishing this envelope from a command request.
+     */
     kind: typeof CAPTION_PAGE_BRIDGE_KIND.CommandResult;
+
+    /**
+     * Protocol version the sender was built against.
+     */
     protocolVersion: typeof CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION;
+
+    /**
+     * Correlation id matching the originating command request.
+     */
     requestId: string;
+
+    /**
+     * Command-specific result, left opaque to the transport layer.
+     */
     result: unknown;
-};
+}
 
 const requestIdSchema = v.pipe(
     v.string(),
@@ -120,20 +134,28 @@ const requestIdSchema = v.pipe(
     v.maxLength(MAX_CAPTION_PAGE_BRIDGE_REQUEST_ID_LENGTH),
 );
 
-const commandSchema = v.picklist([
-    CAPTION_PAGE_BRIDGE_COMMAND.Probe,
-    CAPTION_PAGE_BRIDGE_COMMAND.Activate,
-    CAPTION_PAGE_BRIDGE_COMMAND.Deactivate,
-    CAPTION_PAGE_BRIDGE_COMMAND.Teardown,
-] as const);
-
-const commandRequestSchema = v.strictObject({
+const requestEnvelope = {
     source: v.literal(CAPTION_PAGE_BRIDGE_SOURCE.Isolated),
     kind: v.literal(CAPTION_PAGE_BRIDGE_KIND.Command),
     protocolVersion: v.literal(CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION),
     requestId: requestIdSchema,
-    command: commandSchema,
-});
+};
+
+const commandRequestSchema = v.variant('command', [
+    v.strictObject({
+        ...requestEnvelope,
+        command: v.literal(CAPTION_PAGE_BRIDGE_COMMAND.Activate),
+        videoId: youtubeVideoIdSchema,
+    }),
+    v.strictObject({
+        ...requestEnvelope,
+        command: v.picklist([
+            CAPTION_PAGE_BRIDGE_COMMAND.Probe,
+            CAPTION_PAGE_BRIDGE_COMMAND.Deactivate,
+            CAPTION_PAGE_BRIDGE_COMMAND.Teardown,
+        ]),
+    }),
+]);
 
 const commandResultSchema = v.strictObject({
     source: v.literal(CAPTION_PAGE_BRIDGE_SOURCE.Main),
@@ -148,6 +170,7 @@ const commandResultSchema = v.strictObject({
  * object references across worlds.
  *
  * @param value Candidate CustomEvent detail.
+ *
  * @returns Parsed JSON value, or `null` when detail is not valid JSON text.
  */
 function parseJsonEventDetail(value: unknown): unknown {
@@ -165,6 +188,7 @@ function parseJsonEventDetail(value: unknown): unknown {
  * Accepts only the complete bounded ISOLATED command envelope.
  *
  * @param value Untrusted command-event detail.
+ *
  * @returns Validated command request, or `null` for malformed traffic.
  */
 export function parseCaptionPageBridgeCommandRequest(
@@ -182,6 +206,7 @@ export function parseCaptionPageBridgeCommandRequest(
  * command-specific result opaque to the transport.
  *
  * @param value Untrusted result-event detail.
+ *
  * @returns Validated command result, or `null` for malformed traffic.
  */
 export function parseCaptionPageBridgeCommandResult(

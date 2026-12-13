@@ -1,3 +1,8 @@
+/**
+ * @file ISOLATED-side client for the caption page bridge: dispatches lifecycle
+ * commands to the MAIN-world bridge via `CustomEvent`s and correlates results.
+ */
+
 import {
     CAPTION_PAGE_BRIDGE_COMMAND,
     CAPTION_PAGE_BRIDGE_COMMAND_TIMEOUT_MS,
@@ -22,12 +27,27 @@ const BRIDGE_UNAVAILABLE_RESULT = Object.freeze({
 /**
  * Cleanup metadata keeps every pending command single-settlement and leak-free.
  */
-type PendingCaptionPageBridgeCommand = {
+interface PendingCaptionPageBridgeCommand {
+    /**
+     * Settles the caller's promise with the eventual bridge result.
+     */
     resolve: (result: unknown) => void;
+
+    /**
+     * Timer that force-settles the command as bridge-unavailable on timeout.
+     */
     timeoutId: ReturnType<typeof globalThis.setTimeout>;
+
+    /**
+     * Owner-supplied cancellation for this command, if any was given.
+     */
     signal: AbortSignal | undefined;
+
+    /**
+     * Listener removed on settlement; unset when no `signal` was given.
+     */
     abortListener: (() => void) | undefined;
-};
+}
 
 /**
  * Correlates the isolated content bundle with the declarative MAIN bridge
@@ -39,8 +59,7 @@ export class CaptionPageBridgeClient {
     /**
      * One map makes correlation and duplicate suppression the same operation.
      */
-    private static readonly pendingCommands =
-        new Map<string, PendingCaptionPageBridgeCommand>();
+    private static readonly pendingCommands = new Map<string, PendingCaptionPageBridgeCommand>();
 
     /**
      * The listener remains installed between commands to avoid accumulating
@@ -58,6 +77,7 @@ export class CaptionPageBridgeClient {
      * Checks that the declarative MAIN bridge can answer the current protocol.
      *
      * @param signal Optional owner cancellation.
+     *
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
     static probe(signal?: AbortSignal): Promise<unknown> {
@@ -73,12 +93,14 @@ export class CaptionPageBridgeClient {
      * reactivation after an empty-body reload, say) reuse that generation
      * and only refresh the lease.
      *
+     * @param videoId Video owned by the capture session.
      * @param signal Optional owner cancellation.
+     *
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
-    static activate(signal?: AbortSignal): Promise<unknown> {
+    static activate(videoId: string, signal?: AbortSignal): Promise<unknown> {
         return CaptionPageBridgeClient.sendCommand(
-            CAPTION_PAGE_BRIDGE_COMMAND.Activate,
+            { command: CAPTION_PAGE_BRIDGE_COMMAND.Activate, videoId },
             signal,
         );
     }
@@ -87,6 +109,7 @@ export class CaptionPageBridgeClient {
      * Returns the MAIN bridge to dormant mode and restores caption state.
      *
      * @param signal Optional cleanup cancellation.
+     *
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
     static deactivate(signal?: AbortSignal): Promise<unknown> {
@@ -102,6 +125,7 @@ export class CaptionPageBridgeClient {
      * `fetch`/XHR wrappers from a bundle that can no longer use them.
      *
      * @param signal Optional cleanup cancellation.
+     *
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
     static teardown(signal?: AbortSignal): Promise<unknown> {
@@ -117,8 +141,8 @@ export class CaptionPageBridgeClient {
      */
     static dispose(): void {
         if (
-            CaptionPageBridgeClient.resultListenerInstalled &&
-            typeof document !== 'undefined'
+            CaptionPageBridgeClient.resultListenerInstalled
+            && typeof document !== 'undefined'
         ) {
             document.removeEventListener(
                 CAPTION_PAGE_BRIDGE_EVENT.CommandResult,
@@ -143,17 +167,19 @@ export class CaptionPageBridgeClient {
      *
      * @param command Lifecycle command accepted by the bridge.
      * @param signal Optional owner cancellation.
+     *
      * @returns Opaque bridge result or a bounded bridge-unavailable failure.
      */
     private static sendCommand(
-        command: CaptionPageBridgeCommand,
+        command: Exclude<CaptionPageBridgeCommand, typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate>
+            | { command: typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate; videoId: string },
         signal?: AbortSignal,
     ): Promise<unknown> {
         if (
-            signal?.aborted === true ||
-            typeof document === 'undefined' ||
-            typeof CustomEvent === 'undefined' ||
-            !CaptionPageBridgeClient.ensureResultListener()
+            signal?.aborted === true
+            || typeof document === 'undefined'
+            || typeof CustomEvent === 'undefined'
+            || !CaptionPageBridgeClient.ensureResultListener()
         ) {
             return Promise.resolve(BRIDGE_UNAVAILABLE_RESULT);
         }
@@ -164,7 +190,7 @@ export class CaptionPageBridgeClient {
             kind: CAPTION_PAGE_BRIDGE_KIND.Command,
             protocolVersion: CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION,
             requestId,
-            command,
+            ...(typeof command === 'string' ? { command } : command),
         };
         const detail = JSON.stringify(request);
 
@@ -260,6 +286,7 @@ export class CaptionPageBridgeClient {
      *
      * @param requestId Correlation identity to settle.
      * @param result Opaque result returned to the owner.
+     *
      * @returns Whether a live command consumed the result.
      */
     private static settleCommand(

@@ -1,13 +1,14 @@
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import {
     createServer,
     type IncomingMessage,
     type Server,
     type ServerResponse,
 } from 'node:http';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import AxeBuilder from '@axe-core/playwright';
 import {
     test,
     expect,
@@ -15,12 +16,11 @@ import {
     type BrowserContext,
     type Page,
 } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-
 import {
     SERVER_ANALYSIS_SUPPORTED_CAPABILITIES,
     TOPSKIP_CAPABILITIES_HEADER_NAME,
 } from '@topskip/common/server-analysis-contract';
+
 import {
     CAPTION_PAGE_BRIDGE_COMMAND,
     CAPTION_PAGE_BRIDGE_EVENT,
@@ -28,22 +28,26 @@ import {
     CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION,
     CAPTION_PAGE_BRIDGE_SOURCE,
 } from '../../src/content/captions/caption-page-bridge-contract';
-import {
-    CONTENT_SCRIPT_PROTOCOL_VERSION,
-    DEV_DEBUG_LOG_SEED_STATE,
-    TOPSKIP_MESSAGE,
-} from '../../src/shared/messages';
+import { MAX_PLAYBACK_DELTA_SEC } from '../../src/content/skip-logic';
+import { OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS } from '../../src/options/constants';
+import { POPUP_DETECTION_REQUEST_TIMEOUT_MS, POPUP_STATE_FAILURE_RETRY_MS } from '../../src/popup/constants';
 import {
     BYTES_PER_KIB,
+    MS_PER_SECOND,
+    SKIP_START_SEC,
     STORAGE_KEY_DEBUG_LOG_PREFIX,
 } from '../../src/shared/constants';
 import {
     DEBUG_LOG_CAP_BYTES,
     DEBUG_LOG_PERSISTED_OVERHEAD_BYTES,
 } from '../../src/shared/debug-log-constants';
-import { DEBUG_LOG_EVENT } from '../../src/shared/debug-log-events';
+import { DEBUG_LOG_EVENT, type DebugLogEventName } from '../../src/shared/debug-log-events';
 import { buildDebugLogFileName } from '../../src/shared/debug-log-format';
-import { E2E_BACKEND_ORIGIN } from './global-setup';
+import {
+    CONTENT_SCRIPT_PROTOCOL_VERSION,
+    DEV_DEBUG_LOG_SEED_STATE,
+    TOPSKIP_MESSAGE,
+} from '../../src/shared/messages';
 
 import {
     captureIssueReportUrl,
@@ -55,13 +59,15 @@ import {
     readCapturedClipboardText,
     readDebugLogStorageBytes,
     seedDebugLog,
+    sendExtensionRuntimeMessage,
     trackPageErrors,
     trackServiceWorkerConsoleErrors,
     waitForPopupUi,
 } from './extension-helpers';
+import { E2E_BACKEND_ORIGIN } from './global-setup';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, '../../dist');
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const extensionPath = path.resolve(currentDir, '../../dist');
 const E2E_SERVER_API_VERSION = 1;
 const E2E_SERVER_ALGORITHM_VERSION = 'server-v8';
 const E2E_VIDEO_ID = 'e2eFixture1';
@@ -73,19 +79,16 @@ const E2E_CAPTION_SEGMENTS = [
         text: 'TopSkip deterministic caption fixture',
     },
 ] as const;
-const E2E_TRANSCRIPT_HASH =
-    '7587903459454f21f7b2d9a0b3e22f21617a4d80a2622137ba8db86675887542';
+const E2E_TRANSCRIPT_HASH = '7587903459454f21f7b2d9a0b3e22f21617a4d80a2622137ba8db86675887542';
 const E2E_TRANSCRIPT_IDENTITY = {
     videoId: E2E_VIDEO_ID,
     languageCode: E2E_CAPTION_LANGUAGE,
     transcriptHash: E2E_TRANSCRIPT_HASH,
     algorithmVersion: E2E_SERVER_ALGORITHM_VERSION,
 } as const;
-const E2E_INSTALLATION_TOKEN =
-    'e2e-installation-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const E2E_INSTALLATION_TOKEN = 'e2e-installation-token-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const E2E_INSTALLATION_EXPIRES_AT_MS = 4_102_444_800_000;
-const E2E_CAPABILITIES_HEADER =
-    SERVER_ANALYSIS_SUPPORTED_CAPABILITIES.join(',');
+const E2E_CAPABILITIES_HEADER = SERVER_ANALYSIS_SUPPORTED_CAPABILITIES.join(',');
 const POPUP_RACE_TEST_TIMEOUT_MS = 20_000;
 const RUNTIME_MESSAGE_GATE_TIMEOUT_MS = 5_000;
 const GET_MODEL_SETTINGS_MESSAGE_TYPE = 'TOPSKIP_GET_MODEL_SETTINGS';
@@ -93,8 +96,7 @@ const GET_PREFS_MESSAGE_TYPE = 'TOPSKIP_GET_PREFS';
 const GET_DETECTION_STATUS_MESSAGE_TYPE = 'TOPSKIP_GET_DETECTION_STATUS';
 const BYOK_ANALYSIS_MODE = 'byok';
 const RUNTIME_MESSAGE_GATE_STATE_KEY = '__topskipE2eRuntimeMessageGateState';
-const RUNTIME_MESSAGE_GATE_RELEASE_KEY =
-    '__topskipE2eReleaseRuntimeMessageGate';
+const RUNTIME_MESSAGE_GATE_RELEASE_KEY = '__topskipE2eReleaseRuntimeMessageGate';
 const RUNTIME_MESSAGE_GATE_HELD_STATE = 'held';
 const RUNTIME_MESSAGE_GATE_RELEASED_STATE = 'released';
 const OPTIONAL_PROVIDER_ORIGINS = [
@@ -123,35 +125,29 @@ const DEBUG_LOG_UI_TIMEOUT_MS = 10_000;
 const DEBUG_LOG_COPY_LABEL = 'Copy log';
 const DEBUG_LOG_DOWNLOAD_LABEL = 'Download log';
 const DEBUG_LOG_COPIED_TEXT = 'Log copied to the clipboard';
-const DEBUG_LOG_COPY_FAILED_TEXT =
-    'Could not copy the log — try again or use Download log';
+const DEBUG_LOG_COPY_FAILED_TEXT = 'Could not copy the log — try again or use Download log';
 const DEBUG_LOG_EXPORT_FAILED_TEXT = 'Could not read the log — try again';
 const DEBUG_LOG_DOWNLOAD_STARTED_TEXT = 'Download started';
-const DEBUG_LOG_OFF_STORED_PATTERN =
-    /^Debug logging off — [1-9]\d* events stored, /u;
+const DEBUG_LOG_OFF_STORED_PATTERN = /^Debug logging off — [1-9]\d* events stored, /u;
 const DEBUG_LOG_EVICTED_COUNTER_PATTERN = /^Evicted: [1-9]\d*/u;
 const DEBUG_LOG_PREVIEW_TRUNCATED_PATTERN = /^Showing the last /u;
-const DEBUG_LOG_ISSUE_HINT_PREFIX =
-    'If you enabled Debug logging in Options → Diagnostics';
+const DEBUG_LOG_ISSUE_HINT_PREFIX = 'If you enabled Debug logging in Options → Diagnostics';
 // Event lines start with the background-assigned UTC timestamp; the header
 // block precedes the first such line.
 const ISO_TIMESTAMP_LENGTH = 24;
-const ISO_TIMESTAMP_PATTERN =
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
-const DEBUG_LOG_EVENT_LINE_PATTERN =
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z /u;
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
+const DEBUG_LOG_EVENT_LINE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z /u;
 // Header keys written by DebugLogExport.buildBundle.
 const DEBUG_LOG_HEADER_EXPORTED_AT = 'exportedAt';
 const DEBUG_LOG_HEADER_EVENTS = 'events';
 const DEBUG_LOG_HEADER_EVICTED = 'evicted';
 const DEBUG_LOG_HEADER_OLDEST_RETAINED = 'oldestRetained';
 const DEBUG_LOG_FILE_NAME_PATTERN = /^topskip-debug-log-\d{8}T\d{6}Z\.txt$/u;
-// Content flush delay + store debounce + slack before a snapshot is read.
-const DEBUG_LOG_SETTLE_MS = 1_500;
 // Long enough for a released (late) bundle reply to reach the page.
 const DEBUG_LOG_LATE_REPLY_WAIT_MS = 500;
 // Block delivery settles shortly after the ready poll (see the polling test).
 const BLOCK_DELIVERY_SETTLE_MS = 300;
+const EARLY_PROMO_BLOCK = { startSec: 4, endSec: 24, confidence: 'high' } as const;
 // Processing polls before the mocked job turns ready.
 const POLLING_BACKEND_PROCESSING_POLLS = 2;
 // Fixture loads after a near-cap seed; each adds several events.
@@ -172,15 +168,16 @@ const E2E_BACKEND_URL = new URL(E2E_BACKEND_ORIGIN);
 const E2E_BACKEND_HOST_SENTINEL = E2E_BACKEND_URL.host;
 const JSON_RESPONSE_HEADERS = { 'content-type': 'application/json' } as const;
 
-type GrantedExtensionPermissions = {
+interface GrantedExtensionPermissions {
     permissions: string[];
     origins: string[];
-};
+}
 
 /**
  * Reads the browser-owned grant snapshot from an extension document.
  *
  * @param extensionPage - Popup or options page with extension API access.
+ *
  * @returns Sorted required and optional grants currently held by TopSkip.
  */
 async function readGrantedExtensionPermissions(
@@ -230,56 +227,57 @@ async function readGrantedExtensionPermissions(
  * Proves the declarative MAIN bundle answers the document-local protocol.
  *
  * @param page - Fresh fixture document receiving both manifest entries.
+ *
  * @returns Parsed command-result envelope emitted by the MAIN bridge.
  */
 async function probeDeclarativeCaptionBridge(page: Page): Promise<unknown> {
     return page.evaluate(
-        async (contract) =>
-            new Promise<unknown>((resolve, reject) => {
-                const requestId = 'e2e-declarative-main-probe';
-                const timeoutId = globalThis.setTimeout(() => {
-                    document.removeEventListener(
-                        contract.resultEvent,
-                        onResult,
-                    );
-                    reject(new Error('Timed out waiting for MAIN bridge'));
-                }, contract.timeoutMs);
-                const onResult = (event: Event): void => {
-                    if (!(event instanceof CustomEvent)) {
-                        return;
-                    }
-                    const detail: unknown = event.detail;
-                    if (typeof detail !== 'string') {
-                        return;
-                    }
-                    const parsed: unknown = JSON.parse(detail) as unknown;
-                    if (
-                        typeof parsed !== 'object' ||
-                        parsed === null ||
-                        Reflect.get(parsed, 'requestId') !== requestId
-                    ) {
-                        return;
-                    }
-                    globalThis.clearTimeout(timeoutId);
-                    document.removeEventListener(
-                        contract.resultEvent,
-                        onResult,
-                    );
-                    resolve(parsed);
-                };
-                document.addEventListener(contract.resultEvent, onResult);
-                document.dispatchEvent(
-                    new CustomEvent(contract.commandEvent, {
-                        detail: JSON.stringify({
-                            source: contract.isolatedSource,
-                            kind: contract.commandKind,
-                            protocolVersion: contract.protocolVersion,
-                            requestId,
-                            command: contract.probeCommand,
-                        }),
-                    }),
+        async (contract) => new Promise<unknown>((resolve, reject) => {
+            const requestId = 'e2e-declarative-main-probe';
+            let onResult: (event: Event) => void;
+            const timeoutId = globalThis.setTimeout(() => {
+                document.removeEventListener(
+                    contract.resultEvent,
+                    onResult,
                 );
-            }),
+                reject(new Error('Timed out waiting for MAIN bridge'));
+            }, contract.timeoutMs);
+            onResult = (event: Event): void => {
+                if (!(event instanceof CustomEvent)) {
+                    return;
+                }
+                const detail: unknown = event.detail;
+                if (typeof detail !== 'string') {
+                    return;
+                }
+                const parsed: unknown = JSON.parse(detail) as unknown;
+                if (
+                    typeof parsed !== 'object'
+                        || parsed === null
+                        || Reflect.get(parsed, 'requestId') !== requestId
+                ) {
+                    return;
+                }
+                globalThis.clearTimeout(timeoutId);
+                document.removeEventListener(
+                    contract.resultEvent,
+                    onResult,
+                );
+                resolve(parsed);
+            };
+            document.addEventListener(contract.resultEvent, onResult);
+            document.dispatchEvent(
+                new CustomEvent(contract.commandEvent, {
+                    detail: JSON.stringify({
+                        source: contract.isolatedSource,
+                        kind: contract.commandKind,
+                        protocolVersion: contract.protocolVersion,
+                        requestId,
+                        command: contract.probeCommand,
+                    }),
+                }),
+            );
+        }),
         {
             commandEvent: CAPTION_PAGE_BRIDGE_EVENT.Command,
             resultEvent: CAPTION_PAGE_BRIDGE_EVENT.CommandResult,
@@ -295,12 +293,12 @@ async function probeDeclarativeCaptionBridge(page: Page): Promise<unknown> {
 /**
  * Observable MAIN-world footprint of the declarative caption bridge.
  */
-type PageBridgeInstallState = {
+interface PageBridgeInstallState {
     installed: boolean;
     fetchNative: boolean;
     xhrOpenNative: boolean;
     xhrSendNative: boolean;
-};
+}
 
 /**
  * Reads whether the MAIN bridge still shadows the page's fetch/XHR.
@@ -310,17 +308,19 @@ type PageBridgeInstallState = {
  * having to reach into either extension world.
  *
  * @param page - Fixture document receiving both manifest entries.
+ *
  * @returns Install flag plus whether each patched API is native again.
  */
 async function readPageBridgeInstallState(
     page: Page,
 ): Promise<PageBridgeInstallState> {
     return page.evaluate((flags) => {
-        const isNative = (value: unknown): boolean =>
-            typeof value === 'function' &&
-            Function.prototype.toString
+        const isNative = (value: unknown): boolean => {
+            return typeof value === 'function'
+            && Function.prototype.toString
                 .call(value)
                 .includes('[native code]');
+        };
         return {
             installed: Reflect.get(globalThis, flags.installFlag) === true,
             fetchNative: isNative(Reflect.get(globalThis, 'fetch')),
@@ -341,6 +341,7 @@ async function readPageBridgeInstallState(
  * of that function is the page-visible fingerprint of one installation.
  *
  * @param page - Fixture document whose current bridge should be fingerprinted.
+ *
  * @returns Resolves once the reference is stored on the page.
  */
 async function markPageBridgeIdentity(page: Page): Promise<void> {
@@ -364,6 +365,7 @@ async function markPageBridgeIdentity(page: Page): Promise<void> {
  * one installed on the page.
  *
  * @param page - Fixture document previously fingerprinted.
+ *
  * @returns Whether no newer bridge generation replaced the recorded one.
  */
 async function isPageBridgeIdentityUnchanged(page: Page): Promise<boolean> {
@@ -371,8 +373,8 @@ async function isPageBridgeIdentityUnchanged(page: Page): Promise<boolean> {
         (flags) => {
             const marked: unknown = Reflect.get(globalThis, flags.markerKey);
             return (
-                typeof marked === 'function' &&
-                Reflect.get(globalThis, flags.teardownFlag) === marked
+                typeof marked === 'function'
+                && Reflect.get(globalThis, flags.teardownFlag) === marked
             );
         },
         {
@@ -386,6 +388,7 @@ async function isPageBridgeIdentityUnchanged(page: Page): Promise<boolean> {
  * Checks whether a retired bridge left its global teardown hook behind.
  *
  * @param page - Fixture document receiving both manifest entries.
+ *
  * @returns Whether the MAIN teardown hook is still exposed on the page.
  */
 async function readPageBridgeTeardownFlagPresent(page: Page): Promise<boolean> {
@@ -401,13 +404,13 @@ async function readPageBridgeTeardownFlagPresent(page: Page): Promise<boolean> {
  * every content script already running in open tabs.
  *
  * @param context - Persistent context hosting the unpacked extension.
+ *
  * @returns Resolves once the reload was requested; the old worker may already
  *   be gone, so a rejected evaluate is treated as success.
  */
 async function reloadExtension(context: BrowserContext): Promise<void> {
-    const worker =
-        context.serviceWorkers().find((w) => w.url().includes('background')) ??
-        (await context.waitForEvent('serviceworker', {
+    const worker = context.serviceWorkers().find((w) => w.url().includes('background'))
+        ?? (await context.waitForEvent('serviceworker', {
             predicate: (w) => w.url().includes('background'),
             timeout: 30_000,
         }));
@@ -434,6 +437,7 @@ async function reloadExtension(context: BrowserContext): Promise<void> {
  * Sends the worker's route probe to the active fixture tab without reading its URL.
  *
  * @param extensionPage - Extension document allowed to call Tabs messaging.
+ *
  * @returns Current ISOLATED route-status response.
  */
 async function readActiveContentRouteStatus(
@@ -477,6 +481,7 @@ async function readActiveContentRouteStatus(
  *
  * @param req - Fixture backend request.
  * @param res - Fixture backend response.
+ *
  * @returns Whether the request was fully handled.
  */
 function handlePublicApiBootstrap(
@@ -484,7 +489,7 @@ function handlePublicApiBootstrap(
     res: ServerResponse,
 ): boolean {
     if (req.method === 'OPTIONS') {
-        const origin = req.headers.origin;
+        const { origin } = req.headers;
         if (typeof origin === 'string') {
             res.setHeader('access-control-allow-origin', origin);
         }
@@ -560,7 +565,9 @@ function extensionContextOptions(headless = extensionHeadless) {
 }
 
 async function getExtensionId(context: BrowserContext): Promise<string> {
-    const fromUrl = (w: { url: () => string }) => new URL(w.url()).hostname;
+    const fromUrl = (w: { url: () => string }) => {
+        return new URL(w.url()).hostname;
+    };
 
     const existing = context
         .serviceWorkers()
@@ -586,7 +593,7 @@ async function seedPopupState(
     extensionPage: Page,
     state: unknown,
 ): Promise<void> {
-    await extensionPage.evaluate(async (state) => {
+    await extensionPage.evaluate(async (evaluatedState) => {
         const chromeApi = Reflect.get(globalThis, 'chrome');
         if (typeof chromeApi !== 'object' || chromeApi === null) {
             throw new Error('Missing chrome API');
@@ -602,7 +609,7 @@ async function seedPopupState(
 
         const message = {
             type: 'TOPSKIP_DEV_SET_DETECTION_STATUS',
-            state,
+            state: evaluatedState,
         };
         const response: unknown = await new Promise((resolve, reject) => {
             Reflect.apply(sendMessage, runtime, [
@@ -613,8 +620,8 @@ async function seedPopupState(
                         reject(
                             new Error(
                                 String(
-                                    Reflect.get(lastError, 'message') ??
-                                        'runtime.sendMessage failed',
+                                    Reflect.get(lastError, 'message')
+                                        ?? 'runtime.sendMessage failed',
                                 ),
                             ),
                         );
@@ -626,13 +633,70 @@ async function seedPopupState(
         });
 
         if (
-            typeof response !== 'object' ||
-            response === null ||
-            Reflect.get(response, 'ok') !== true
+            typeof response !== 'object'
+            || response === null
+            || Reflect.get(response, 'ok') !== true
         ) {
             throw new Error('Failed to seed popup state');
         }
     }, state);
+}
+
+const UI_TIMER_KEY = '__topskipRunUiTimer';
+
+// Playwright's clock affects every page in the persistent context. Only
+// control the selected UI deadlines, leaving the watch tab and worker real.
+async function installUiTimers(page: Page, delays: number[]): Promise<void> {
+    await page.addInitScript(({ key, controlled }) => {
+        const remaining = new Set(controlled);
+        const schedule = window.setTimeout.bind(window);
+        const cancel = window.clearTimeout.bind(window);
+        const pending = new Map<number, { delay: number; run: () => void }>();
+        // Browser timer handles are positive, so cancellation stays unambiguous.
+        let nextId = -1;
+        Reflect.set(window, 'setTimeout', (callback: TimerHandler, delay = 0, ...args: unknown[]) => {
+            if (typeof callback !== 'function' || !remaining.has(delay)) {
+                return schedule(callback, delay, ...args);
+            }
+            const id = nextId;
+            nextId -= 1;
+            pending.set(id, { delay, run: () => Reflect.apply(callback, window, args) });
+            return id;
+        });
+        Reflect.set(window, 'clearTimeout', (id: number) => {
+            if (!pending.delete(id)) {
+                cancel(id);
+            }
+        });
+        Reflect.set(window, key, (delay: number) => {
+            // StrictMode can start more than one held request. Run the
+            // current batch only, leaving any newly scheduled retries alone.
+            const matches = [...pending].filter(([, timer]) => timer.delay === delay);
+            if (!matches.length) {
+                return false;
+            }
+            // Subsequent requests, including the fresh Copy, use real timers.
+            remaining.delete(delay);
+            for (const [id, timer] of matches) {
+                if (pending.delete(id)) {
+                    timer.run();
+                }
+            }
+            return true;
+        });
+    }, { key: UI_TIMER_KEY, controlled: delays });
+}
+
+async function runUiTimers(page: Page, delay: number): Promise<void> {
+    await expect.poll(() => page.evaluate(({ key, ms }) => {
+        const run: unknown = Reflect.get(window, key);
+        if (typeof run !== 'function') {
+            throw new Error('Missing UI timer controls');
+        }
+        return run(ms) === true;
+    }, { key: UI_TIMER_KEY, ms: delay }), {
+        message: `Expected pending UI timers at ${delay} ms`,
+    }).toBe(true);
 }
 
 /**
@@ -647,7 +711,14 @@ async function installRuntimeMessageGate(
     messageType: string,
 ): Promise<void> {
     await popupPage.addInitScript(
-        ({ messageType, stateKey, releaseKey, heldState, releasedState }) => {
+        ({
+
+            messageType: gatedMessageType,
+            stateKey,
+            releaseKey,
+            heldState,
+            releasedState,
+        }) => {
             const chromeApi = Reflect.get(globalThis, 'chrome');
             if (typeof chromeApi !== 'object' || chromeApi === null) {
                 throw new Error('Missing chrome API');
@@ -661,14 +732,13 @@ async function installRuntimeMessageGate(
                 throw new Error('Missing chrome.runtime.sendMessage API');
             }
 
-            let heldCalls: unknown[][] = [];
+            const heldCalls: (() => void)[] = [];
             let released = false;
             const gatedSendMessage = (...args: unknown[]): unknown => {
                 const matchingMessage = args.find(
-                    (argument) =>
-                        typeof argument === 'object' &&
-                        argument !== null &&
-                        Reflect.get(argument, 'type') === messageType,
+                    (argument) => typeof argument === 'object'
+                        && argument !== null
+                        && Reflect.get(argument, 'type') === gatedMessageType,
                 );
                 if (matchingMessage === undefined) {
                     return Reflect.apply(sendMessage, runtime, args);
@@ -677,21 +747,22 @@ async function installRuntimeMessageGate(
                     return Reflect.apply(sendMessage, runtime, args);
                 }
 
-                heldCalls.push(args);
                 Reflect.set(globalThis, stateKey, heldState);
-                return undefined;
+                // Native browser.runtime callers await the return value. Returning
+                // undefined would let them continue before the gate opens.
+                return new Promise<void>((resolve) => {
+                    heldCalls.push(resolve);
+                }).then(() => Reflect.apply(sendMessage, runtime, args));
             };
 
             const release = (): void => {
                 if (heldCalls.length === 0) {
                     throw new Error('Runtime message gate has no held call');
                 }
-                const calls = heldCalls;
-                heldCalls = [];
                 released = true;
                 Reflect.set(globalThis, stateKey, releasedState);
-                for (const args of calls) {
-                    Reflect.apply(sendMessage, runtime, args);
+                for (const resume of heldCalls.splice(0)) {
+                    resume();
                 }
             };
 
@@ -714,16 +785,16 @@ async function installRuntimeMessageGate(
  * Waits until the popup has actually attempted the gated runtime request.
  *
  * @param popupPage - Popup page with an installed runtime-message gate.
+ *
  * @returns Promise resolving only after the message is held.
  */
 async function waitForHeldRuntimeMessage(popupPage: Page): Promise<void> {
     await expect
         .poll(
-            () =>
-                popupPage.evaluate((stateKey) => {
-                    const state: unknown = Reflect.get(globalThis, stateKey);
-                    return state;
-                }, RUNTIME_MESSAGE_GATE_STATE_KEY),
+            () => popupPage.evaluate((stateKey) => {
+                const state: unknown = Reflect.get(globalThis, stateKey);
+                return state;
+            }, RUNTIME_MESSAGE_GATE_STATE_KEY),
             { timeout: RUNTIME_MESSAGE_GATE_TIMEOUT_MS },
         )
         .toBe(RUNTIME_MESSAGE_GATE_HELD_STATE);
@@ -733,6 +804,7 @@ async function waitForHeldRuntimeMessage(popupPage: Page): Promise<void> {
  * Releases the held runtime request after the intermediate UI is verified.
  *
  * @param popupPage - Popup page with a held runtime request.
+ *
  * @returns Promise resolving after the real Chrome API receives the request.
  */
 async function releaseHeldRuntimeMessage(popupPage: Page): Promise<void> {
@@ -760,6 +832,7 @@ async function releaseHeldRuntimeMessage(popupPage: Page): Promise<void> {
  *
  * @param extensionPage - Extension page allowed to call the runtime API.
  * @param expectedMode - Analysis mode expected from background preferences.
+ *
  * @returns Promise resolving after GET_PREFS reports the expected mode.
  */
 async function waitForStoredAnalysisMode(
@@ -768,67 +841,66 @@ async function waitForStoredAnalysisMode(
 ): Promise<void> {
     await expect
         .poll(
-            () =>
-                extensionPage.evaluate(async (messageType) => {
-                    const chromeApi = Reflect.get(globalThis, 'chrome');
-                    if (typeof chromeApi !== 'object' || chromeApi === null) {
-                        throw new Error('Missing chrome API');
-                    }
-                    const runtime = Reflect.get(chromeApi, 'runtime');
-                    if (typeof runtime !== 'object' || runtime === null) {
-                        throw new Error('Missing chrome.runtime API');
-                    }
-                    const sendMessage = Reflect.get(runtime, 'sendMessage');
-                    if (typeof sendMessage !== 'function') {
-                        throw new Error(
-                            'Missing chrome.runtime.sendMessage API',
-                        );
-                    }
+            () => extensionPage.evaluate(async (messageType) => {
+                const chromeApi = Reflect.get(globalThis, 'chrome');
+                if (typeof chromeApi !== 'object' || chromeApi === null) {
+                    throw new Error('Missing chrome API');
+                }
+                const runtime = Reflect.get(chromeApi, 'runtime');
+                if (typeof runtime !== 'object' || runtime === null) {
+                    throw new Error('Missing chrome.runtime API');
+                }
+                const sendMessage = Reflect.get(runtime, 'sendMessage');
+                if (typeof sendMessage !== 'function') {
+                    throw new Error(
+                        'Missing chrome.runtime.sendMessage API',
+                    );
+                }
 
-                    const response: unknown = await new Promise(
-                        (resolve, reject) => {
-                            Reflect.apply(sendMessage, runtime, [
-                                { type: messageType },
-                                (result: unknown) => {
-                                    const lastError = Reflect.get(
-                                        runtime,
-                                        'lastError',
-                                    );
-                                    if (
-                                        typeof lastError === 'object' &&
-                                        lastError !== null
-                                    ) {
-                                        reject(
-                                            new Error(
-                                                String(
-                                                    Reflect.get(
-                                                        lastError,
-                                                        'message',
-                                                    ) ??
-                                                        'runtime.sendMessage failed',
-                                                ),
+                const response: unknown = await new Promise(
+                    (resolve, reject) => {
+                        Reflect.apply(sendMessage, runtime, [
+                            { type: messageType },
+                            (result: unknown) => {
+                                const lastError = Reflect.get(
+                                    runtime,
+                                    'lastError',
+                                );
+                                if (
+                                    typeof lastError === 'object'
+                                        && lastError !== null
+                                ) {
+                                    reject(
+                                        new Error(
+                                            String(
+                                                Reflect.get(
+                                                    lastError,
+                                                    'message',
+                                                )
+                                                        ?? 'runtime.sendMessage failed',
                                             ),
-                                        );
-                                        return;
-                                    }
-                                    resolve(result);
-                                },
-                            ]);
-                        },
-                    );
-                    if (typeof response !== 'object' || response === null) {
-                        return null;
-                    }
-                    const prefs: unknown = Reflect.get(response, 'prefs');
-                    if (typeof prefs !== 'object' || prefs === null) {
-                        return null;
-                    }
-                    const analysisMode: unknown = Reflect.get(
-                        prefs,
-                        'analysisMode',
-                    );
-                    return analysisMode;
-                }, GET_PREFS_MESSAGE_TYPE),
+                                        ),
+                                    );
+                                    return;
+                                }
+                                resolve(result);
+                            },
+                        ]);
+                    },
+                );
+                if (typeof response !== 'object' || response === null) {
+                    return null;
+                }
+                const prefs: unknown = Reflect.get(response, 'prefs');
+                if (typeof prefs !== 'object' || prefs === null) {
+                    return null;
+                }
+                const analysisMode: unknown = Reflect.get(
+                    prefs,
+                    'analysisMode',
+                );
+                return analysisMode;
+            }, GET_PREFS_MESSAGE_TYPE),
             { timeout: RUNTIME_MESSAGE_GATE_TIMEOUT_MS },
         )
         .toBe(expectedMode);
@@ -864,27 +936,27 @@ async function seedFreshLocalServerCache(
                 throw new Error('Missing chrome.storage.local mutation API');
             }
 
-            const keyForHash = (hash: string): string =>
-                [
+            const keyForHash = (hash: string): string => {
+                return [
                     'topskip:server-result-cache',
                     fixture.algorithmVersion,
                     fixture.videoId,
                     fixture.languageCode,
                     hash,
                 ].join(':');
+            };
             const key = keyForHash(fixture.transcriptHash);
             await new Promise<void>((resolve, reject) => {
                 Reflect.apply(remove, local, [
                     [keyForHash(fixture.defaultTranscriptHash), key],
                     () => {
                         const runtime = Reflect.get(chromeApi, 'runtime');
-                        const lastError =
-                            typeof runtime === 'object' && runtime !== null
-                                ? Reflect.get(runtime, 'lastError')
-                                : undefined;
+                        const lastError = typeof runtime === 'object' && runtime !== null
+                            ? Reflect.get(runtime, 'lastError')
+                            : undefined;
                         if (
-                            typeof lastError === 'object' &&
-                            lastError !== null
+                            typeof lastError === 'object'
+                            && lastError !== null
                         ) {
                             reject(
                                 new Error(
@@ -920,21 +992,18 @@ async function seedFreshLocalServerCache(
                             algorithmVersion: fixture.algorithmVersion,
                             sourceResultId: 'result-e2eFixture1-server-v8',
                             freshness: { expiresAtMs: 4_102_444_800_000 },
-                            promoBlocks: [
-                                { startSec: 4, endSec: 24, confidence: 'high' },
-                            ],
+                            promoBlocks: [fixture.promoBlock],
                             storedAtMs,
                         },
                     },
                     () => {
                         const runtime = Reflect.get(chromeApi, 'runtime');
-                        const lastError =
-                            typeof runtime === 'object' && runtime !== null
-                                ? Reflect.get(runtime, 'lastError')
-                                : undefined;
+                        const lastError = typeof runtime === 'object' && runtime !== null
+                            ? Reflect.get(runtime, 'lastError')
+                            : undefined;
                         if (
-                            typeof lastError === 'object' &&
-                            lastError !== null
+                            typeof lastError === 'object'
+                            && lastError !== null
                         ) {
                             reject(
                                 new Error(
@@ -956,6 +1025,7 @@ async function seedFreshLocalServerCache(
             languageCode: E2E_CAPTION_LANGUAGE,
             transcriptHash,
             defaultTranscriptHash: E2E_TRANSCRIPT_HASH,
+            promoBlock: EARLY_PROMO_BLOCK,
         },
     );
 }
@@ -964,6 +1034,7 @@ async function seedFreshLocalServerCache(
  * Waits until the Diagnostics section left its loading state.
  *
  * @param optionsPage - Options page showing the Diagnostics section.
+ *
  * @returns Promise resolving once the switch accepts input.
  */
 async function expectDiagnosticsReady(optionsPage: Page): Promise<void> {
@@ -978,6 +1049,7 @@ async function expectDiagnosticsReady(optionsPage: Page): Promise<void> {
  *
  * @param optionsPage - Options page showing the Diagnostics section.
  * @param enabled - Desired switch state.
+ *
  * @returns Promise resolving once the background confirmed the state.
  */
 async function setDebugLoggingSwitch(
@@ -1010,22 +1082,21 @@ async function setDebugLoggingSwitch(
     });
 }
 
-type DebugLogBundle = {
+interface DebugLogBundle {
     header: string[];
     events: string[];
-};
+}
 
 /**
  * Splits an exported bundle into the header block and its event lines.
  *
  * @param text - Bundle text as copied or downloaded.
+ *
  * @returns Header lines and event lines.
  */
 function splitDebugLogBundle(text: string): DebugLogBundle {
     const lines = text.split('\n');
-    const firstEvent = lines.findIndex((line) =>
-        DEBUG_LOG_EVENT_LINE_PATTERN.test(line),
-    );
+    const firstEvent = lines.findIndex((line) => DEBUG_LOG_EVENT_LINE_PATTERN.test(line));
     return {
         header: firstEvent === -1 ? lines : lines.slice(0, firstEvent),
         events: lines.filter((line) => DEBUG_LOG_EVENT_LINE_PATTERN.test(line)),
@@ -1037,6 +1108,7 @@ function splitDebugLogBundle(text: string): DebugLogBundle {
  *
  * @param header - Header lines of a bundle.
  * @param key - Header key without the `=`.
+ *
  * @returns The value or `null` when the key is absent.
  */
 function readBundleHeaderValue(
@@ -1058,7 +1130,10 @@ function readBundleHeaderValue(
  *
  * @param header - Header lines of a bundle.
  * @param key - Header key without the `=`.
+ *
  * @returns The value.
+ *
+ * @throws {Error} When the header does not contain `key=`.
  */
 function requireBundleHeaderValue(
     header: readonly string[],
@@ -1076,6 +1151,7 @@ function requireBundleHeaderValue(
  * log can be compared byte for byte.
  *
  * @param text - Bundle text.
+ *
  * @returns The text without the `exportedAt` line.
  */
 function stripExportedAtLine(text: string): string {
@@ -1095,6 +1171,7 @@ function stripExportedAtLine(text: string): string {
  *
  * @param left - Event line.
  * @param right - Event line.
+ *
  * @returns Sort order of the two lines.
  */
 function compareTimestampPrefix(left: string, right: string): number {
@@ -1113,6 +1190,7 @@ function compareTimestampPrefix(left: string, right: string): number {
  * Sorts event lines by timestamp (stable for equal timestamps).
  *
  * @param events - Event lines in append order.
+ *
  * @returns Event lines in timestamp order.
  */
 function sortEventLinesByTimestamp(events: readonly string[]): string[] {
@@ -1123,6 +1201,7 @@ function sortEventLinesByTimestamp(events: readonly string[]): string[] {
  * Matches the event-name token of a formatted line.
  *
  * @param eventName - Event name from the allow-list.
+ *
  * @returns Regex matching a whitespace-delimited event token.
  */
 function eventLinePattern(eventName: string): RegExp {
@@ -1137,6 +1216,7 @@ function eventLinePattern(eventName: string): RegExp {
  * @param eventName - Event name from the allow-list.
  * @param requiredFields - Substrings each matching line must contain.
  * @param after - Only consider lines after this index.
+ *
  * @returns Matching index or -1.
  */
 function findEventLineIndex(
@@ -1147,11 +1227,112 @@ function findEventLineIndex(
 ): number {
     const pattern = eventLinePattern(eventName);
     return events.findIndex(
-        (line, index) =>
-            index > after &&
-            pattern.test(line) &&
-            requiredFields.every((field) => line.includes(field)),
+        (line, index) => index > after
+            && pattern.test(line)
+            && requiredFields.every((field) => line.includes(field)),
     );
+}
+
+async function waitForFixtureEvent(
+    extensionPage: Page,
+    eventName: DebugLogEventName,
+    occurrence = 1,
+): Promise<void> {
+    const pattern = eventLinePattern(eventName);
+    await expect.poll(async () => {
+        const preview = await sendExtensionRuntimeMessage(extensionPage, {
+            type: TOPSKIP_MESSAGE.GET_DEBUG_LOG_PREVIEW,
+        });
+        if (typeof preview !== 'object' || preview === null || !('text' in preview)
+            || typeof preview.text !== 'string') {
+            throw new Error('Missing debug log preview');
+        }
+        // Each visit may log several decisions, but only one starts analysis.
+        return preview.text.split('\n').filter(
+            (line) => pattern.test(line) && line.includes(`v=${E2E_VIDEO_ID}`)
+                && (eventName !== DEBUG_LOG_EVENT.RouteDecision || line.includes('decision=server-request')),
+        ).length;
+    }, {
+        message: `Waiting for ${eventName} from the fixture`,
+        timeout: DEBUG_LOG_UI_TIMEOUT_MS,
+        intervals: [100],
+    }).toBeGreaterThanOrEqual(occurrence);
+}
+
+// The positioning seek ends before playback. Observe the crossing in capture
+// phase, before the content listener can move currentTime to the block end.
+async function playThroughBoundary(
+    page: Page,
+    input: { start: number; boundary: number; rate: number; until: number; expectSkip: boolean },
+): Promise<number> {
+    return page.evaluate(async (options) => {
+        const video = document.querySelector('video');
+        if (!(video instanceof HTMLVideoElement)) {
+            throw new Error('Missing fixture video.');
+        }
+        if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
+            await new Promise<void>((resolve, reject) => {
+                video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+                video.addEventListener('error', () => reject(new Error('video error')), { once: true });
+            });
+        }
+        video.muted = true;
+        video.playbackRate = options.rate;
+        await new Promise<void>((resolve) => {
+            video.addEventListener('seeked', () => resolve(), { once: true });
+            video.currentTime = options.start;
+        });
+        return new Promise<number>((resolve, reject) => {
+            let previous = video.currentTime;
+            let crossed = false;
+            const deadline = window.setTimeout(() => reject(new Error('Playback did not reach target')), 12_000);
+            const observe = (event: Event): void => {
+                const current = video.currentTime;
+                const crossesBoundary = previous < options.boundary && current >= options.boundary;
+                if (crossesBoundary && !video.seeking && current - previous <= options.maxDelta) {
+                    crossed = true;
+                }
+                previous = current;
+                if (current > options.until && (!options.expectSkip || event.type === 'seeked')) {
+                    window.clearTimeout(deadline);
+                    video.removeEventListener('timeupdate', observe, true);
+                    video.removeEventListener('seeked', observe);
+                    if (!crossed) {
+                        reject(new Error('Missing natural playback across the boundary'));
+                        return;
+                    }
+                    resolve(current);
+                }
+            };
+            if (options.expectSkip) {
+                video.addEventListener('seeked', observe);
+            }
+            video.addEventListener('timeupdate', observe, true);
+            void video.play().catch(reject);
+        });
+    }, { ...input, maxDelta: MAX_PLAYBACK_DELTA_SEC });
+}
+
+async function expectCacheSkip(page: Page): Promise<void> {
+    const minimumTarget = EARLY_PROMO_BLOCK.endSec - 1;
+    const time = await playThroughBoundary(page, {
+        start: EARLY_PROMO_BLOCK.startSec - 1,
+        boundary: EARLY_PROMO_BLOCK.startSec,
+        rate: 1,
+        until: minimumTarget,
+        expectSkip: true,
+    });
+    expect(time).toBeGreaterThan(minimumTarget);
+}
+
+async function playWithoutBlocks(page: Page, until: number): Promise<number> {
+    return playThroughBoundary(page, {
+        start: 27,
+        boundary: SKIP_START_SEC,
+        rate: 4,
+        until,
+        expectSkip: false,
+    });
 }
 
 /**
@@ -1163,7 +1344,7 @@ function findEventLineIndex(
  */
 function expectEventsInOrder(
     events: readonly string[],
-    steps: ReadonlyArray<readonly [string, ...string[]]>,
+    steps: readonly (readonly [string, ...string[]])[],
 ): void {
     let previous = -1;
     for (const [eventName, ...fields] of steps) {
@@ -1176,10 +1357,10 @@ function expectEventsInOrder(
     }
 }
 
-type PollingBackend = {
+interface PollingBackend {
     server: Server;
     readyPollSeen: Promise<void>;
-};
+}
 
 /**
  * Serves one processing job that turns ready after a fixed number of polls so
@@ -1187,6 +1368,7 @@ type PollingBackend = {
  * shared with the other fixture backends.
  *
  * @param processingPolls - Polls answered `processing` before `ready`.
+ *
  * @returns Listening server and a promise for the ready poll.
  */
 async function startPollingBackend(
@@ -1210,7 +1392,7 @@ async function startPollingBackend(
         sourceResultId: 'result-e2eFixture1-server-v8',
         freshness: { expiresAtMs: E2E_RESULT_FRESHNESS_EXPIRES_AT_MS },
         promoBlocks: [
-            { startSec: 4, endSec: 24, confidence: 'high' },
+            EARLY_PROMO_BLOCK,
             { startSec: 35, endSec: 45, confidence: 'medium' },
         ],
     };
@@ -1228,8 +1410,8 @@ async function startPollingBackend(
             return;
         }
         if (
-            req.method === 'GET' &&
-            req.url === `/v1/analysis/jobs/${E2E_POLLING_JOB_ID}`
+            req.method === 'GET'
+            && req.url === `/v1/analysis/jobs/${E2E_POLLING_JOB_ID}`
         ) {
             expectAuthenticatedServerRequest(req);
             polls += 1;
@@ -1260,6 +1442,7 @@ async function startPollingBackend(
  * Closes a fixture backend and waits for the port to free up.
  *
  * @param server - Listening fixture backend.
+ *
  * @returns Promise resolving after close.
  */
 async function closeBackend(server: Server): Promise<void> {
@@ -1275,6 +1458,7 @@ async function closeBackend(server: Server): Promise<void> {
  * @param context - Persistent context hosting the unpacked extension.
  * @param errors - Collector for console/page errors.
  * @param backend - Polling backend started for this flow.
+ *
  * @returns The fixture page (still open).
  */
 async function runServerPollingFlow(
@@ -1313,18 +1497,15 @@ async function runServerPollingFlow(
     });
     await expect
         .poll(
-            async () =>
-                page.evaluate(() => {
-                    const video = document.querySelector('video');
-                    return video instanceof HTMLVideoElement
-                        ? video.currentTime
-                        : -1;
-                }),
+            async () => page.evaluate(() => {
+                const video = document.querySelector('video');
+                return video instanceof HTMLVideoElement
+                    ? video.currentTime
+                    : -1;
+            }),
             { timeout: 8_000 },
         )
         .toBeGreaterThan(44);
-    // Let the content client flush its batch and the store persist it.
-    await page.waitForTimeout(DEBUG_LOG_SETTLE_MS);
     return page;
 }
 
@@ -1332,6 +1513,7 @@ async function runServerPollingFlow(
  * Presses Copy log and returns the text the stubbed clipboard received.
  *
  * @param optionsPage - Options page prepared with the capturing clipboard.
+ *
  * @returns Bundle text.
  */
 async function copyDebugLog(optionsPage: Page): Promise<string> {
@@ -1354,16 +1536,29 @@ async function copyDebugLog(optionsPage: Page): Promise<string> {
     return text;
 }
 
-type DownloadedDebugLog = {
+function expectRedactedLog(copied: string): void {
+    expect(copied).not.toContain(E2E_CAPTION_SEGMENTS[0].text);
+    expect(copied).not.toContain(E2E_BACKEND_HOST_SENTINEL);
+    expect(copied).not.toContain(E2E_INSTALLATION_TOKEN);
+    expect(copied).not.toContain(E2E_TRANSCRIPT_HASH);
+    expect(copied).not.toMatch(/https?:\/\//u);
+    expect(copied).not.toMatch(/[?&][A-Za-z_]+=/u);
+    for (const match of copied.matchAll(/urlParams=(\S*)/gu)) {
+        expect(match[1] ?? '').not.toContain('=');
+    }
+}
+
+interface DownloadedDebugLog {
     fileName: string;
     text: string;
-};
+}
 
 /**
  * Presses Download log and reads the offered file before the context closes
  * (Playwright deletes downloads with the context).
  *
  * @param optionsPage - Options page showing the Diagnostics section.
+ *
  * @returns Suggested file name and file text.
  */
 async function downloadDebugLog(optionsPage: Page): Promise<DownloadedDebugLog> {
@@ -1387,6 +1582,7 @@ async function downloadDebugLog(optionsPage: Page): Promise<DownloadedDebugLog> 
  *
  * @param page - Page to audit in its current state.
  * @param label - Label for the failure message.
+ *
  * @returns Promise resolving when the audit found no violations.
  */
 async function expectNoAxeViolations(page: Page, label: string): Promise<void> {
@@ -1418,16 +1614,14 @@ test.describe('TopSkip extension', () => {
                 `chrome-extension://${extensionId}/options.html`,
                 { waitUntil: 'domcontentloaded' },
             );
-            const grantsBeforePopup =
-                await readGrantedExtensionPermissions(grantPage);
+            const grantsBeforePopup = await readGrantedExtensionPermissions(grantPage);
 
             const popupPage = await openPopupAndWaitForUi(
                 context,
                 extensionId,
                 errors,
             );
-            const grantsAfterPopup =
-                await readGrantedExtensionPermissions(popupPage);
+            const grantsAfterPopup = await readGrantedExtensionPermissions(popupPage);
             expect(grantsAfterPopup).toEqual(grantsBeforePopup);
             expect(grantsAfterPopup.permissions).toEqual([
                 'activeTab',
@@ -1647,55 +1841,8 @@ test.describe('TopSkip extension', () => {
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
 
             await page.waitForSelector('video', { state: 'attached' });
-            await page.evaluate(async () => {
-                const video = document.querySelector('video');
-                if (!video) {
-                    throw new Error('no video');
-                }
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-            });
-
-            await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                video.muted = true;
-                video.playbackRate = 4;
-                void video.play();
-            });
-
-            await expect
-                .poll(
-                    async () =>
-                        page.evaluate(() => {
-                            const video = document.querySelector(
-                                'video',
-                            ) as HTMLVideoElement;
-                            return video.currentTime;
-                        }),
-                    { timeout: 90_000 },
-                )
-                .toBeGreaterThan(31);
-
-            const t = await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                return video.currentTime;
-            });
+            const t = await playWithoutBlocks(page, 31);
+            expect(t).toBeGreaterThan(31);
             expect(t).toBeLessThan(55);
 
             expectNoCollectedErrors(errors);
@@ -1721,8 +1868,8 @@ test.describe('TopSkip extension', () => {
                 return;
             }
             if (
-                req.method === 'GET' &&
-                req.url === `/v1/analysis/jobs/${jobId}`
+                req.method === 'GET'
+                && req.url === `/v1/analysis/jobs/${jobId}`
             ) {
                 expectAuthenticatedServerRequest(req);
                 res.writeHead(202, { 'content-type': 'application/json' });
@@ -1738,7 +1885,7 @@ test.describe('TopSkip extension', () => {
             let body = '';
             req.setEncoding('utf8');
             req.on('data', (chunk) => {
-                body = body + chunk;
+                body += chunk;
             });
             req.on('end', () => {
                 const request: unknown = JSON.parse(body) as unknown;
@@ -1788,12 +1935,11 @@ test.describe('TopSkip extension', () => {
                 requestSeen,
                 new Promise<never>((_resolve, reject) => {
                     setTimeout(
-                        () =>
-                            reject(
-                                new Error(
-                                    'Timed out waiting for server analysis request.',
-                                ),
+                        () => reject(
+                            new Error(
+                                'Timed out waiting for server analysis request.',
                             ),
+                        ),
                         15_000,
                     );
                 }),
@@ -1839,7 +1985,7 @@ test.describe('TopSkip extension', () => {
             let body = '';
             req.setEncoding('utf8');
             req.on('data', (chunk) => {
-                body = body + chunk;
+                body += chunk;
             });
             req.on('end', () => {
                 expect(JSON.parse(body)).toMatchObject({
@@ -1859,7 +2005,7 @@ test.describe('TopSkip extension', () => {
                         sourceResultId: 'result-e2eFixture1-server-v8',
                         freshness: { expiresAtMs: 4_102_444_800_000 },
                         promoBlocks: [
-                            { startSec: 4, endSec: 24, confidence: 'high' },
+                            EARLY_PROMO_BLOCK,
                         ],
                     }),
                 );
@@ -1902,12 +2048,11 @@ test.describe('TopSkip extension', () => {
                 requestSeen,
                 new Promise<never>((_resolve, reject) => {
                     setTimeout(
-                        () =>
-                            reject(
-                                new Error(
-                                    'Timed out waiting for server ready request.',
-                                ),
+                        () => reject(
+                            new Error(
+                                'Timed out waiting for server ready request.',
                             ),
+                        ),
                         15_000,
                     );
                 }),
@@ -1929,44 +2074,9 @@ test.describe('TopSkip extension', () => {
                 analysisMode: 'server',
                 serverSessionId: expect.any(String),
             });
+            await waitForFixtureEvent(routeProbePage, DEBUG_LOG_EVENT.BlocksReceived);
             await routeProbePage.close();
-
-            await page.evaluate(async () => {
-                const video = document.querySelector('video');
-                if (!(video instanceof HTMLVideoElement)) {
-                    throw new Error('Missing fixture video.');
-                }
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-                video.muted = true;
-                video.playbackRate = 1;
-                void video.play();
-            });
-
-            await expect
-                .poll(
-                    async () =>
-                        page.evaluate(() => {
-                            const video = document.querySelector(
-                                'video',
-                            ) as HTMLVideoElement;
-                            return video.currentTime;
-                        }),
-                    { timeout: 12_000 },
-                )
-                .toBeGreaterThan(23);
+            await expectCacheSkip(page);
 
             const popupPage = await openPopupAndWaitForUi(
                 context,
@@ -2014,7 +2124,7 @@ test.describe('TopSkip extension', () => {
             sourceResultId: 'result-e2eFixture1-server-v8',
             freshness: { expiresAtMs: 4_102_444_800_000 },
             promoBlocks: [
-                { startSec: 4, endSec: 24, confidence: 'high' },
+                EARLY_PROMO_BLOCK,
                 { startSec: 35, endSec: 45, confidence: 'medium' },
             ],
         };
@@ -2027,7 +2137,7 @@ test.describe('TopSkip extension', () => {
                 let body = '';
                 req.setEncoding('utf8');
                 req.on('data', (chunk) => {
-                    body = body + chunk;
+                    body += chunk;
                 });
                 req.on('end', () => {
                     expect(JSON.parse(body)).toMatchObject({
@@ -2049,8 +2159,8 @@ test.describe('TopSkip extension', () => {
             }
 
             if (
-                req.method === 'GET' &&
-                req.url === `/v1/analysis/jobs/${jobId}`
+                req.method === 'GET'
+                && req.url === `/v1/analysis/jobs/${jobId}`
             ) {
                 expectAuthenticatedServerRequest(req);
                 if (terminalReady) {
@@ -2104,6 +2214,10 @@ test.describe('TopSkip extension', () => {
 
             const statusPopup = await context.newPage();
             trackPageErrors(statusPopup, 'popup-status-recovery', errors);
+            await installUiTimers(statusPopup, [
+                POPUP_DETECTION_REQUEST_TIMEOUT_MS,
+                POPUP_STATE_FAILURE_RETRY_MS,
+            ]);
             await installRuntimeMessageGate(
                 statusPopup,
                 GET_DETECTION_STATUS_MESSAGE_TYPE,
@@ -2115,10 +2229,12 @@ test.describe('TopSkip extension', () => {
             await waitForPopupUi(statusPopup);
             await waitForHeldRuntimeMessage(statusPopup);
             await page.bringToFront();
+            await runUiTimers(statusPopup, POPUP_DETECTION_REQUEST_TIMEOUT_MS);
             await expect(
                 statusPopup.getByText('Status unavailable', { exact: true }),
             ).toBeVisible({ timeout: 10_000 });
             await releaseHeldRuntimeMessage(statusPopup);
+            await runUiTimers(statusPopup, POPUP_STATE_FAILURE_RETRY_MS);
             await expect(
                 statusPopup.getByText('Getting captions'),
             ).toBeVisible({ timeout: 10_000 });
@@ -2208,13 +2324,12 @@ test.describe('TopSkip extension', () => {
             });
             await expect
                 .poll(
-                    async () =>
-                        page.evaluate(() => {
-                            const video = document.querySelector(
-                                'video',
-                            ) as HTMLVideoElement;
-                            return video.currentTime;
-                        }),
+                    async () => page.evaluate(() => {
+                        const video = document.querySelector(
+                            'video',
+                        ) as HTMLVideoElement;
+                        return video.currentTime;
+                    }),
                     { timeout: 8_000 },
                 )
                 .toBeGreaterThan(44);
@@ -2229,10 +2344,17 @@ test.describe('TopSkip extension', () => {
     });
 
     test('prefs update cancellation stops scheduled server status polling', async () => {
-        const jobId = 'local-e2eFixture1-server-v8';
+        const pollAfterSec = 2;
+        const pollSlackMs = 800;
+        const processing = JSON.stringify({
+            status: 'processing',
+            ...E2E_TRANSCRIPT_IDENTITY,
+            jobId: E2E_POLLING_JOB_ID,
+            pollAfterSec,
+        });
         let statusRequestCount = 0;
-        let resolveRequestSeen: () => void = () => {};
-        const requestSeen = new Promise<void>((resolve) => {
+        let resolveRequestSeen: (response: ServerResponse) => void;
+        const requestSeen = new Promise<ServerResponse>((resolve) => {
             resolveRequestSeen = resolve;
         });
         const backend = createServer((req, res) => {
@@ -2241,34 +2363,19 @@ test.describe('TopSkip extension', () => {
             }
             if (req.method === 'POST' && req.url === '/v1/analysis') {
                 expectAuthenticatedServerRequest(req);
-                res.writeHead(202, { 'content-type': 'application/json' });
-                res.end(
-                    JSON.stringify({
-                        status: 'processing',
-                        ...E2E_TRANSCRIPT_IDENTITY,
-                        jobId,
-                        pollAfterSec: 4,
-                    }),
-                );
-                resolveRequestSeen();
+                req.resume();
+                resolveRequestSeen(res);
                 return;
             }
 
             if (
-                req.method === 'GET' &&
-                req.url === `/v1/analysis/jobs/${jobId}`
+                req.method === 'GET'
+                && req.url === `/v1/analysis/jobs/${E2E_POLLING_JOB_ID}`
             ) {
                 expectAuthenticatedServerRequest(req);
                 statusRequestCount += 1;
-                res.writeHead(202, { 'content-type': 'application/json' });
-                res.end(
-                    JSON.stringify({
-                        status: 'processing',
-                        ...E2E_TRANSCRIPT_IDENTITY,
-                        jobId,
-                        pollAfterSec: 4,
-                    }),
-                );
+                res.writeHead(202, JSON_RESPONSE_HEADERS);
+                res.end(processing);
                 return;
             }
 
@@ -2298,19 +2405,25 @@ test.describe('TopSkip extension', () => {
             const page = await context.newPage();
             trackPageErrors(page, 'fixture-polling-cancel', errors);
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
-            await requestSeen;
+            const response = await requestSeen;
 
+            // Only start the poll interval once the switch is ready to click.
             const popupPage = await openPopupAndWaitForUi(
                 context,
                 extensionId,
                 errors,
+                page,
             );
+            response.writeHead(202, JSON_RESPONSE_HEADERS);
+            response.end(processing);
+            await expect(popupPage.getByText('Finding sponsor segments')).toBeVisible();
             await popupPage
                 .getByRole('switch', { name: /enable/i })
                 .click({ force: true, timeout: 30_000 });
             await popupPage.close();
 
-            await page.waitForTimeout(4_800);
+            // A missed cancellation must have time to reach the real listener.
+            await page.waitForTimeout(pollAfterSec * MS_PER_SECOND + pollSlackMs);
             expect(statusRequestCount).toBe(0);
 
             expectNoCollectedErrors(errors);
@@ -2325,6 +2438,10 @@ test.describe('TopSkip extension', () => {
     test('job loss resubmits one exact captured transcript', async () => {
         const jobId = 'lost-e2eFixture1-server-v8';
         const requestBodies: string[] = [];
+        let signalReplay: () => void;
+        const replaySeen = new Promise<void>((resolve) => {
+            signalReplay = resolve;
+        });
         let pollRequestCount = 0;
         const backend = createServer((req, res) => {
             if (handlePublicApiBootstrap(req, res)) {
@@ -2335,10 +2452,13 @@ test.describe('TopSkip extension', () => {
                 let body = '';
                 req.setEncoding('utf8');
                 req.on('data', (chunk) => {
-                    body = body + chunk;
+                    body += chunk;
                 });
                 req.on('end', () => {
                     requestBodies.push(body);
+                    if (requestBodies.length === 2) {
+                        signalReplay();
+                    }
                     res.writeHead(requestBodies.length === 1 ? 202 : 200, {
                         'content-type': 'application/json',
                     });
@@ -2376,8 +2496,8 @@ test.describe('TopSkip extension', () => {
                 return;
             }
             if (
-                req.method === 'GET' &&
-                req.url === `/v1/analysis/jobs/${jobId}`
+                req.method === 'GET'
+                && req.url === `/v1/analysis/jobs/${jobId}`
             ) {
                 expectAuthenticatedServerRequest(req);
                 pollRequestCount += 1;
@@ -2418,9 +2538,8 @@ test.describe('TopSkip extension', () => {
             trackPageErrors(page, 'fixture-job-resubmit', errors);
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
 
-            await expect
-                .poll(() => requestBodies.length, { timeout: 15_000 })
-                .toBe(2);
+            await test.step('Wait for the second analysis POST', () => replaySeen, { timeout: 15_000 });
+            expect(requestBodies).toHaveLength(2);
             expect(requestBodies[1]).toBe(requestBodies[0]);
             expect(pollRequestCount).toBe(1);
 
@@ -2479,10 +2598,8 @@ test.describe('TopSkip extension', () => {
                 `chrome-extension://${extensionId}/options.html`,
                 { waitUntil: 'domcontentloaded' },
             );
-            const captionsUnavailableSessionId =
-                '00000000-0000-4000-8000-000000000012';
-            const captionExtractionFailureSessionId =
-                '00000000-0000-4000-8000-000000000013';
+            const captionsUnavailableSessionId = '00000000-0000-4000-8000-000000000012';
+            const captionExtractionFailureSessionId = '00000000-0000-4000-8000-000000000013';
             const baseFailureState = {
                 videoId: E2E_VIDEO_ID,
                 source: 'server',
@@ -2628,7 +2745,7 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('Private BYOK remains isolated', async () => {
+    test('Private BYOK remains isolated and reveals settings only when selected', async () => {
         const backendRequests: string[] = [];
         const backend = createServer((req, res) => {
             backendRequests.push(`${req.method ?? 'UNKNOWN'} ${req.url ?? ''}`);
@@ -2648,42 +2765,70 @@ test.describe('TopSkip extension', () => {
         try {
             trackServiceWorkerConsoleErrors(context, errors);
             const extensionId = await getExtensionId(context);
-            const optionsPage = await context.newPage();
-            trackPageErrors(optionsPage, 'options-byok-route-smoke', errors);
-            await optionsPage.goto(
-                `chrome-extension://${extensionId}/options.html`,
-                { waitUntil: 'domcontentloaded' },
-            );
-            const serverMode = optionsPage.getByRole('radio', {
-                name: 'TopSkip server',
-            });
-            const byokMode = optionsPage.getByRole('radio', {
-                name: 'Your API key or local model',
-            });
-            await expect(serverMode).toBeChecked({ timeout: 30_000 });
-            await optionsPage
-                .getByRole('radio', { name: 'Your API key or local model' })
-                .click();
-            await expect(byokMode).toBeChecked();
+            await test.step('Server defaults hide provider settings until BYOK is selected', async () => {
+                const optionsPage = await context.newPage();
+                trackPageErrors(optionsPage, 'options-byok-route-smoke', errors);
+                await optionsPage.goto(
+                    `chrome-extension://${extensionId}/options.html`,
+                    { waitUntil: 'domcontentloaded' },
+                );
+                await optionsPage
+                    .getByTestId('options-shell')
+                    .waitFor({ state: 'visible' });
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Analysis mode' }),
+                ).toBeVisible();
+                const serverMode = optionsPage.getByRole('radio', {
+                    name: 'TopSkip server',
+                });
+                const byokMode = optionsPage.getByRole('radio', {
+                    name: 'Your API key or local model',
+                });
+                await expect(serverMode).toBeChecked({ timeout: 30_000 });
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Model', exact: true }),
+                ).toBeHidden();
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Connection', exact: true }),
+                ).toBeHidden();
 
-            const byokWatchPage = await context.newPage();
-            trackPageErrors(byokWatchPage, 'fixture-byok-route-smoke', errors);
-            await byokWatchPage.goto('/video.html', {
-                waitUntil: 'domcontentloaded',
+                await byokMode.click();
+                await expect(byokMode).toBeChecked();
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Model', exact: true }),
+                ).toBeVisible();
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Connection', exact: true }),
+                ).toBeVisible();
+                const provider = optionsPage.getByRole('combobox', { name: 'Provider' });
+                await expect(provider.locator('option')).toContainText([
+                    'OpenRouter',
+                    'OpenAI',
+                ]);
+
+                expectNoCollectedErrors(errors);
             });
-            const popupPage = await openPopupAndWaitForUi(
-                context,
-                extensionId,
-                errors,
-                byokWatchPage,
-            );
-            await expect(
-                popupPage.getByText('Add your API key'),
-            ).toBeVisible({ timeout: 10_000 });
-            await popupPage.close();
-            await byokWatchPage.waitForTimeout(1_200);
-            expect(backendRequests).toEqual([]);
-            expectNoCollectedErrors(errors);
+
+            await test.step('BYOK watch shows setup without contacting the backend', async () => {
+                const byokWatchPage = await context.newPage();
+                trackPageErrors(byokWatchPage, 'fixture-byok-route-smoke', errors);
+                await byokWatchPage.goto('/video.html', {
+                    waitUntil: 'domcontentloaded',
+                });
+                const popupPage = await openPopupAndWaitForUi(
+                    context,
+                    extensionId,
+                    errors,
+                    byokWatchPage,
+                );
+                await expect(
+                    popupPage.getByText('Add your API key'),
+                ).toBeVisible({ timeout: 10_000 });
+                await popupPage.close();
+                await byokWatchPage.waitForTimeout(1_200);
+                expect(backendRequests).toEqual([]);
+                expectNoCollectedErrors(errors);
+            });
         } finally {
             await context.close();
             await new Promise<void>((resolve) => {
@@ -2704,7 +2849,7 @@ test.describe('TopSkip extension', () => {
                 let body = '';
                 req.setEncoding('utf8');
                 req.on('data', (chunk) => {
-                    body = body + chunk;
+                    body += chunk;
                 });
                 req.on('end', () => {
                     const request: unknown = JSON.parse(body) as unknown;
@@ -2753,47 +2898,13 @@ test.describe('TopSkip extension', () => {
                 errors,
             );
             await seedFreshLocalServerCache(warmupPopup);
-            await warmupPopup.close();
 
             const page = await context.newPage();
             trackPageErrors(page, 'fixture-local-cache', errors);
             await page.goto('/video.html', { waitUntil: 'domcontentloaded' });
-            await page.evaluate(async () => {
-                const video = document.querySelector('video');
-                if (!(video instanceof HTMLVideoElement)) {
-                    throw new Error('Missing fixture video.');
-                }
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-                video.muted = true;
-                video.playbackRate = 1;
-                void video.play();
-            });
-
-            await expect
-                .poll(
-                    async () =>
-                        page.evaluate(() => {
-                            const video = document.querySelector(
-                                'video',
-                            ) as HTMLVideoElement;
-                            return video.currentTime;
-                        }),
-                    { timeout: 12_000 },
-                )
-                .toBeGreaterThan(23);
+            await waitForFixtureEvent(warmupPopup, DEBUG_LOG_EVENT.BlocksReceived);
+            await warmupPopup.close();
+            await expectCacheSkip(page);
             expect(backendRequests).toEqual([]);
 
             await page.close();
@@ -2813,10 +2924,9 @@ test.describe('TopSkip extension', () => {
             });
             await expect
                 .poll(
-                    () =>
-                        backendRequests.filter(
-                            (request) => request === 'POST /v1/analysis',
-                        ).length,
+                    () => backendRequests.filter(
+                        (request) => request === 'POST /v1/analysis',
+                    ).length,
                     { timeout: 15_000 },
                 )
                 .toBe(1);
@@ -2907,44 +3017,7 @@ test.describe('TopSkip extension', () => {
             await page.waitForTimeout(1_000);
             expect(analysisRequestCount).toBe(1);
 
-            await page.evaluate(async () => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                await new Promise<void>((resolve, reject) => {
-                    if (video.readyState >= 1) {
-                        resolve();
-                        return;
-                    }
-                    video.addEventListener('loadedmetadata', () => resolve(), {
-                        once: true,
-                    });
-                    video.addEventListener(
-                        'error',
-                        () => reject(new Error('video error')),
-                        { once: true },
-                    );
-                });
-            });
-
-            await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                video.muted = true;
-                video.playbackRate = 4;
-                void video.play();
-            });
-
-            await page.waitForTimeout(12_000);
-
-            const t = await page.evaluate(() => {
-                const video = document.querySelector(
-                    'video',
-                ) as HTMLVideoElement;
-                return video.currentTime;
-            });
-
+            const t = await playWithoutBlocks(page, 40);
             expect(t).toBeGreaterThan(40);
             expect(t).toBeLessThan(58);
 
@@ -3045,8 +3118,8 @@ test.describe('TopSkip extension', () => {
 
             const horizontalOverflow = await popupPage.evaluate(() => {
                 return (
-                    document.documentElement.scrollWidth >
-                    document.documentElement.clientWidth
+                    document.documentElement.scrollWidth
+                    > document.documentElement.clientWidth
                 );
             });
             expect(horizontalOverflow).toBe(false);
@@ -3197,8 +3270,8 @@ test.describe('TopSkip extension', () => {
                     .waitFor({ state: 'visible' });
                 const generalOverflow = await page.evaluate(() => {
                     return (
-                        document.documentElement.scrollWidth >
-                        document.documentElement.clientWidth
+                        document.documentElement.scrollWidth
+                        > document.documentElement.clientWidth
                     );
                 });
                 expect(
@@ -3212,8 +3285,8 @@ test.describe('TopSkip extension', () => {
                     .waitFor({ state: 'visible', timeout: DEBUG_LOG_UI_TIMEOUT_MS });
                 const diagnosticsOverflow = await page.evaluate(() => {
                     return (
-                        document.documentElement.scrollWidth >
-                        document.documentElement.clientWidth
+                        document.documentElement.scrollWidth
+                        > document.documentElement.clientWidth
                     );
                 });
                 expect(
@@ -3221,65 +3294,6 @@ test.describe('TopSkip extension', () => {
                     `horizontal overflow at ${width}px (Diagnostics)`,
                 ).toBe(false);
             }
-
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
-        }
-    });
-
-    test('options page defaults to Server and reveals Private BYOK settings intentionally', async () => {
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
-        );
-
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-
-            const page = await context.newPage();
-            trackPageErrors(page, 'options', errors);
-            await page.goto(`chrome-extension://${extensionId}/options.html`, {
-                waitUntil: 'domcontentloaded',
-            });
-
-            await page
-                .getByTestId('options-shell')
-                .waitFor({ state: 'visible' });
-            await expect(
-                page.getByRole('heading', { name: 'Analysis mode' }),
-            ).toBeVisible();
-            const serverMode = page.getByRole('radio', {
-                name: 'TopSkip server',
-            });
-            const byokMode = page.getByRole('radio', {
-                name: 'Your API key or local model',
-            });
-            await expect(serverMode).toBeChecked();
-            await expect(
-                page.getByRole('heading', { name: 'Model', exact: true }),
-            ).toBeHidden();
-            await expect(
-                page.getByRole('heading', { name: 'Connection', exact: true }),
-            ).toBeHidden();
-
-            await page
-                .getByRole('radio', { name: 'Your API key or local model' })
-                .click();
-            await expect(byokMode).toBeChecked();
-            await expect(
-                page.getByRole('heading', { name: 'Model', exact: true }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('heading', { name: 'Connection', exact: true }),
-            ).toBeVisible();
-            const provider = page.getByRole('combobox', { name: 'Provider' });
-            await expect(provider.locator('option')).toContainText([
-                'OpenRouter',
-                'OpenAI',
-            ]);
 
             expectNoCollectedErrors(errors);
         } finally {
@@ -3317,8 +3331,8 @@ test.describe('TopSkip extension', () => {
                 .analyze();
             expect(
                 popupResults.violations,
-                'Popup axe violations:\n' +
-                    JSON.stringify(popupResults.violations, null, 2),
+                `Popup axe violations:\n${
+                    JSON.stringify(popupResults.violations, null, 2)}`,
             ).toEqual([]);
             await popupPage.close();
 
@@ -3345,8 +3359,8 @@ test.describe('TopSkip extension', () => {
                 .analyze();
             expect(
                 serverOptionsResults.violations,
-                'Server options axe violations:\n' +
-                    JSON.stringify(serverOptionsResults.violations, null, 2),
+                `Server options axe violations:\n${
+                    JSON.stringify(serverOptionsResults.violations, null, 2)}`,
             ).toEqual([]);
 
             await optionsPage
@@ -3364,8 +3378,8 @@ test.describe('TopSkip extension', () => {
                 .analyze();
             expect(
                 byokOptionsResults.violations,
-                'Private BYOK options axe violations:\n' +
-                    JSON.stringify(byokOptionsResults.violations, null, 2),
+                `Private BYOK options axe violations:\n${
+                    JSON.stringify(byokOptionsResults.violations, null, 2)}`,
             ).toEqual([]);
 
             // --- Options page: Diagnostics in on, off-stored, off-empty ---
@@ -3442,8 +3456,8 @@ test.describe('TopSkip extension', () => {
             ).toBeVisible();
             const horizontalOverflow = await popupOn.evaluate(() => {
                 return (
-                    document.documentElement.scrollWidth >
-                    document.documentElement.clientWidth
+                    document.documentElement.scrollWidth
+                    > document.documentElement.clientWidth
                 );
             });
             expect(horizontalOverflow).toBe(false);
@@ -3485,7 +3499,7 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('debug logging records a server-mode fixture flow and exports it', async () => {
+    test('debug logging records a server-mode fixture flow and exports a redacted log', async () => {
         const backend = await startPollingBackend(
             POLLING_BACKEND_PROCESSING_POLLS,
         );
@@ -3504,158 +3518,172 @@ test.describe('TopSkip extension', () => {
                 errors,
                 (page) => installClipboardCapture(page, 'capture'),
             );
-            // Dev builds start with the switch on; off → on proves that "on"
-            // starts a fresh log, so the flow below is the whole log.
-            await setDebugLoggingSwitch(optionsPage, false);
-            await setDebugLoggingSwitch(optionsPage, true);
+            await test.step('Default-on startup log excludes sensitive data', async () => {
+                await expectDiagnosticsReady(optionsPage);
+                expectRedactedLog(await copyDebugLog(optionsPage));
+            });
 
-            const fixturePage = await runServerPollingFlow(
-                context,
-                errors,
-                backend,
-            );
-            await optionsPage.bringToFront();
+            const { fixturePage, copied } = await test.step('Record and copy a fresh server run', async () => {
+                // Cycling the switch isolates this flow from startup events.
+                await setDebugLoggingSwitch(optionsPage, false);
+                await setDebugLoggingSwitch(optionsPage, true);
+                const fixture = await runServerPollingFlow(context, errors, backend);
+                await waitForFixtureEvent(optionsPage, DEBUG_LOG_EVENT.SkipApplied);
+                await optionsPage.bringToFront();
+                return { fixturePage: fixture, copied: await copyDebugLog(optionsPage) };
+            });
 
-            const copied = await copyDebugLog(optionsPage);
             const bundle = splitDebugLogBundle(copied);
-            expect(bundle.header.length).toBeGreaterThan(0);
-            expect(
-                requireBundleHeaderValue(
-                    bundle.header,
-                    DEBUG_LOG_HEADER_EXPORTED_AT,
-                ),
-            ).toMatch(ISO_TIMESTAMP_PATTERN);
-            expect(
-                Number(
+            await test.step('Live copy includes the skip but excludes private data', async () => {
+                expect(copied).toContain(`v=${E2E_VIDEO_ID}`);
+                expect(
+                    findEventLineIndex(bundle.events, DEBUG_LOG_EVENT.SkipApplied),
+                ).toBeGreaterThan(-1);
+                expectRedactedLog(copied);
+            });
+
+            await test.step('Server polling, block delivery and skip are logged in order', async () => {
+                expect(bundle.header.length).toBeGreaterThan(0);
+                expect(
                     requireBundleHeaderValue(
                         bundle.header,
-                        DEBUG_LOG_HEADER_EVENTS,
+                        DEBUG_LOG_HEADER_EXPORTED_AT,
                     ),
-                ),
-            ).toBe(bundle.events.length);
+                ).toMatch(ISO_TIMESTAMP_PATTERN);
+                expect(
+                    Number(
+                        requireBundleHeaderValue(
+                            bundle.header,
+                            DEBUG_LOG_HEADER_EVENTS,
+                        ),
+                    ),
+                ).toBe(bundle.events.length);
 
-            const ordered = sortEventLinesByTimestamp(bundle.events);
-            expect(ordered[0] ?? '').toMatch(
-                eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
-            );
-            expectEventsInOrder(ordered, [
-                [DEBUG_LOG_EVENT.RouteDecision, `v=${E2E_VIDEO_ID}`],
-                [DEBUG_LOG_EVENT.AnalysisRequested],
-                [DEBUG_LOG_EVENT.HttpStart, 'operation=analysis'],
-                [
-                    DEBUG_LOG_EVENT.HttpResponse,
-                    'operation=analysis',
-                    'status=202',
-                ],
-                [DEBUG_LOG_EVENT.PollSummary, 'terminal=true'],
-                [DEBUG_LOG_EVENT.SkipApplied, `v=${E2E_VIDEO_ID}`],
-            ]);
-            // The background records blocks-delivered only after the content
-            // ack round-trip (plus a route re-check and store write), so the
-            // back-dated content blocks-received line legitimately sorts a few
-            // milliseconds BEFORE it; assert two timestamp-safe chains instead
-            // of one delivered→received chain.
-            expectEventsInOrder(ordered, [
-                [
-                    DEBUG_LOG_EVENT.HttpResponse,
-                    'operation=analysis',
-                    'status=202',
-                ],
-                [DEBUG_LOG_EVENT.BlocksDelivered],
-            ]);
-            expectEventsInOrder(ordered, [
-                [
-                    DEBUG_LOG_EVENT.HttpResponse,
-                    'operation=analysis',
-                    'status=202',
-                ],
-                [DEBUG_LOG_EVENT.BlocksReceived],
-                [DEBUG_LOG_EVENT.SkipApplied, 'block=', 'toSec='],
-            ]);
-            // SC-005: bounded volume for a fresh analysis with polls + one skip.
-            expect(bundle.events.length).toBeLessThanOrEqual(
-                DEBUG_LOG_FRESH_ANALYSIS_MAX_EVENTS,
-            );
-            // SC-003 (Server success checklist): route-decision,
-            // analysis-requested, http-start/http-response, one terminal
-            // poll-summary, blocks-delivered, blocks-received, skip-applied are
-            // all asserted in order above. The missed-skip checklist
-            // (skip-suppressed once per block/reason, seek-summary) is covered
-            // by Task D3's unit tests; the Server-failure checklist
-            // (terminal-event with failureCode + support id, poll-summary
-            // terminal=true) by Task C2's and Task D5's unit tests — no E2E
-            // fixture drives a real backend failure.
-            const terminalSummaries = ordered.filter(
-                (line) =>
-                    eventLinePattern(DEBUG_LOG_EVENT.PollSummary).test(line) &&
-                    line.includes('terminal=true'),
-            );
-            expect(terminalSummaries).toHaveLength(1);
-            const polls = /polls=(\d+)/u.exec(terminalSummaries[0] ?? '')?.[1];
-            expect(Number(polls)).toBeGreaterThanOrEqual(
-                POLLING_BACKEND_PROCESSING_POLLS + 1,
-            );
-            const pollHttpLines = ordered.filter(
-                (line) =>
-                    line.includes('operation=poll') &&
-                    (eventLinePattern(DEBUG_LOG_EVENT.HttpStart).test(line) ||
-                        eventLinePattern(DEBUG_LOG_EVENT.HttpResponse).test(
-                            line,
-                        )),
-            );
-            expect(pollHttpLines).toEqual([]);
-            const skipIndex = findEventLineIndex(
-                ordered,
-                DEBUG_LOG_EVENT.SkipApplied,
-            );
-            // Tab attribution token (`t<id>`) on a content-sourced line.
-            expect(ordered[skipIndex] ?? '').toMatch(/\st\d+\s/u);
+                const ordered = sortEventLinesByTimestamp(bundle.events);
+                expect(ordered[0] ?? '').toMatch(
+                    eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
+                );
+                expectEventsInOrder(ordered, [
+                    [DEBUG_LOG_EVENT.RouteDecision, `v=${E2E_VIDEO_ID}`],
+                    [DEBUG_LOG_EVENT.AnalysisRequested],
+                    [DEBUG_LOG_EVENT.HttpStart, 'operation=analysis'],
+                    [
+                        DEBUG_LOG_EVENT.HttpResponse,
+                        'operation=analysis',
+                        'status=202',
+                    ],
+                    [DEBUG_LOG_EVENT.PollSummary, 'terminal=true'],
+                    [DEBUG_LOG_EVENT.SkipApplied, `v=${E2E_VIDEO_ID}`],
+                ]);
+                // The background records blocks-delivered only after the content
+                // ack round-trip (plus a route re-check and store write), so the
+                // back-dated content blocks-received line legitimately sorts a few
+                // milliseconds BEFORE it; assert two timestamp-safe chains instead
+                // of one delivered→received chain.
+                expectEventsInOrder(ordered, [
+                    [
+                        DEBUG_LOG_EVENT.HttpResponse,
+                        'operation=analysis',
+                        'status=202',
+                    ],
+                    [DEBUG_LOG_EVENT.BlocksDelivered],
+                ]);
+                expectEventsInOrder(ordered, [
+                    [
+                        DEBUG_LOG_EVENT.HttpResponse,
+                        'operation=analysis',
+                        'status=202',
+                    ],
+                    [DEBUG_LOG_EVENT.BlocksReceived],
+                    [DEBUG_LOG_EVENT.SkipApplied, 'block=', 'toSec='],
+                ]);
+                // SC-005: bounded volume for a fresh analysis with polls + one skip.
+                expect(bundle.events.length).toBeLessThanOrEqual(
+                    DEBUG_LOG_FRESH_ANALYSIS_MAX_EVENTS,
+                );
+                // SC-003 (Server success checklist): route-decision,
+                // analysis-requested, http-start/http-response, one terminal
+                // poll-summary, blocks-delivered, blocks-received, skip-applied are
+                // all asserted in order above. The missed-skip checklist
+                // (skip-suppressed once per block/reason, seek-summary) is covered
+                // by Task D3's unit tests; the Server-failure checklist
+                // (terminal-event with failureCode + support id, poll-summary
+                // terminal=true) by Task C2's and Task D5's unit tests — no E2E
+                // fixture drives a real backend failure.
+                const terminalSummaries = ordered.filter(
+                    (line) => eventLinePattern(DEBUG_LOG_EVENT.PollSummary).test(line)
+                        && line.includes('terminal=true'),
+                );
+                expect(terminalSummaries).toHaveLength(1);
+                const polls = /polls=(\d+)/u.exec(terminalSummaries[0] ?? '')?.[1];
+                expect(Number(polls)).toBeGreaterThanOrEqual(
+                    POLLING_BACKEND_PROCESSING_POLLS + 1,
+                );
+                const pollHttpLines = ordered.filter(
+                    (line) => line.includes('operation=poll')
+                        && (eventLinePattern(DEBUG_LOG_EVENT.HttpStart).test(line)
+                            || eventLinePattern(DEBUG_LOG_EVENT.HttpResponse).test(
+                                line,
+                            )),
+                );
+                expect(pollHttpLines).toEqual([]);
+                const skipIndex = findEventLineIndex(
+                    ordered,
+                    DEBUG_LOG_EVENT.SkipApplied,
+                );
+                // Tab attribution token (`t<id>`) on a content-sourced line.
+                expect(ordered[skipIndex] ?? '').toMatch(/\st\d+\s/u);
+            });
 
-            // Off keeps the log; Copy and Download export the same snapshot
-            // apart from the exportedAt header, and the file name is that
-            // header's timestamp.
-            await setDebugLoggingSwitch(optionsPage, false);
-            await expect(
-                optionsPage.getByTestId('options-debug-log-status'),
-            ).toHaveText(DEBUG_LOG_OFF_STORED_PATTERN);
-            await expect(
-                optionsPage.getByRole('button', { name: DEBUG_LOG_COPY_LABEL }),
-            ).toBeEnabled();
-            const copiedWhileOff = await copyDebugLog(optionsPage);
-            const offBundle = splitDebugLogBundle(copiedWhileOff);
-            expect(offBundle.events.length).toBeGreaterThanOrEqual(
-                bundle.events.length,
-            );
-            expect(offBundle.events.at(-1) ?? '').toMatch(
-                eventLinePattern(DEBUG_LOG_EVENT.LoggingDisabled),
-            );
-            const downloaded = await downloadDebugLog(optionsPage);
-            expect(downloaded.fileName).toMatch(DEBUG_LOG_FILE_NAME_PATTERN);
-            const downloadedExportedAt = requireBundleHeaderValue(
-                splitDebugLogBundle(downloaded.text).header,
-                DEBUG_LOG_HEADER_EXPORTED_AT,
-            );
-            expect(downloadedExportedAt).toMatch(ISO_TIMESTAMP_PATTERN);
-            expect(downloaded.fileName).toBe(
-                buildDebugLogFileName(new Date(downloadedExportedAt)),
-            );
-            expect(stripExportedAtLine(downloaded.text)).toBe(
-                stripExportedAtLine(copiedWhileOff),
-            );
+            await test.step('Stored copy matches download and re-enabling clears the log', async () => {
+                // Off keeps the log; Copy and Download export the same snapshot
+                // apart from the exportedAt header, and the file name is that
+                // header's timestamp.
+                await setDebugLoggingSwitch(optionsPage, false);
+                await expect(
+                    optionsPage.getByTestId('options-debug-log-status'),
+                ).toHaveText(DEBUG_LOG_OFF_STORED_PATTERN);
+                await expect(
+                    optionsPage.getByRole('button', { name: DEBUG_LOG_COPY_LABEL }),
+                ).toBeEnabled();
+                const copiedWhileOff = await copyDebugLog(optionsPage);
+                const offBundle = splitDebugLogBundle(copiedWhileOff);
+                expect(offBundle.events.length).toBeGreaterThanOrEqual(
+                    bundle.events.length,
+                );
+                expect(offBundle.events.at(-1) ?? '').toMatch(
+                    eventLinePattern(DEBUG_LOG_EVENT.LoggingDisabled),
+                );
+                const downloaded = await downloadDebugLog(optionsPage);
+                expect(downloaded.fileName).toMatch(DEBUG_LOG_FILE_NAME_PATTERN);
+                const downloadedExportedAt = requireBundleHeaderValue(
+                    splitDebugLogBundle(downloaded.text).header,
+                    DEBUG_LOG_HEADER_EXPORTED_AT,
+                );
+                expect(downloadedExportedAt).toMatch(ISO_TIMESTAMP_PATTERN);
+                expect(downloaded.fileName).toBe(
+                    buildDebugLogFileName(new Date(downloadedExportedAt)),
+                );
+                expect(stripExportedAtLine(downloaded.text)).toBe(
+                    stripExportedAtLine(copiedWhileOff),
+                );
 
-            // On discards the stored log and starts a fresh one.
-            await setDebugLoggingSwitch(optionsPage, true);
-            const fresh = splitDebugLogBundle(await copyDebugLog(optionsPage));
-            expect(fresh.events.length).toBeLessThan(bundle.events.length);
-            expect(fresh.events[0] ?? '').toMatch(
-                eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
-            );
-            expect(
-                findEventLineIndex(fresh.events, DEBUG_LOG_EVENT.SkipApplied),
-            ).toBe(-1);
+                // On discards the stored log and starts a fresh one.
+                await setDebugLoggingSwitch(optionsPage, true);
+                const fresh = splitDebugLogBundle(await copyDebugLog(optionsPage));
+                expect(fresh.events.length).toBeLessThan(bundle.events.length);
+                expect(fresh.events[0] ?? '').toMatch(
+                    eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
+                );
+                expect(
+                    findEventLineIndex(fresh.events, DEBUG_LOG_EVENT.SkipApplied),
+                ).toBe(-1);
+            });
 
-            await fixturePage.close();
-            expectNoCollectedErrors(errors);
+            await test.step('Fixture and extension finish without console errors', async () => {
+                await fixturePage.close();
+                expectNoCollectedErrors(errors);
+            });
         } finally {
             await context.close();
             await closeBackend(backend.server);
@@ -3703,6 +3731,7 @@ test.describe('TopSkip extension', () => {
                 errors,
                 async (page) => {
                     await installClipboardCapture(page, 'capture');
+                    await installUiTimers(page, [OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS]);
                     await installRuntimeMessageGate(
                         page,
                         TOPSKIP_MESSAGE.GET_DEBUG_LOG_BUNDLE,
@@ -3714,6 +3743,7 @@ test.describe('TopSkip extension', () => {
                 .getByRole('button', { name: DEBUG_LOG_COPY_LABEL })
                 .click();
             await waitForHeldRuntimeMessage(delayedPage);
+            await runUiTimers(delayedPage, OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS);
             await expect(
                 delayedPage.getByTestId('options-debug-log-feedback'),
             ).toHaveText(DEBUG_LOG_EXPORT_FAILED_TEXT, {
@@ -3833,8 +3863,7 @@ test.describe('TopSkip extension', () => {
                 popupPage,
                 setupPage,
             );
-            const bodyWithLog =
-                new URL(withLogUrl).searchParams.get('body') ?? '';
+            const bodyWithLog = new URL(withLogUrl).searchParams.get('body') ?? '';
             expect(bodyWithLog).toContain(DEBUG_LOG_ISSUE_HINT_PREFIX);
             expect(bodyWithLog).toContain('Support ID: support-e2e-debug-log');
             expect(bodyWithLog).not.toContain(E2E_VIDEO_ID);
@@ -3849,8 +3878,7 @@ test.describe('TopSkip extension', () => {
                 popupPage,
                 setupPage,
             );
-            const bodyWithoutLog =
-                new URL(withoutLogUrl).searchParams.get('body') ?? '';
+            const bodyWithoutLog = new URL(withoutLogUrl).searchParams.get('body') ?? '';
             expect(bodyWithoutLog).not.toContain('Debug logging');
             expect(bodyWithoutLog).not.toContain(E2E_VIDEO_ID);
             // B14's `buildUrl` appends exactly one line (FR-039), no blank.
@@ -3893,7 +3921,7 @@ test.describe('TopSkip extension', () => {
                 await fixturePage.goto('/video.html', {
                     waitUntil: 'domcontentloaded',
                 });
-                await fixturePage.waitForTimeout(DEBUG_LOG_SETTLE_MS);
+                await waitForFixtureEvent(optionsPage, DEBUG_LOG_EVENT.RouteDecision, visit + 1);
             }
             await fixturePage.close();
             await optionsPage.bringToFront();
@@ -3951,8 +3979,8 @@ test.describe('TopSkip extension', () => {
                 await optionsPage.setViewportSize({ width, height: 900 });
                 const hasOverflow = await optionsPage.evaluate(() => {
                     return (
-                        document.documentElement.scrollWidth >
-                        document.documentElement.clientWidth
+                        document.documentElement.scrollWidth
+                        > document.documentElement.clientWidth
                     );
                 });
                 expect(
@@ -3965,59 +3993,6 @@ test.describe('TopSkip extension', () => {
             expectNoCollectedErrors(errors);
         } finally {
             await context.close();
-        }
-    });
-
-    test('exported debug log contains no fixture caption text, backend origin, or parameter values', async () => {
-        const backend = await startPollingBackend(
-            POLLING_BACKEND_PROCESSING_POLLS,
-        );
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
-        );
-
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-            const optionsPage = await openOptionsDiagnostics(
-                context,
-                extensionId,
-                errors,
-                (page) => installClipboardCapture(page, 'capture'),
-            );
-            await setDebugLoggingSwitch(optionsPage, true);
-            const fixturePage = await runServerPollingFlow(
-                context,
-                errors,
-                backend,
-            );
-            await optionsPage.bringToFront();
-
-            const copied = await copyDebugLog(optionsPage);
-            const bundle = splitDebugLogBundle(copied);
-            // The flow ran and the bundle legitimately names the video id …
-            expect(copied).toContain(`v=${E2E_VIDEO_ID}`);
-            expect(
-                findEventLineIndex(bundle.events, DEBUG_LOG_EVENT.SkipApplied),
-            ).toBeGreaterThan(-1);
-            // … but none of the free-form inputs that passed through it.
-            expect(copied).not.toContain(E2E_CAPTION_SEGMENTS[0].text);
-            expect(copied).not.toContain(E2E_BACKEND_HOST_SENTINEL);
-            expect(copied).not.toContain(E2E_INSTALLATION_TOKEN);
-            expect(copied).not.toContain(E2E_TRANSCRIPT_HASH);
-            expect(copied).not.toMatch(/https?:\/\//u);
-            expect(copied).not.toMatch(/[?&][A-Za-z_]+=/u);
-            for (const match of copied.matchAll(/urlParams=(\S*)/gu)) {
-                expect(match[1] ?? '').not.toContain('=');
-            }
-
-            await fixturePage.close();
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
-            await closeBackend(backend.server);
         }
     });
 });

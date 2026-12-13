@@ -15,8 +15,7 @@ const URL_SHAPE = {
     fmt: 'json3',
     hasPot: true,
 };
-const SENTINEL_ERROR =
-    'SENTINEL-ERROR https://www.youtube.com/api/timedtext?v=x&sig=SECRET-SIG';
+const SENTINEL_ERROR = 'SENTINEL-ERROR https://www.youtube.com/api/timedtext?v=x&sig=SECRET-SIG';
 
 describe('CaptureDiagnostics.toDebugLogEvent', () => {
     it('maps schedule-start to capture-scheduled with the trigger', () => {
@@ -264,6 +263,7 @@ describe('CaptureDiagnostics.toDebugLogEvent', () => {
                     bodyLength: 0,
                     contentType: null,
                     videoId: 'abc',
+                    videoMatches: false,
                     languageCode: 'en',
                     urlShape: URL_SHAPE,
                 },
@@ -272,6 +272,7 @@ describe('CaptureDiagnostics.toDebugLogEvent', () => {
             event: DEBUG_LOG_EVENT.CaptureStage,
             fields: {
                 stage: 'page:timedtext-observed',
+                videoMatches: false,
                 transport: 'xhr',
                 status: 200,
                 bodyLength: 0,

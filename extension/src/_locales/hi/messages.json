@@ -27,10 +27,6 @@
         "message": "सक्रिय टैब: ",
         "description": "Prefix before the detection status line in the popup. Includes trailing space."
     },
-    "popup_open_settings": {
-        "message": "सेटिंग खोलें (OpenRouter)",
-        "description": "Button in the popup that opens the options page"
-    },
     "popup_reliability_notice_title": {
         "message": "भरोसेमंदी से जुड़ी सूचना",
         "description": "Title for the yellow alert box in the popup"
@@ -42,146 +38,6 @@
     "popup_reliability_notice_body_2": {
         "message": "अगर यह सुविधा काम करना बंद कर दे, तो उस जगह इसकी रिपोर्ट करें जहाँ से आपने एक्सटेंशन इंस्टॉल किया था (जैसे Chrome Web Store के सहायता विकल्प, अगर आपने इसे वहीं से इंस्टॉल किया हो)।",
         "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "LLM कॉन्फ़िगर नहीं किया गया",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "अनुपलब्ध",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "विश्लेषण जारी है…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "प्रोमो सेगमेंट मिले",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "कोई प्रोमो नहीं मिला",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "प्रोमो पहचानने में गड़बड़ी",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "कैप्शन",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "कैप्शन लिए जा रहे हैं",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip इस वीडियो से समयबद्ध कैप्शन पढ़ रहा है।",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "वीडियो के कैप्शन लिए जा रहे हैं…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "कैप्शन तैयार होते ही प्रोमो विश्लेषण शुरू हो जाएगा।",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "सर्वर",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "सर्वर विश्लेषण लंबित है",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip ने सर्वर से इस वीडियो का विश्लेषण करने का अनुरोध किया है।",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "सर्वर पर विश्लेषण जारी है।",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "TopSkip सर्वर को आगे आने वाले प्रोमो सेगमेंट मिलते ही स्किप करना शुरू हो जाएगा।",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "सर्वर",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "सर्वर विश्लेषण अनुपलब्ध",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip इस वीडियो के लिए सर्वर का उपयोग नहीं कर सका।",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "सर्वर पर विश्लेषण विफल रहा।",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "TopSkip सर्वर से उपयोग योग्य जवाब नहीं मिला। सर्वर द्वारा पहचाने गए हिस्सों को स्किप किए बिना प्लेबैक जारी रहेगा।",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "सर्वर कैश",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "सर्वर द्वारा पहचाने गए सेगमेंट तैयार हैं",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip को सर्वर कैश से सहेजे गए प्रोमो सेगमेंट मिले।",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "नतीजा सर्वर कैश में मिला।",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "सर्वर",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "सर्वर विश्लेषण पूरा हुआ",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip ने इस वीडियो के लिए सर्वर परिणाम की जाँच की।",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "सर्वर को कोई प्रोमो सेगमेंट नहीं मिला।",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "प्लेबैक सामान्य रूप से जारी रहेगा, जब तक सर्वर के नए नतीजों में सेगमेंट न जुड़ें।",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "सर्वर",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "सर्वर विश्लेषण अनुपलब्ध",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "TopSkip सर्वर इस वीडियो के लिए परिणाम नहीं दे सका।",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "सर्वर विश्लेषण उपलब्ध नहीं है।",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "सर्वर द्वारा पहचाने गए हिस्सों को स्किप किए बिना प्लेबैक जारी रहेगा।",
-        "description": "Popup body shown when server analysis is unavailable."
     },
     "options_heading": {
         "message": "TopSkip — LLM से प्रोमो पहचान",
@@ -212,20 +68,12 @@
         "description": "Shown below API key input when no key has been saved"
     },
     "options_model_label": {
-        "message": "मॉडल",
+        "message": "विश्लेषण मॉडल",
         "description": "Label for the model select dropdown on the options page"
     },
     "options_model_description": {
         "message": "अंतर्निहित प्रीसेट और नीचे आपके द्वारा जोड़े गए मॉडल।",
         "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "मॉडल जोड़ें",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "OpenRouter मॉडल आईडी डालें (जैसे vendor/model), फिर इसे आगे के सेशन के लिए रखने हेतु “जोड़ें” चुनें। यह नीचे दिए “सहेजें” बटन से अलग है।",
-        "description": "Help text for the custom model input section"
     },
     "options_custom_model_label": {
         "message": "कस्टम मॉडल आईडी",
@@ -242,10 +90,6 @@
     "options_your_models_heading": {
         "message": "आपके जोड़े गए मॉडल",
         "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "हटाएँ",
-        "description": "Button to remove a custom model from the list"
     },
     "options_saved": {
         "message": "सहेजा गया।",
@@ -295,21 +139,9 @@
         "message": "सेटिंग सहेजी नहीं जा सकीं",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "अभी कोई कस्टम मॉडल सहेजा नहीं गया है।",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
         "message": "कनेक्शन",
         "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "क्लाउड मॉडल की API कुंजियाँ सहेजें और जाँचें।",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "चयनित मॉडल के लिए आवश्यक",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
     },
     "options_connection_key_saved": {
         "message": "कुंजी सहेजी गई",
@@ -324,7 +156,7 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "जाँचें",
+        "message": "कनेक्शन जाँचें",
         "description": "Button that validates a provider API key in the connections section."
     },
     "options_connection_key_valid": {
@@ -367,17 +199,9 @@
         "message": "विश्लेषण मोड",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "TopSkip सर्वर",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "TopSkip विश्लेषण और साझा कैश्ड परिणामों का उपयोग करता है।",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "निजी BYOK",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "इस एक्सटेंशन में आपके कॉन्फ़िगर किए गए प्रदाता का उपयोग करता है।",
@@ -395,145 +219,9 @@
         "message": "विश्लेषण मोड नहीं बदला जा सका।",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "विश्लेषण मोड",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "TopSkip सर्वर",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "निजी BYOK",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "सेटअप आवश्यक है",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "निजी BYOK सेटअप आवश्यक है",
+        "message": "सेटअप पूरा करें",
         "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "प्रोमो विश्लेषण शुरू करने से पहले सेटिंग में %provider% कॉन्फ़िगर करें।",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "विश्लेषण आपके कॉन्फ़िगर किए गए प्रदाता के पास रहता है और TopSkip के साथ साझा नहीं किया जाता है।",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "इस वीडियो का विश्लेषण नहीं किया जा सका",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "आपकी TopSkip सेटिंग्स काम कर रही हैं।",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip इस वीडियो को प्रोसेस नहीं कर सका।",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "सर्वर द्वारा पहचाने गए हिस्सों को स्किप किए बिना प्लेबैक जारी रहेगा।",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "TopSkip सर्वर अस्थायी रूप से व्यस्त है",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "आपकी सेटिंग ठीक काम कर रही हैं। बाद में फिर कोशिश करें।",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "सर्वर की क्षमता अस्थायी रूप से उपलब्ध नहीं है।",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "इस वीडियो पर बाद में फिर कोशिश करें।",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "%seconds% सेकंड बाद फिर कोशिश करें।",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "TopSkip सर्वर में गड़बड़ी",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "समस्या TopSkip सर्वर में है, आपकी सेटिंग में नहीं।",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "सर्वर इस वीडियो का विश्लेषण नहीं कर सका।",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "प्लेबैक सामान्य रूप से जारी रहेगा। आप इस गड़बड़ी की रिपोर्ट GitHub पर कर सकते हैं।",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "TopSkip अपडेट करें",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "सर्वर के इस वर्शन के लिए एक्सटेंशन का नया वर्शन आवश्यक है।",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "एक्सटेंशन अपडेट करना आवश्यक है।",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "TopSkip अपडेट करें और इस वीडियो पर फिर कोशिश करें।",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "कैप्शन",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "कैप्शन पढ़े नहीं जा सके",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip इस वीडियो से उपयोग योग्य समयबद्ध कैप्शन प्राप्त नहीं कर सका।",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "कैप्शन प्राप्त नहीं किए जा सके।",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "वीडियो को फिर से लोड करके दोबारा कोशिश करें।",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "बाधित",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "विश्लेषण जारी नहीं रह सका",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip इस वीडियो का विश्लेषण पूरा नहीं कर सका।",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "दोबारा कोशिश करने के लिए वीडियो या पेज को फिर से लोड करें।",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "सर्वर द्वारा पहचाने गए हिस्सों को छोड़े बिना प्लेबैक सामान्य रूप से जारी रहेगा।",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "उपलब्ध नहीं",
-        "description": "Popup badge when current extension status cannot be read."
     },
     "popup_status_unavailable_title": {
         "message": "स्थिति उपलब्ध नहीं है",
@@ -542,14 +230,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip अपनी मौजूदा स्थिति रीफ़्रेश नहीं कर सका।",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "TopSkip की स्थिति लोड नहीं की जा सकी।",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "स्थिति उपलब्ध नहीं है",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "स्थिति अपडेट में देरी हो रही है",
@@ -563,164 +243,624 @@
         "message": "अगर यह गलत लगता है तो रिपोर्ट करें",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "रूप-रंग",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "डायग्नोस्टिक्स",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "परिचय",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "सेटिंग्स के सेक्शन",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "TopSkip के बारे में",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "YouTube पर पहचाने गए स्पॉन्सर और प्रोमो सेगमेंट को अपने-आप स्किप करता है।",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
-        "message": "Version",
+        "message": "वर्शन",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "डीबग लॉगिंग",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "रिकॉर्ड करता है कि आपने YouTube पर कौन-से वीडियो कब देखे (वीडियो आईडी, समय, टैब नंबर), साथ ही आपके एक्सटेंशन और ब्राउज़र का वर्शन, OS, भाषा, विश्लेषण मोड और मॉडल। कैप्शन, ट्रांसक्रिप्ट, कुंजियाँ, टोकन, कुकी या URL कभी रिकॉर्ड नहीं होते। इनकॉग्निटो विंडो लॉग नहीं की जातीं।",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "स्थानीय रूप से %cap% तक सहेजा जाता है (सबसे पुरानी एंट्री बदल दी जाती हैं) और डीबग लॉगिंग दोबारा चालू होने तक रखा जाता है। इसे हटाने के लिए डीबग लॉगिंग चालू करें और फिर बंद करें।",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "लॉग कॉपी करें और अपने GitHub इश्यू या सहायता संदेश में पेस्ट करें। कुछ भी अपने-आप नहीं भेजा जाता।",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "डीबग लॉगिंग चालू करने पर सहेजा गया लॉग हट जाता है और नया लॉग शुरू होता है।",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "डायग्नोस्टिक्स लोड हो रहे हैं…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "डीबग लॉगिंग %since% से चालू है",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "डीबग लॉगिंग बंद — %count% इवेंट सहेजे गए, %size%, %time% पर बंद की गई",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "डीबग लॉगिंग बंद — कोई लॉग सहेजा नहीं गया",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "डायग्नोस्टिक्स अभी उपलब्ध नहीं हैं।",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "फिर कोशिश करें",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "डीबग लॉगिंग नहीं बदली जा सकी — फिर कोशिश करें",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "इवेंट: %count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "आकार: %cap% में से %size%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "बदले गए: %count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "छोड़े गए: %count% (इनकॉग्निटो %incognito%, मिलाए गए %coalesced%, सीमा पार %ceiling%, पहुँच से बाहर %unreachable%, खोए %lost%)",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "हाल का लॉग",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "डीबग लॉग की झलक",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "%total% में से आख़िरी %shown% दिखाया जा रहा है",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "लॉग कॉपी करें",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "लॉग डाउनलोड करें",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "लॉग क्लिपबोर्ड पर कॉपी हो गया",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "लॉग कॉपी नहीं हो सका — फिर कोशिश करें या “लॉग डाउनलोड करें” का उपयोग करें",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "लॉग पढ़ा नहीं जा सका — फिर कोशिश करें",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "डाउनलोड शुरू हो गया",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
+        "message": "डीबग लॉगिंग चालू",
         "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+    },
+    "popup_auto_skip_save_error": {
+        "message": "अपने-आप स्किप करने की सेटिंग सहेजी नहीं जा सकी। फिर कोशिश करें।",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "स्थिति लोड हो रही है…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_loading_sub": {
+        "message": "TopSkip मौजूदा टैब पढ़ रहा है।",
+        "description": "Secondary line while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "अपने-आप स्किप करना रुका हुआ है",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "स्पॉन्सर सेगमेंट फिर से स्किप करने के लिए अपने-आप स्किप करना चालू करें।",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_paused_note": {
+        "message": "जब तक आप इसे फिर से चालू नहीं करते, कुछ भी स्किप नहीं होगा।",
+        "description": "Popup note under the timeline when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "YouTube वीडियो खोलें",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip वीडियो पेज पर शुरू होता है। नतीजे यहाँ दिखेंगे।",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "कैप्शन लिए जा रहे हैं",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "3 में से चरण 1। आपका वीडियो चलता रह सकता है।",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "कैप्शन तैयार होते ही टाइमलाइन भर जाएगी।",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "स्पॉन्सर सेगमेंट खोजे जा रहे हैं",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "3 में से चरण 2। विश्लेषण पूरा होते ही अपने-आप स्किप करना शुरू होगा।",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "कैप्शन मिल गए। उन्हें टाइमलाइन से मिलाया जा रहा है।",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "इस टाइमलाइन पर कोई स्पॉन्सर सेगमेंट नहीं|टाइमलाइन पर %count% स्पॉन्सर सेगमेंट",
+        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+    },
+    "popup_found_sub": {
+        "message": "कुल %total%, अपने-आप स्किप होते हैं",
+        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+    },
+    "popup_no_segments_title": {
+        "message": "कोई स्पॉन्सर सेगमेंट नहीं",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "यह वीडियो जाँचा जा चुका है। स्किप करने के लिए कुछ नहीं है।",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "इस वीडियो का कुछ हिस्सा जाँचा नहीं जा सका।",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "स्पॉन्सर सेगमेंट %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% सेकंड",
+        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "कैप्शन पढ़े नहीं जा सके",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "कैप्शन फिर से लेने के लिए वीडियो पेज रीलोड करें।",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "कैप्शन के बिना टाइमलाइन नहीं भर सकती।",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "विश्लेषण बीच में रुक गया",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "इसे फिर से चलाने के लिए वीडियो पेज रीलोड करें। वीडियो सामान्य रूप से चलता रहेगा।",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "स्पॉन्सर जाँच उपलब्ध नहीं है",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "समस्या TopSkip सर्वर पर है। वीडियो सामान्य रूप से चलता रहेगा।",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "TopSkip सर्वर व्यस्त है",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "आपकी सेटिंग्स ठीक काम कर रही हैं। बाद में फिर कोशिश करें।",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "आपकी सेटिंग्स ठीक काम कर रही हैं। %seconds% सेकंड बाद फिर कोशिश करें।",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "TopSkip अपडेट करें",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "सर्वर के इस वर्शन के लिए एक्सटेंशन का नया वर्शन चाहिए।",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "इस वीडियो का विश्लेषण नहीं हो सकता",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "आपकी सेटिंग्स ठीक काम कर रही हैं। वीडियो सामान्य रूप से चलता रहेगा।",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "अपनी API कुंजी जोड़ें",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "विश्लेषण शुरू करने के लिए %provider% को API कुंजी चाहिए।",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "प्रदाता को पहुँच की अनुमति दें",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "जब तक आप सेटिंग्स में %host% तक पहुँच की अनुमति नहीं देते, %provider% से कनेक्ट नहीं हो सकता।",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "सेटिंग्स में मॉडल चुनें और उसे कनेक्ट करें।",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "विश्लेषण आपके प्रदाता के पास रहता है और TopSkip को नहीं भेजा जाता।",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "Chrome मॉडल डाउनलोड करें",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "Gemini Nano अभी इस डिवाइस पर नहीं है। सेटिंग्स में डाउनलोड शुरू करें।",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "Chrome मॉडल डाउनलोड हो रहा है",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "Gemini Nano डाउनलोड हो रहा है। तैयार होते ही विश्लेषण शुरू होगा।",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "Chrome मॉडल उपलब्ध नहीं है",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "यह डिवाइस Chrome की ज़रूरतें पूरी नहीं करता। सेटिंग्स में कोई दूसरा मॉडल चुनें।",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "विश्लेषण विफल रहा",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "आपका प्रदाता इस वीडियो का विश्लेषण नहीं कर सका। सेटिंग्स में मॉडल और कुंजी जाँचें।",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "विश्लेषण उपलब्ध नहीं है",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "इस वीडियो के लिए अभी कोई नतीजा उपलब्ध नहीं है।",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "वीडियो पेज रीलोड करें",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "फिर से विश्लेषण करें",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "विश्लेषण सेटिंग्स",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "सर्वर",
+        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+    },
+    "popup_route_byok": {
+        "message": "आपकी API कुंजी या लोकल मॉडल",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "सेटिंग्स",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "लॉग",
+        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "वीडियो की अवधि %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "%duration% में से %position% पर चल रहा है",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "एक्सटेंशन सेटिंग्स",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "सेटिंग्स",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "बदलाव अपने-आप सहेजे जाते हैं",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "विश्लेषण",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "चुनें कि TopSkip स्पॉन्सर सेगमेंट कहाँ खोजे।",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "पॉपअप और सेटिंग्स के लिए एक थीम।",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "समस्याओं की जाँच में मदद के लिए स्थानीय लॉग।",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "वर्शन और प्लेटफ़ॉर्म की जानकारी।",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "TopSkip सर्वर",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "तुरंत इस्तेमाल के लिए तैयार। API कुंजी की ज़रूरत नहीं।",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "आपकी API कुंजी या लोकल मॉडल",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "आपका प्रदाता या Chrome में मौजूद मॉडल",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "कैप्शन की प्रोसेसिंग",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "कहाँ",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "TopSkip सर्वर → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "मॉडल",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "TopSkip सेवा द्वारा प्रबंधित",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "भेजा गया डेटा",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "मौजूदा वीडियो के कैप्शन",
+        "description": "Value: only the current video's captions are sent."
+    },
+    "options_processing_key": {
+        "message": "API कुंजी",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "ज़रूरी नहीं",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "कैप्शन का उपयोग स्पॉन्सर सेगमेंट खोजने के लिए होता है। विश्लेषण के नतीजे कैश किए जाते हैं।",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "मॉडल",
+        "description": "Settings card heading for choosing the AI model."
+    },
+    "options_model_uses_key": {
+        "message": "कनेक्शन में सहेजी गई API कुंजी का उपयोग करता है।",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "API कुंजी की ज़रूरत नहीं।",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "%provider% API कुंजी",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "मॉडल बदला नहीं जा सका।",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "मॉडल आईडी जाँची नहीं जा सकी।",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "ब्राउज़र मॉडल",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in इसी डिवाइस पर कैप्शन का विश्लेषण करता है। API कुंजी की ज़रूरत नहीं।",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "इस डिवाइस पर तैयार",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "डाउनलोड करना ज़रूरी है",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "डाउनलोड हो रहा है…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "इस डिवाइस पर समर्थित नहीं",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "मॉडल डाउनलोड करें",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "इंटरफ़ेस थीम",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "आपकी थीम पॉपअप और सेटिंग्स पर लागू होती है।",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "लाइट",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "हल्के रंग की सतहें",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "डार्क",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "कम रोशनी वाली जगहों के लिए",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "सिस्टम",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "आपके डिवाइस के अनुसार",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "अआ",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "थीम लागू हो गई",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "थीम सहेजी नहीं जा सकी। फिर कोशिश करें।",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "इंटरफ़ेस की भाषा",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "आपके ब्राउज़र की भाषा के अनुसार।",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "प्लेटफ़ॉर्म",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Chrome एक्सटेंशन",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "प्रदाता",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "मॉडल जोड़ें",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "यह मॉडल हटाएँ",
+        "description": "Button that removes the selected custom OpenRouter model from the list."
+    },
+    "options_add_model_title": {
+        "message": "कस्टम मॉडल जोड़ें",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "vendor/model फ़ॉर्मैट में OpenRouter मॉडल आईडी डालें। जोड़ने से पहले इसकी जाँच की जाती है।",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "रद्द करें",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "आपकी कुंजी और प्रदाता की पहुँच अलग-अलग सेट की जाती हैं।",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "प्रदाता की पहुँच",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "एक्सटेंशन की सीमा: %cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "अभी तक कोई लॉग एंट्री नहीं",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "लॉगिंग चालू करें, फिर वह काम दोहराएँ जिससे समस्या हुई थी।",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "पॉपअप खोलें",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
     }
 }

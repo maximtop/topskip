@@ -1,0 +1,866 @@
+/*
+ * Settings page from the approved design: a quiet sidebar, one section at a
+ * time, flat cards on the page background. Small text stays at 12px or more.
+ */
+.ts-settings-frame {
+    display: grid;
+    grid-template-columns: 212px minmax(0, 1fr);
+    max-width: 1120px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: var(--ts-bg);
+    color: var(--ts-fg);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.ts-settings-sidebar {
+    display: flex;
+    flex-direction: column;
+    padding: 32px 20px 24px;
+    border-right: 1px solid var(--ts-border);
+    background: color-mix(in oklch, var(--ts-surface) 50%, var(--ts-bg));
+}
+
+.ts-settings-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 4px 39px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ts-nav-label {
+    margin: 0 12px 10px;
+    font-family: var(--ts-font-mono);
+    font-size: 11px;
+    font-stretch: 87.5%;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ts-muted);
+}
+
+.ts-settings-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.ts-settings-nav button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 13px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ts-muted);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ts-settings-nav button:hover {
+    color: var(--ts-fg);
+    background: var(--ts-fg-soft);
+}
+
+.ts-settings-nav button[aria-current='page'] {
+    background: var(--ts-surface);
+    color: var(--ts-fg);
+    border-color: var(--ts-border);
+    font-weight: 650;
+    box-shadow: 0 2px 3px var(--ts-fg-soft);
+}
+
+.ts-settings-content {
+    min-width: 0;
+    padding: 31px 48px 40px;
+}
+
+.ts-settings-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 30px;
+    margin-bottom: 34px;
+    font-size: 12px;
+    color: var(--ts-muted);
+}
+
+.ts-autosave {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ts-sidebar-bottom {
+    margin-top: auto;
+    padding: 72px 10px 0;
+}
+
+.ts-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ts-fg);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.ts-text-link::after {
+    content: '→';
+}
+
+.ts-text-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.ts-screen-heading {
+    margin-bottom: 26px;
+}
+
+.ts-screen-heading h1 {
+    margin: 0;
+    font-size: 37px;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+}
+
+.ts-screen-heading p {
+    margin: 9px 0 0;
+    font-size: 14px;
+    color: var(--ts-muted);
+}
+
+.ts-section-stack,
+.ts-settings-content [data-testid='options-diagnostics-section'] {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 760px;
+}
+
+/* Cards: the design cards and the Mantine panels reused inside them. */
+.ts-card,
+.ts-settings-content .mantine-Paper-root {
+    background: var(--ts-surface);
+    border: 1px solid var(--ts-border);
+    border-radius: var(--ts-radius-lg);
+    box-shadow: none;
+}
+
+.ts-card {
+    padding: 24px;
+}
+
+.ts-card h2,
+.ts-settings-content .mantine-Title-root {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+.ts-card-lead {
+    margin: 7px 0 0;
+    font-size: 13px;
+    color: var(--ts-muted);
+}
+
+.ts-mode-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 21px;
+}
+
+.ts-choice {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 98px;
+    padding: 17px 15px;
+    border: 1px solid var(--ts-border);
+    border-radius: 9px;
+    background: var(--ts-surface);
+    color: var(--ts-fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ts-choice:hover {
+    border-color: var(--ts-fg);
+    background: var(--ts-fg-soft);
+}
+
+.ts-choice[aria-checked='true'] {
+    border-color: var(--ts-fg);
+    background: var(--ts-fg-soft);
+    box-shadow: inset 0 0 0 1px var(--ts-fg);
+}
+
+.ts-choice:disabled {
+    cursor: progress;
+}
+
+.ts-radio-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    margin-top: 3px;
+    border: 1px solid var(--ts-muted);
+    border-radius: 50%;
+}
+
+.ts-choice[aria-checked='true'] .ts-radio-mark {
+    border-color: var(--ts-fg);
+}
+
+.ts-choice[aria-checked='true'] .ts-radio-mark::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ts-fg);
+}
+
+.ts-choice-text strong {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.ts-choice-text small {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ts-muted);
+}
+
+.ts-route-note,
+.ts-privacy-note {
+    margin: 18px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ts-muted);
+}
+
+.ts-privacy-note {
+    padding-top: 16px;
+    border-top: 1px solid var(--ts-border);
+}
+
+.ts-definition-list {
+    margin: 14px 0 0;
+}
+
+.ts-definition-list > div {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+    padding-block: 13px;
+    border-bottom: 1px solid var(--ts-border);
+}
+
+.ts-definition-list > div:last-child {
+    padding-bottom: 0;
+    border: 0;
+}
+
+.ts-definition-list-flush {
+    margin-top: 0;
+}
+
+.ts-definition-list-flush > div:first-child {
+    padding-top: 0;
+}
+
+.ts-definition-list dt {
+    font-size: 13px;
+    color: var(--ts-muted);
+}
+
+.ts-definition-list dd {
+    margin: 0;
+    font-size: 14px;
+}
+
+.ts-definition-list dd small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--ts-muted);
+}
+
+.ts-num {
+    font-family: var(--ts-font-mono);
+    font-stretch: 87.5%;
+    font-variant-numeric: tabular-nums;
+}
+
+.ts-about-intro {
+    max-width: 52ch;
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.ts-tag {
+    display: inline-flex;
+    margin: 14px 0 0;
+    padding: 3px 10px;
+    border: 1px solid var(--ts-border);
+    border-radius: 999px;
+    font-size: 12px;
+}
+
+.ts-feedback {
+    min-height: 1.5em;
+    margin: 12px 0 0;
+    font-size: 13px;
+}
+
+.ts-feedback:empty {
+    min-height: 0;
+    margin: 0;
+}
+
+.ts-feedback-error {
+    color: var(--ts-danger);
+    font-weight: 600;
+}
+
+/* Form controls and buttons from the design, shared by every card. */
+.ts-row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ts-row-between .ts-tag {
+    margin: 0;
+}
+
+.ts-meta {
+    font-family: var(--ts-font-mono);
+    font-size: 12px;
+    font-stretch: 87.5%;
+    color: var(--ts-muted);
+}
+
+.ts-hint {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ts-muted);
+}
+
+.ts-field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 21px;
+}
+
+.ts-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ts-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ts-fg);
+}
+
+.ts-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid var(--ts-border-strong);
+    border-radius: var(--ts-radius);
+    background: var(--ts-surface);
+    color: var(--ts-fg);
+    font: inherit;
+    font-size: 13px;
+}
+
+select.ts-input {
+    padding-right: 32px;
+}
+
+.ts-input::placeholder {
+    color: var(--ts-muted);
+    opacity: 1;
+}
+
+.ts-input:focus-visible {
+    outline: 2px solid var(--ts-fg);
+    outline-offset: 2px;
+    border-color: var(--ts-fg);
+}
+
+.ts-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--ts-radius);
+    background: transparent;
+    color: var(--ts-fg);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ts-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.ts-btn-primary {
+    background: var(--ts-accent);
+    border-color: var(--ts-accent);
+    color: var(--ts-on-accent);
+}
+
+.ts-btn-primary:not(:disabled):hover {
+    background: color-mix(in oklch, var(--ts-accent) 82%, var(--ts-fg));
+}
+
+.ts-btn-secondary {
+    border-color: var(--ts-border-strong);
+}
+
+.ts-btn-secondary:not(:disabled):hover {
+    border-color: var(--ts-fg);
+    background: var(--ts-fg-soft);
+}
+
+.ts-btn-ghost:not(:disabled):hover {
+    background: color-mix(in oklch, var(--ts-fg) 10%, var(--ts-surface));
+}
+
+.ts-btn-flush {
+    padding-left: 0;
+}
+
+.ts-btn-flush:not(:disabled):hover {
+    background: transparent;
+    text-decoration: underline;
+}
+
+.ts-button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.ts-button-row-tight {
+    margin-top: 8px;
+}
+
+.ts-key-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.ts-key-row .ts-field {
+    flex: 1;
+}
+
+.ts-access-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ts-border);
+}
+
+.ts-access-row strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ts-access-row p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--ts-muted);
+}
+
+.ts-access-row .ts-hint {
+    margin-top: 4px;
+}
+
+/* Diagnostics: switch row, privacy notes, log preview. */
+.ts-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.ts-toggle-text {
+    min-width: 0;
+}
+
+.ts-toggle-text h2 {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0;
+}
+
+.ts-toggle-text p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: var(--ts-muted);
+}
+
+.ts-card-notes {
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--ts-border);
+}
+
+.ts-card-notes p {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ts-muted);
+}
+
+.ts-card-notes p:last-child {
+    margin-bottom: 0;
+}
+
+.ts-inline-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.ts-inline-error p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ts-danger);
+}
+
+.ts-log-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--ts-muted);
+}
+
+.ts-log-pre {
+    display: block;
+    width: 100%;
+    min-height: 130px;
+    max-height: 250px;
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--ts-border);
+    border-radius: var(--ts-radius);
+    background: var(--ts-bg);
+    color: var(--ts-fg);
+    font-family: var(--ts-font-mono);
+    font-size: 12px;
+    font-stretch: 87.5%;
+    line-height: 1.7;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+    direction: ltr;
+    text-align: left;
+}
+
+.ts-log-empty {
+    margin-top: 18px;
+    padding: 32px 12px;
+    border: 1px dashed var(--ts-border-strong);
+    border-radius: var(--ts-radius);
+    text-align: center;
+}
+
+.ts-log-empty strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ts-log-empty p {
+    max-width: 40ch;
+    margin: 6px auto 0;
+    font-size: 12px;
+    color: var(--ts-muted);
+}
+
+/* Add-model dialog on design tokens instead of Mantine's palette. */
+.ts-dialog {
+    background: var(--ts-surface);
+    color: var(--ts-fg);
+    border: 1px solid var(--ts-border);
+    border-radius: 16px;
+}
+
+.ts-dialog .mantine-Modal-header {
+    background: var(--ts-surface);
+}
+
+.ts-dialog-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.ts-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+/* Theme cards: preview tile above the label, no radio dot. */
+.ts-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.ts-theme-grid .ts-choice {
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ts-theme-grid .ts-radio-mark {
+    display: none;
+}
+
+.ts-theme-grid .ts-choice-text strong {
+    margin-bottom: 3px;
+    font-size: 13px;
+}
+
+.ts-theme-preview {
+    display: grid;
+    grid-template-columns: 17px 1fr;
+    gap: 12px;
+    width: 100%;
+    height: 109px;
+    padding: 16px;
+    border: 1px solid var(--ts-border);
+    border-radius: 9px;
+}
+
+.ts-theme-grid .ts-choice:hover .ts-theme-preview {
+    border-color: var(--ts-fg);
+}
+
+.ts-theme-grid .ts-choice[aria-checked='true'] .ts-theme-preview {
+    border-color: var(--ts-accent);
+    box-shadow: 0 0 0 1px var(--ts-accent);
+}
+
+.ts-theme-preview-light {
+    background: oklch(0.97454 0.00793 253.85);
+    color: oklch(0.20768 0.03982 265.75);
+}
+
+.ts-theme-preview-dark {
+    background: oklch(0.20768 0.03982 265.75);
+    color: oklch(0.98415 0.00341 247.86);
+}
+
+.ts-theme-preview-system {
+    background: linear-gradient(
+        135deg,
+        oklch(0.97454 0.00793 253.85) 50%,
+        oklch(0.20768 0.03982 265.75) 50%
+    );
+    color: oklch(0.55 0.03 260);
+}
+
+.ts-preview-sidebar {
+    border-right: 1px solid color-mix(in oklch, currentColor 15%, transparent);
+}
+
+.ts-preview-type {
+    display: block;
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+.ts-preview-line {
+    display: block;
+    width: 85%;
+    height: 3px;
+    margin-top: 10px;
+    background: currentColor;
+    opacity: 0.25;
+}
+
+.ts-preview-line-short {
+    width: 55%;
+}
+
+@media (max-width: 920px) {
+    .ts-settings-frame {
+        grid-template-columns: 168px minmax(0, 1fr);
+    }
+
+    .ts-settings-sidebar {
+        padding: 28px 12px;
+    }
+
+    .ts-settings-content {
+        padding: 27px 28px;
+    }
+
+    .ts-card {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .ts-settings-frame {
+        display: block;
+    }
+
+    .ts-settings-sidebar {
+        padding: 14px 18px;
+        border-right: 0;
+        border-bottom: 1px solid var(--ts-border);
+    }
+
+    .ts-settings-brand {
+        margin: 0 0 12px;
+    }
+
+    /*
+     * One row of four tabs as in the design. A long label may wrap between
+     * words inside its tab but never breaks a word or runs off the edge.
+     */
+    .ts-settings-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2px;
+    }
+
+    .ts-settings-nav button {
+        justify-content: center;
+        min-width: 0;
+        padding: 6px 2px;
+        font-size: 12px;
+        line-height: 1.25;
+        text-align: center;
+    }
+
+    .ts-field-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ts-key-row,
+    .ts-access-row {
+        flex-wrap: wrap;
+    }
+
+    .ts-key-row .ts-field {
+        flex-basis: 100%;
+    }
+
+    .ts-key-row .ts-btn,
+    .ts-access-row .ts-btn {
+        width: 100%;
+    }
+
+    .ts-nav-label,
+    .ts-sidebar-bottom,
+    .ts-settings-topline {
+        display: none;
+    }
+
+    .ts-settings-content {
+        padding: 24px 18px;
+    }
+
+    .ts-screen-heading h1 {
+        font-size: 30px;
+    }
+
+    .ts-mode-choices {
+        grid-template-columns: 1fr;
+    }
+
+    .ts-choice {
+        min-height: 77px;
+    }
+
+    .ts-card {
+        padding: 20px 16px;
+    }
+
+    .ts-theme-grid {
+        gap: 8px;
+    }
+
+    .ts-theme-preview {
+        grid-template-columns: 10px 1fr;
+        gap: 8px;
+        height: 90px;
+        padding: 12px 8px;
+    }
+
+    .ts-definition-list > div {
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 10px;
+    }
+}

@@ -153,6 +153,109 @@ describe('PreferencesStore', () => {
         expect(store.modelDisplayName).toBe('Test Model');
     });
 
+    it('load marks prefs as known and applies the stored theme', async () => {
+        mocks.sendMessage.mockImplementation((msg: unknown) => {
+            const type: unknown =
+                msg && typeof msg === 'object'
+                    ? Reflect.get(msg, 'type')
+                    : undefined;
+            if (type === TOPSKIP_MESSAGE.GET_PREFS) {
+                return Promise.resolve({
+                    ok: true,
+                    prefs: {
+                        enabled: true,
+                        providerId: 'openrouter',
+                        activeModelId: 'openrouter:test-model',
+                        analysisMode: ANALYSIS_MODE.Server,
+                        theme: 'dark',
+                    },
+                });
+            }
+            return defaultSendMessage(msg);
+        });
+
+        const store = new PreferencesStore();
+        expect(store.loaded).toBe(false);
+        expect(store.theme).toBe('system');
+        await store.load();
+
+        expect(store.loaded).toBe(true);
+        expect(store.theme).toBe('dark');
+    });
+
+    it('follows theme changes pushed over the preferences port', async () => {
+        const store = new PreferencesStore();
+        await store.load();
+        store.connectPort();
+        const listener = mocks.connectOnMessage.addListener.mock
+            .calls[0][0] as (msg: unknown) => void;
+
+        listener({
+            type: 'TOPSKIP_PREFS_UPDATED',
+            prefs: {
+                enabled: true,
+                providerId: 'openrouter',
+                activeModelId: 'openrouter:test-model',
+                analysisMode: ANALYSIS_MODE.Server,
+                theme: 'light',
+            },
+        });
+
+        expect(store.theme).toBe('light');
+    });
+
+    it.each([
+        [true, { status: 'missing', hostAccessStatus: 'granted', hostLabel: 'openrouter.ai' }],
+        [false, null],
+    ] as const)(
+        'exposes the connection behind a model that requires one (%s)',
+        async (requiresConnection, expected) => {
+            mocks.sendMessage.mockImplementation((msg: unknown) => {
+                const type: unknown =
+                    msg && typeof msg === 'object'
+                        ? Reflect.get(msg, 'type')
+                        : undefined;
+                if (type === TOPSKIP_MESSAGE.GET_MODEL_SETTINGS) {
+                    return Promise.resolve({
+                        ok: true,
+                        activeModelId: 'openrouter:test-model',
+                        models: [
+                            {
+                                id: 'openrouter:test-model',
+                                label: 'Test Model',
+                                providerId: 'openrouter',
+                                providerLabel: 'OpenRouter',
+                                modelName: 'test-model',
+                                requiresConnection,
+                                availability: 'available',
+                            },
+                        ],
+                        connections: [
+                            {
+                                providerId: 'openrouter',
+                                providerLabel: 'OpenRouter',
+                                requiredForActiveModel: requiresConnection,
+                                apiKeyMasked: null,
+                                status: 'missing',
+                                hostAccessStatus: 'granted',
+                            },
+                        ],
+                        customOpenRouterModels: [],
+                    });
+                }
+                return defaultSendMessage(msg);
+            });
+
+            const store = new PreferencesStore();
+            await store.load();
+            // Same two-hop flush as the model-settings test above.
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(store.activeConnection).toEqual(expected);
+        },
+    );
+
     it('load falls back to GET_ACTIVE_PROVIDER when GET_MODEL_SETTINGS has no matching active model', async () => {
         mocks.sendMessage.mockImplementation((msg: unknown) => {
             const type: unknown =

@@ -1,462 +1,514 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
+import { chooseMonotonicDetectionSnapshot } from '@/popup/detection-transport-state';
+import { isGetDetectionOk } from '@/popup/PopupApp';
 import {
-    chooseMonotonicDetectionSnapshot,
-} from '@/popup/detection-transport-state';
-import { buildPopupViewModel, isGetDetectionOk } from '@/popup/PopupApp';
+    POPUP_ACTION,
+    POPUP_STATE,
+    POPUP_TRACK_MODE,
+    buildPopupViewModel,
+    getTotalSegmentSeconds,
+    type PopupViewModelArgs,
+} from '@/popup/popup-view-model';
 import { ANALYSIS_MODE } from '@/shared/constants';
-import type { PromoDetectionStatePayload } from '@/shared/messages';
+import type {
+    PlaybackPositionResponse,
+    PromoDetectionStatePayload,
+} from '@/shared/messages';
 
 const SERVER_SESSION_ID = '00000000-0000-4000-8000-000000000001';
+const VIDEO_ID = 'dQw4w9WgXcQ';
+const OTHER_VIDEO_ID = 'aaaaaaaaaaa';
 
-vi.mock('@/shared/browser', () => ({
-    default: {
-        i18n: {
-            getMessage: vi.fn(
-                (key: string, substitutions?: Record<string, string>) => {
-                    const messages: Record<string, string> = {
-                        popup_detection_server_acquisition_badge: 'Captions',
-                        popup_detection_server_acquisition_title:
-                            'Getting captions',
-                        popup_detection_server_acquisition_description:
-                            'TopSkip is reading timed captions from this video.',
-                        popup_detection_server_acquisition_headline:
-                            'Getting video captions…',
-                        popup_detection_server_acquisition_body:
-                            'Promo analysis will start as soon as captions are ready.',
-                        popup_detection_server_pending_badge: 'Server',
-                        popup_detection_server_pending_title:
-                            'Server analysis pending',
-                        popup_detection_server_pending_description:
-                            'TopSkip asked the local backend to analyze this video.',
-                        popup_detection_server_pending_headline:
-                            'Server analysis is in progress.',
-                        popup_detection_server_pending_body:
-                            'Skipping will start when the TopSkip backend has promo blocks for a future playback position.',
-                        popup_detection_server_error_badge: 'Server',
-                        popup_detection_server_error_title:
-                            'Server analysis unavailable',
-                        popup_detection_server_error_description:
-                            'TopSkip could not use the local backend for this video.',
-                        popup_detection_server_error_headline:
-                            'Server analysis failed.',
-                        popup_detection_server_error_body:
-                            'The local TopSkip backend did not return a usable response. Playback continues without server-detected skips.',
-                        popup_detection_server_cache_badge: 'Server cache',
-                        popup_detection_server_cache_title:
-                            'Server-detected blocks ready',
-                        popup_detection_server_cache_description:
-                            'TopSkip received cached promo blocks from the local backend.',
-                        popup_detection_server_cache_headline:
-                            'Server cache hit.',
-                        popup_detection_server_no_promo_badge: 'Server',
-                        popup_detection_server_no_promo_title:
-                            'Server analysis complete',
-                        popup_detection_server_no_promo_description:
-                            'TopSkip checked the local backend result for this video.',
-                        popup_detection_server_no_promo_headline:
-                            'No server promo blocks detected.',
-                        popup_detection_server_no_promo_body:
-                            'Playback continues normally unless future server results add blocks.',
-                        popup_detection_server_unavailable_badge: 'Server',
-                        popup_detection_server_unavailable_title:
-                            'Server analysis unavailable',
-                        popup_detection_server_unavailable_description:
-                            'The local backend could not produce a result for this video.',
-                        popup_detection_server_unavailable_headline:
-                            'Server analysis is unavailable.',
-                        popup_detection_server_unavailable_body:
-                            'Playback continues without server-detected skips.',
-                        popup_server_limitation_title:
-                            'This video could not be analyzed',
-                        popup_server_limitation_description:
-                            'Your TopSkip settings are working.',
-                        popup_server_limitation_headline:
-                            'TopSkip could not process this video.',
-                        popup_server_limitation_body:
-                            'Playback continues without server-detected skips.',
-                        popup_server_temporary_title:
-                            'TopSkip Server is temporarily busy',
-                        popup_server_temporary_description:
-                            'Your settings are working. Try again later.',
-                        popup_server_temporary_headline:
-                            'Server capacity is temporarily unavailable.',
-                        popup_server_temporary_body:
-                            'Try this video again later.',
-                        popup_server_temporary_retry:
-                            'Try again in %seconds% seconds.',
-                        popup_server_failure_title: 'TopSkip Server error',
-                        popup_server_failure_description:
-                            'The problem is on the TopSkip server, not in your settings.',
-                        popup_server_failure_headline:
-                            'The server could not analyze this video.',
-                        popup_server_failure_body:
-                            'Playback continues normally. You can report this error on GitHub.',
-                        popup_server_upgrade_title: 'Update TopSkip',
-                        popup_server_upgrade_description:
-                            'This server version requires a newer extension.',
-                        popup_server_upgrade_headline:
-                            'An extension update is required.',
-                        popup_server_upgrade_body:
-                            'Update TopSkip and try this video again.',
-                        popup_capture_failure_badge: 'Captions',
-                        popup_capture_failure_title: 'Could not read captions',
-                        popup_capture_failure_description:
-                            'TopSkip could not capture usable timed captions from this video.',
-                        popup_capture_failure_headline:
-                            'Caption capture failed.',
-                        popup_capture_failure_body:
-                            'Reload the video and try again.',
-                        popup_extension_failure_badge: 'Interrupted',
-                        popup_extension_failure_title:
-                            'Analysis could not continue',
-                        popup_extension_failure_description:
-                            'TopSkip could not finish analyzing this video.',
-                        popup_extension_failure_headline:
-                            'Reload the video or page to retry.',
-                        popup_extension_failure_body:
-                            'Playback continues normally without server-detected skips.',
-                        popup_status_unavailable_badge: 'Unavailable',
-                        popup_status_unavailable_title: 'Status unavailable',
-                        popup_status_unavailable_description:
-                            'TopSkip could not refresh its current state.',
-                        popup_status_unavailable_headline:
-                            'TopSkip status could not be loaded.',
-                        popup_status_unavailable_activity:
-                            'Status unavailable',
-                        popup_status_stale_activity: 'Status update delayed',
-                        popup_server_report_primary: 'Report on GitHub',
-                        popup_server_report_secondary:
-                            'Report if this seems wrong',
-                        popup_analysis_mode_server: 'TopSkip Server',
-                        popup_analysis_mode_byok: 'Private BYOK',
-                        popup_byok_setup_badge: 'Setup required',
-                        popup_byok_setup_title: 'Private BYOK setup required',
-                        popup_byok_setup_description:
-                            'Configure %provider% in settings before promo analysis can run.',
-                        popup_byok_setup_body:
-                            'Analysis stays with your configured provider and is not shared with TopSkip.',
-                        popup_open_settings: 'Open settings',
-                        popup_debug_logging_on: 'Debug logging on',
-                    };
-                    let message = messages[key] ?? key;
-                    for (const [name, value] of Object.entries(
-                        substitutions ?? {},
-                    )) {
-                        message = message.replace(`%${name}%`, value);
-                    }
-                    return message;
-                },
-            ),
+vi.mock('@/shared/browser', () => {
+    // The real English catalog keeps these assertions on shipped copy.
+    const catalog = JSON.parse(
+        readFileSync(
+            path.resolve(__dirname, '../../src/_locales/en/messages.json'),
+            'utf8',
+        ),
+    ) as Record<string, { message: string }>;
+    return {
+        default: {
+            i18n: {
+                getMessage: vi.fn((key: string) => catalog[key]?.message ?? ''),
+                getUILanguage: vi.fn(() => 'en'),
+            },
+            runtime: {
+                sendMessage: vi.fn(),
+                connect: vi.fn(),
+                onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+                openOptionsPage: vi.fn(),
+            },
         },
-        runtime: {
-            sendMessage: vi.fn(),
-            connect: vi.fn(),
-            onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
-            openOptionsPage: vi.fn(),
+    };
+});
+
+const baseArgs: PopupViewModelArgs = {
+    prefsLoaded: true,
+    detectionLoaded: true,
+    enabled: true,
+    analysisMode: ANALYSIS_MODE.Server,
+    detectionState: null,
+    prefsError: null,
+    detectionError: null,
+    detectionStale: false,
+    providerId: 'openrouter',
+    providerDisplayName: 'OpenRouter',
+    modelDisplayName: 'DeepSeek V4.1 Flash',
+    chromeModelAvailability: null,
+    activeConnection: null,
+    debugLoggingEnabled: null,
+    playback: null,
+};
+
+/**
+ * Builds a player snapshot for the test video.
+ */
+function playbackAt(
+    currentTimeSec: number | null,
+    durationSec: number | null = 1471,
+    videoId: string | null = VIDEO_ID,
+): PlaybackPositionResponse {
+    return { ok: true, videoId, currentTimeSec, durationSec };
+}
+
+const detected: PromoDetectionStatePayload = {
+    videoId: VIDEO_ID,
+    sessionId: SERVER_SESSION_ID,
+    status: 'detected',
+    source: 'server',
+    durationSec: 1471,
+    promoBlocks: [
+        { startSec: 536, endSec: 643 },
+        { startSec: 208, endSec: 275 },
+    ],
+};
+
+/**
+ * Server snapshot carrying one typed failure code.
+ */
+function serverFailure(
+    code: string,
+    retryAfterSec?: number,
+): PromoDetectionStatePayload {
+    return {
+        videoId: VIDEO_ID,
+        sessionId: SERVER_SESSION_ID,
+        status: 'unavailable',
+        source: 'server',
+        serverFailure: {
+            // Codes come from the shared contract; the cast keeps fixtures short.
+            code: code as never,
+            apiVersion: 1,
+            extensionVersion: '0.1.0',
+            ...(retryAfterSec === undefined ? {} : { retryAfterSec }),
         },
-    },
-}));
+    };
+}
 
 describe('buildPopupViewModel', () => {
-    const baseArgs = {
-        enabled: true,
-        analysisMode: ANALYSIS_MODE.Server,
-        detectionState: null,
-        prefsError: null,
-        detectionError: null,
-        detectionStale: false,
-        providerId: 'openrouter',
-        providerDisplayName: 'OpenRouter',
-        modelDisplayName: 'google/gemini-2.0-flash',
-        chromeModelAvailability: null,
-        debugLoggingEnabled: null,
-    };
-
-    it('idle state includes provider label', () => {
-        const vm = buildPopupViewModel(baseArgs);
-        expect(vm.providerLabel).toBe('google/gemini-2.0-flash · OpenRouter');
-        expect(vm.activityLabel).toBe('Promo detection active');
-        expect(vm.modeLabel).toBe('TopSkip Server');
+    it('shows loading until both prefs and detection are known', () => {
+        expect(
+            buildPopupViewModel({ ...baseArgs, prefsLoaded: false }).state,
+        ).toBe(POPUP_STATE.Loading);
+        const vm = buildPopupViewModel({ ...baseArgs, detectionLoaded: false });
+        expect(vm.state).toBe(POPUP_STATE.Loading);
+        expect(vm.track).toBeNull();
+        expect(vm.staleNote).toBeNull();
     });
 
-    it.each([
-        null,
-        {
-            videoId: 'v1',
-            status: 'analyzing',
-            source: 'server',
-            sessionId: SERVER_SESSION_ID,
-            serverAnalysisPhase: 'server_analysis',
-        },
-        {
-            videoId: 'v1',
-            status: 'detected',
-            source: 'server_cache',
-            sessionId: SERVER_SESSION_ID,
-            promoBlocks: [{ startSec: 4, endSec: 20 }],
-        },
-        {
-            videoId: 'v1',
-            status: 'no_promo',
-            source: 'server',
-            sessionId: SERVER_SESSION_ID,
-        },
-        {
-            videoId: 'v1',
-            status: 'error',
-            source: 'server',
-            sessionId: SERVER_SESSION_ID,
-        },
-    ] satisfies (PromoDetectionStatePayload | null)[])(
-        'always identifies Server mode for server state %#',
-        (detectionState) => {
-            const vm = buildPopupViewModel({ ...baseArgs, detectionState });
-            expect(vm.modeLabel).toBe('TopSkip Server');
-        },
-    );
-
-    it.each([
-        'analyzing',
-        'detected',
-        'no_promo',
-        'error',
-        'unavailable',
-    ] as const)('identifies Private BYOK for %s', (status) => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            analysisMode: ANALYSIS_MODE.Byok,
-            detectionState: {
-                videoId: 'v1',
-                status,
-                source: 'local_provider',
-            },
-        });
-        expect(vm.modeLabel).toBe('Private BYOK');
-    });
-
-    it('shows caption-independent BYOK setup guidance without server wording', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            analysisMode: ANALYSIS_MODE.Byok,
-            providerDisplayName: 'OpenRouter',
-            detectionState: {
-                videoId: 'v1',
-                status: 'not_configured',
-                source: 'local_provider',
-            },
-        });
-
-        expect(vm.modeLabel).toBe('Private BYOK');
-        expect(vm.badgeLabel).toBe('Setup required');
-        expect(vm.description).toContain('OpenRouter');
-        expect(`${vm.description} ${vm.statusBody}`).not.toMatch(
-            /server|cache|fallback/i,
-        );
-    });
-
-    it.each(['', '   '])(
-        'uses the BYOK fallback while provider metadata is %j',
-        (providerDisplayName) => {
-            const vm = buildPopupViewModel({
-                ...baseArgs,
-                analysisMode: ANALYSIS_MODE.Byok,
-                providerDisplayName,
-                detectionState: {
-                    videoId: 'v1',
-                    status: 'not_configured',
-                    source: 'local_provider',
-                },
-            });
-
-            expect(vm.description).toBe(
-                'Configure Private BYOK in settings before promo analysis can run.',
-            );
-        },
-    );
-
-    it('providerLabel omits separator when modelDisplayName is empty', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            modelDisplayName: '',
-        });
-        expect(vm.providerLabel).toBe('OpenRouter');
-    });
-
-    it('not_configured description includes provider name', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'v1',
-                status: 'not_configured',
-            },
-        });
-        expect(vm.description).toContain('OpenRouter');
-        expect(vm.providerLabel).toBe('google/gemini-2.0-flash · OpenRouter');
-    });
-
-    it('Chrome Built-in provider label shows correct string', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            providerDisplayName: 'Chrome Built-in',
-            modelDisplayName: 'Gemini Nano',
-            detectionState: { videoId: 'v1', status: 'analyzing' },
-        });
-        expect(vm.providerLabel).toBe('Gemini Nano · Chrome Built-in');
-    });
-
-    it('openrouter not_configured with empty model shows name only', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            modelDisplayName: '',
-            detectionState: {
-                videoId: 'v1',
-                status: 'not_configured',
-            },
-        });
-        expect(vm.providerLabel).toBe('OpenRouter');
-    });
-
-    it('chrome downloading shows model_downloading messaging', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            providerId: 'chrome-prompt-api',
-            providerDisplayName: 'Chrome Built-in',
-            modelDisplayName: 'Gemini Nano',
-            chromeModelAvailability: 'downloading',
-            detectionState: { videoId: 'v1', status: 'analyzing' },
-        });
-
-        expect(vm.tone).toBe('brand');
-        expect(vm.badgeLabel).toBe('Downloading');
-        expect(vm.statusHeadline).toContain('Model downloading');
-    });
-
-    it('chrome unavailable shows model_unavailable messaging', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            providerId: 'chrome-prompt-api',
-            providerDisplayName: 'Chrome Built-in',
-            modelDisplayName: 'Gemini Nano',
-            chromeModelAvailability: 'unavailable',
-            detectionState: { videoId: 'v1', status: 'unavailable' },
-        });
-
-        expect(vm.tone).toBe('warning');
-        expect(vm.badgeLabel).toBe('Unavailable');
-        expect(vm.statusHeadline).toContain('Model unavailable');
-        expect(vm.statusBody).toContain('Open settings');
-    });
-
-    it('chrome downloadable shows setup messaging', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            providerId: 'chrome-prompt-api',
-            providerDisplayName: 'Chrome Built-in',
-            modelDisplayName: 'Gemini Nano',
-            chromeModelAvailability: 'downloadable',
-            detectionState: { videoId: 'v1', status: 'not_configured' },
-        });
-
-        expect(vm.tone).toBe('neutral');
-        expect(vm.badgeLabel).toBe('Setup');
-        expect(vm.statusHeadline).toContain('Model not downloaded yet');
-    });
-
-    it('openrouter ignores chrome readiness state', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            providerId: 'openrouter',
-            chromeModelAvailability: 'downloading',
-            detectionState: { videoId: 'v1', status: 'analyzing' },
-        });
-
-        expect(vm.statusHeadline).toBe('Analysis is in progress.');
-    });
-
-    it('server analyzing state explains that backend work is pending', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'analyzing',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverAnalysisPhase: 'server_analysis',
-            },
-        });
-
-        expect(vm.title).toBe('Server analysis pending');
-        expect(vm.statusHeadline).toBe('Server analysis is in progress.');
-        expect(vm.statusBody).toContain('TopSkip backend');
-    });
-
-    it('distinguishes caption acquisition from server analysis', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                sessionId: SERVER_SESSION_ID,
-                status: 'analyzing',
-                source: 'server',
-                serverAnalysisPhase: 'caption_acquisition',
-            },
-        });
-
-        expect(vm.title).toBe('Getting captions');
-        expect(vm.statusHeadline).toBe('Getting video captions…');
-        expect(`${vm.description} ${vm.statusBody}`).not.toMatch(
-            /backend|server analysis/i,
-        );
-    });
-
-    it('keeps the last caption phase visible when transport is stale', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionStale: true,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                sessionId: SERVER_SESSION_ID,
-                status: 'analyzing',
-                source: 'server',
-                serverAnalysisPhase: 'caption_acquisition',
-            },
-        });
-
-        expect(vm.title).toBe('Getting captions');
-        expect(vm.activityLabel).toBe('Status update delayed');
-    });
-
-    it('uses generic unavailable copy only when status cannot be read', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionError: 'raw runtime failure',
-        });
-
-        expect(vm.title).toBe('Status unavailable');
-        expect(vm.statusHeadline).toBe('TopSkip status could not be loaded.');
-        expect(vm.activityLabel).toBe('Status unavailable');
-        expect(vm.statusHeadline).not.toContain('raw runtime failure');
-    });
-
-    it('does not expose the raw core preference timeout', () => {
+    it('shows status unavailable without leaking raw errors', () => {
         const vm = buildPopupViewModel({
             ...baseArgs,
             prefsError: 'Core preferences request timed out.',
         });
+        expect(vm.state).toBe(POPUP_STATE.StatusUnavailable);
+        expect(vm.headline).toBe('Status unavailable');
+        expect(JSON.stringify(vm)).not.toContain('timed out');
+    });
 
-        expect(vm.title).toBe('Status unavailable');
-        expect(vm.statusHeadline).toBe('TopSkip status could not be loaded.');
-        expect(`${vm.description} ${vm.statusHeadline}`).not.toMatch(
-            /timed out/i,
+    it('asks for a YouTube video outside a watch page', () => {
+        const vm = buildPopupViewModel(baseArgs);
+        expect(vm.state).toBe(POPUP_STATE.NoVideo);
+        expect(vm.headline).toBe('Open a YouTube video');
+        expect(vm.track).toBeNull();
+    });
+
+    it('treats a watch page without a snapshot yet as capturing', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            playback: playbackAt(12),
+        });
+        expect(vm.state).toBe(POPUP_STATE.Capturing);
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Scan);
+        expect(vm.track?.positionSec).toBe(12);
+    });
+
+    it('keeps step names consistent across the two analysis phases', () => {
+        const capturing = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: {
+                videoId: VIDEO_ID,
+                sessionId: SERVER_SESSION_ID,
+                status: 'analyzing',
+                source: 'server',
+                serverAnalysisPhase: 'caption_acquisition',
+            },
+        });
+        const analyzing = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: {
+                videoId: VIDEO_ID,
+                sessionId: SERVER_SESSION_ID,
+                status: 'analyzing',
+                source: 'server',
+                serverAnalysisPhase: 'server_analysis',
+            },
+        });
+        expect(capturing.headline).toBe('Getting captions');
+        expect(capturing.sub).toContain('Step 1 of 3');
+        expect(analyzing.state).toBe(POPUP_STATE.Analyzing);
+        expect(analyzing.headline).toBe('Finding sponsor segments');
+        expect(analyzing.sub).toContain('Step 2 of 3');
+    });
+
+    it('shows local BYOK analysis as the analysis step', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'analyzing',
+                source: 'local_provider',
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.Analyzing);
+    });
+
+    it('draws real segments, duration and playhead for found results', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: detected,
+            playback: playbackAt(372),
+        });
+        expect(vm.state).toBe(POPUP_STATE.Found);
+        expect(vm.headline).toBe('2 sponsor segments on this timeline');
+        expect(vm.track).toEqual({
+            mode: POPUP_TRACK_MODE.Segments,
+            durationSec: 1471,
+            positionSec: 372,
+            segments: [
+                { startSec: 208, endSec: 275 },
+                { startSec: 536, endSec: 643 },
+            ],
+        });
+        expect(vm.segments.map((row) => row.title)).toEqual([
+            'Sponsor segment 1',
+            'Sponsor segment 2',
+        ]);
+        expect(vm.segments[0]?.rangeLabel).toBe('3:28–4:35');
+        expect(vm.segments[0]?.durationLabel).toBe('67s');
+        expect(vm.actions).toEqual([]);
+    });
+
+    it('states the total sponsor time, not a remaining skip time', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: detected,
+            playback: playbackAt(600),
+        });
+        expect(vm.sub).toBe('2:54 in total, skipped automatically');
+        expect(vm.sub).not.toMatch(/remaining|left|tap/iu);
+    });
+
+    it('counts overlapping segments once in the total', () => {
+        expect(
+            getTotalSegmentSeconds([
+                { startSec: 10, endSec: 30 },
+                { startSec: 20, endSec: 40 },
+                { startSec: 50, endSec: 55 },
+            ]),
+        ).toBe(35);
+    });
+
+    it('drops a stale result after the player moved to another video', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: detected,
+            playback: playbackAt(5, 300, OTHER_VIDEO_ID),
+        });
+        expect(vm.state).toBe(POPUP_STATE.Capturing);
+        expect(vm.track?.segments).toEqual([]);
+        expect(vm.track?.durationSec).toBe(300);
+    });
+
+    it('falls back to the player duration and clamps the playhead', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: { ...detected, durationSec: undefined },
+            playback: playbackAt(900, 800),
+        });
+        expect(vm.track?.durationSec).toBe(800);
+        expect(vm.track?.positionSec).toBe(800);
+    });
+
+    it('omits the playhead when the player position is unknown', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: detected,
+            playback: playbackAt(null, null),
+        });
+        expect(vm.track?.positionSec).toBeNull();
+        expect(vm.track?.durationSec).toBe(1471);
+    });
+
+    it('renames the empty result to "No sponsor segments"', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: {
+                videoId: VIDEO_ID,
+                sessionId: SERVER_SESSION_ID,
+                status: 'no_promo',
+                source: 'server',
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.NoSegments);
+        expect(vm.headline).toBe('No sponsor segments');
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Plain);
+    });
+
+    it('notes partial coverage on found results', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: { ...detected, partialCoverage: true },
+        });
+        expect(vm.note).toBe('Part of this video could not be checked.');
+    });
+
+    it('pauses with consistent copy and keeps known marks', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            enabled: false,
+            detectionState: detected,
+        });
+        expect(vm.state).toBe(POPUP_STATE.Paused);
+        expect(vm.headline).toBe('Auto-skip is paused');
+        expect(vm.sub).not.toMatch(/tap a segment/iu);
+        expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Plain);
+        expect(vm.track?.segments).toHaveLength(2);
+        expect(vm.segments).toEqual([]);
+    });
+
+    it.each([
+        ['caption_extraction_failed', POPUP_STATE.CaptureError, [
+            POPUP_ACTION.Reload,
+            POPUP_ACTION.Report,
+        ]],
+        ['analysis_interrupted', POPUP_STATE.Interrupted, [POPUP_ACTION.Reload]],
+        ['internal_error', POPUP_STATE.ServerError, [
+            POPUP_ACTION.Retry,
+            POPUP_ACTION.Report,
+        ]],
+        ['rate_limited', POPUP_STATE.ServerBusy, [POPUP_ACTION.Retry]],
+        ['client_upgrade_required', POPUP_STATE.UpdateRequired, []],
+        ['video_too_long', POPUP_STATE.VideoUnsupported, [POPUP_ACTION.Report]],
+    ])('maps server failure %s to %s', (code, state, actions) => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: serverFailure(code),
+        });
+        expect(vm.state).toBe(state);
+        expect(vm.actions.map((action) => action.kind)).toEqual(actions);
+    });
+
+    it('labels capture failures for reload and a primary report', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: serverFailure('caption_extraction_failed'),
+        });
+        expect(vm.headline).toBe("Couldn't read the captions");
+        expect(vm.actions.map((action) => action.label)).toEqual([
+            'Reload video page',
+            'Report on GitHub',
+        ]);
+    });
+
+    it('tells when to retry a busy server', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: serverFailure('rate_limited', 30),
+        });
+        expect(vm.sub).toBe('Your settings are working. Try again in 30 s.');
+    });
+
+    it('offers retry for a server error status without a typed failure', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: {
+                videoId: VIDEO_ID,
+                sessionId: SERVER_SESSION_ID,
+                status: 'error',
+                source: 'server',
+                error: 'raw backend text',
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.ServerError);
+        expect(vm.actions.map((action) => action.kind)).toEqual([
+            POPUP_ACTION.Retry,
+        ]);
+        expect(JSON.stringify(vm)).not.toContain('raw backend text');
+    });
+
+    it('asks for a missing BYOK key even before a video is open', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            activeConnection: {
+                status: 'missing',
+                hostAccessStatus: 'missing',
+                hostLabel: 'openrouter.ai',
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.ByokKeyMissing);
+        expect(vm.sub).toBe(
+            'OpenRouter needs an API key before analysis can run.',
         );
+        expect(vm.actions.map((action) => action.kind)).toEqual([
+            POPUP_ACTION.Settings,
+        ]);
+    });
+
+    it('asks for host access once the key is saved', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            activeConnection: {
+                status: 'saved',
+                hostAccessStatus: 'missing',
+                hostLabel: 'openrouter.ai',
+            },
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'not_configured',
+                source: 'local_provider',
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.ByokAccessMissing);
+        expect(vm.sub).toContain('openrouter.ai');
+    });
+
+    it('keeps a found result visible even when setup changed later', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            activeConnection: {
+                status: 'saved',
+                hostAccessStatus: 'missing',
+                hostLabel: 'openrouter.ai',
+            },
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'detected',
+                source: 'local_provider',
+                promoBlocks: [{ startSec: 1, endSec: 20 }],
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.Found);
+    });
+
+    it.each([
+        ['downloadable', POPUP_STATE.ChromeDownloadRequired],
+        ['downloading', POPUP_STATE.ChromeDownloading],
+        ['unavailable', POPUP_STATE.ChromeUnavailable],
+    ] as const)('maps Chrome model %s to %s', (availability, state) => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            providerId: 'chrome-prompt-api',
+            providerDisplayName: 'Chrome Built-in',
+            chromeModelAvailability: availability,
+        });
+        expect(vm.state).toBe(state);
+        expect(vm.actions.map((action) => action.kind)).toEqual([
+            POPUP_ACTION.Settings,
+        ]);
+    });
+
+    it('ignores Chrome readiness in Server mode', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            providerId: 'chrome-prompt-api',
+            chromeModelAvailability: 'unavailable',
+        });
+        expect(vm.state).toBe(POPUP_STATE.NoVideo);
+    });
+
+    it('offers retry and settings when local analysis fails', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'error',
+                source: 'local_provider',
+                error: 'provider said no',
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.AnalysisFailed);
+        expect(vm.actions.map((action) => action.kind)).toEqual([
+            POPUP_ACTION.Retry,
+            POPUP_ACTION.Settings,
+        ]);
+        expect(JSON.stringify(vm)).not.toContain('provider said no');
+    });
+
+    it('names the route the way settings do', () => {
+        expect(buildPopupViewModel(baseArgs).routeLabel).toBe('Server');
+        const byok = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+        });
+        expect(byok.routeLabel).toBe('OpenRouter');
+        expect(byok.routeTitle).toBe('OpenRouter · DeepSeek V4.1 Flash');
+        expect(
+            buildPopupViewModel({
+                ...baseArgs,
+                analysisMode: ANALYSIS_MODE.Byok,
+                providerDisplayName: '',
+            }).routeLabel,
+        ).toBe('Your API key or local model');
+    });
+
+    it('shows the debug logging label only when the switch is known to be on', () => {
+        expect(buildPopupViewModel(baseArgs).debugLoggingLabel).toBeNull();
+        expect(
+            buildPopupViewModel({ ...baseArgs, debugLoggingEnabled: false })
+                .debugLoggingLabel,
+        ).toBeNull();
+        expect(
+            buildPopupViewModel({ ...baseArgs, debugLoggingEnabled: true })
+                .debugLoggingLabel,
+        ).toBe('Debug logging on');
+    });
+
+    it('keeps the last state visible and flags a delayed update', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: detected,
+            detectionStale: true,
+        });
+        expect(vm.state).toBe(POPUP_STATE.Found);
+        expect(vm.staleNote).toBe('Status update delayed');
     });
 
     it('never chooses an earlier phase from the same session', () => {
-        const sessionId = SERVER_SESSION_ID;
         const acquisition = {
-            videoId: 'dQw4w9WgXcQ',
-            sessionId,
+            videoId: VIDEO_ID,
+            sessionId: SERVER_SESSION_ID,
             status: 'analyzing',
             source: 'server',
             serverAnalysisPhase: 'caption_acquisition',
@@ -466,8 +518,8 @@ describe('buildPopupViewModel', () => {
             serverAnalysisPhase: 'server_analysis',
         } as const;
         const terminal = {
-            videoId: 'dQw4w9WgXcQ',
-            sessionId,
+            videoId: VIDEO_ID,
+            sessionId: SERVER_SESSION_ID,
             status: 'no_promo',
             source: 'server',
         } as const;
@@ -484,353 +536,6 @@ describe('buildPopupViewModel', () => {
         expect(chooseMonotonicDetectionSnapshot(analysis, terminal)).toBe(
             terminal,
         );
-    });
-
-    it('server error state explains the backend failure path', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'error',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverFailure: {
-                    code: 'invalid_server_response',
-                    supportId: 'support-123',
-                    apiVersion: 1,
-                    algorithmVersion: 'server-v6',
-                    extensionVersion: '0.1.0',
-                },
-            },
-        });
-
-        expect(vm.title).toBe('TopSkip Server error');
-        expect(vm.description).toContain('not in your settings');
-        expect(vm.statusHeadline).toBe(
-            'The server could not analyze this video.',
-        );
-        expect(vm.statusBody).not.toContain('support-123');
-        expect(vm.reportAction).toBe('primary');
-        expect(vm.reportLabel).toBe('Report on GitHub');
-    });
-
-    it('does not label a freshly polled server result as a cache hit', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'detected',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                durationSec: 213,
-                promoBlocks: [{ startSec: 4, endSec: 24 }],
-            },
-        });
-
-        expect(vm.title).toBe('1 promo block found');
-        expect(vm.badgeLabel).toBe('Detected');
-        expect(`${vm.title} ${vm.statusHeadline}`).not.toMatch(/cache/i);
-    });
-
-    it('server rate-limit state explains that skipping remains server-only', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'unavailable',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverFailure: {
-                    code: 'rate_limited',
-                    retryAfterSec: 60,
-                    apiVersion: 1,
-                    extensionVersion: '0.1.0',
-                },
-            },
-        });
-
-        expect(vm.title).toBe('TopSkip Server is temporarily busy');
-        expect(vm.statusBody).toBe('Try again in 60 seconds.');
-        expect(vm.reportAction).toBeUndefined();
-    });
-
-    it.each(['downloading', 'unavailable', 'downloadable'] as const)(
-        'server cache detected state takes precedence over Chrome %s state',
-        (chromeModelAvailability) => {
-            const vm = buildPopupViewModel({
-                ...baseArgs,
-                providerId: 'chrome-prompt-api',
-                providerDisplayName: 'Chrome Built-in',
-                modelDisplayName: 'Gemini Nano',
-                chromeModelAvailability,
-                detectionState: {
-                    videoId: 'e2eFixture1',
-                    status: 'detected',
-                    source: 'server_cache',
-                    sessionId: SERVER_SESSION_ID,
-                    promoBlocks: [{ startSec: 4, endSec: 24 }],
-                },
-            });
-
-            expect(vm.badgeLabel).toBe('Server cache');
-            expect(vm.title).toBe('Server-detected blocks ready');
-            expect(vm.statusHeadline).toBe('Server cache hit.');
-            expect(vm.statusBody).toBe('0:04–0:24');
-        },
-    );
-
-    it('shows video limitations as not caused by user settings', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'unavailable',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverFailure: {
-                    code: 'captions_unavailable',
-                    apiVersion: 1,
-                    extensionVersion: '0.1.0',
-                },
-            },
-        });
-
-        expect(vm.title).toBe('This video could not be analyzed');
-        expect(vm.description).toContain('settings are working');
-        expect(vm.reportAction).toBe('secondary');
-        expect(vm.reportLabel).toBe('Report if this seems wrong');
-    });
-
-    it('shows caption extraction failures as capture failures', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'error',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverFailure: {
-                    code: 'caption_extraction_failed',
-                    apiVersion: 1,
-                    extensionVersion: '0.1.0',
-                },
-            },
-        });
-
-        expect(vm.title).toBe('Could not read captions');
-        expect(vm.statusHeadline).toBe('Caption capture failed.');
-        expect(vm.reportAction).toBe('primary');
-    });
-
-    it('shows interrupted analysis as an extension lifecycle failure', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'unavailable',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverFailure: {
-                    code: 'analysis_interrupted',
-                    apiVersion: 1,
-                    extensionVersion: '0.1.0',
-                },
-            },
-        });
-
-        expect(vm.title).toBe('Analysis could not continue');
-        expect(vm.description).toBe(
-            'TopSkip could not finish analyzing this video.',
-        );
-        expect(vm.statusHeadline).toBe(
-            'Reload the video or page to retry.',
-        );
-        expect(vm.statusBody).toBe(
-            'Playback continues normally without server-detected skips.',
-        );
-        expect(`${vm.title} ${vm.description}`).not.toMatch(/restart/i);
-        expect(vm.reportAction).toBeUndefined();
-    });
-
-    it('shows upgrade-required without offering a GitHub report', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'unavailable',
-                source: 'server',
-                sessionId: SERVER_SESSION_ID,
-                serverFailure: {
-                    code: 'client_upgrade_required',
-                    apiVersion: 1,
-                    extensionVersion: '0.1.0',
-                },
-            },
-        });
-
-        expect(vm.title).toBe('Update TopSkip');
-        expect(vm.reportAction).toBeUndefined();
-    });
-
-    it('shows every server-detected Gemini interval with existing popup formatting', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'dQw4w9WgXcQ',
-                status: 'detected',
-                source: 'server_cache',
-                sessionId: SERVER_SESSION_ID,
-                promoBlocks: [
-                    { startSec: 242.12, endSec: 329.44 },
-                    { startSec: 826.56, endSec: 943.519 },
-                    { startSec: 1_583.679, endSec: 1_611.72 },
-                ],
-            },
-        });
-
-        expect(vm.statusBody).toBe('4:02–5:29; 13:46–15:43; 26:23–26:51');
-        expect(vm.modeLabel).toBe('TopSkip Server');
-    });
-
-    it.each(['downloading', 'unavailable', 'downloadable'] as const)(
-        'server no-promo terminal state takes precedence over Chrome %s state',
-        (chromeModelAvailability) => {
-            const vm = buildPopupViewModel({
-                ...baseArgs,
-                providerId: 'chrome-prompt-api',
-                providerDisplayName: 'Chrome Built-in',
-                modelDisplayName: 'Gemini Nano',
-                chromeModelAvailability,
-                detectionState: {
-                    videoId: 'dQw4w9WgXcQ',
-                    status: 'no_promo',
-                    source: 'server',
-                    sessionId: SERVER_SESSION_ID,
-                },
-            });
-
-            expect(vm.title).toBe('Server analysis complete');
-            expect(vm.statusHeadline).toBe('No server promo blocks detected.');
-        },
-    );
-
-    it.each(['downloading', 'unavailable', 'downloadable'] as const)(
-        'server unavailable terminal state takes precedence over Chrome %s state',
-        (chromeModelAvailability) => {
-            const vm = buildPopupViewModel({
-                ...baseArgs,
-                providerId: 'chrome-prompt-api',
-                providerDisplayName: 'Chrome Built-in',
-                modelDisplayName: 'Gemini Nano',
-                chromeModelAvailability,
-                detectionState: {
-                    videoId: 'dQw4w9WgXcQ',
-                    status: 'unavailable',
-                    source: 'server',
-                    sessionId: SERVER_SESSION_ID,
-                    error: 'Fixture analysis is unavailable.',
-                },
-            });
-
-            expect(vm.title).toBe('Server analysis unavailable');
-            expect(vm.statusHeadline).toBe('Fixture analysis is unavailable.');
-            expect(vm.statusBody).toContain('server-detected skips');
-        },
-    );
-
-    it('paused state uses disabled tone and copy', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            enabled: false,
-        });
-
-        expect(vm.tone).toBe('paused');
-        expect(vm.title).toBe('TopSkip is paused');
-        expect(vm.activityLabel).toBe('Promo detection paused');
-        expect(vm.statusHeadline).toContain('currently off');
-    });
-
-    it('chrome available falls back to detection logic', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            providerId: 'chrome-prompt-api',
-            providerDisplayName: 'Chrome Built-in',
-            modelDisplayName: 'Gemini Nano',
-            chromeModelAvailability: 'available',
-            detectionState: { videoId: 'v1', status: 'analyzing' },
-        });
-
-        expect(vm.statusHeadline).toBe('Analysis is in progress.');
-    });
-
-    it('detected state exposes block count title for compact popup summary', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'v1',
-                status: 'detected',
-                promoBlocks: [
-                    { startSec: 92, endSec: 125 },
-                    { startSec: 490, endSec: 522 },
-                ],
-            },
-        });
-
-        expect(vm.badgeLabel).toBe('Detected');
-        expect(vm.title).toBe('2 promo blocks found');
-        expect(vm.statusHeadline).toBe('Detected windows');
-        expect(vm.statusBody).toContain('1:32');
-        expect(vm.statusBody).toContain('8:10');
-    });
-
-    it('no promo state remains positive without detected block wording', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: { videoId: 'v1', status: 'no_promo' },
-        });
-
-        expect(vm.tone).toBe('success');
-        expect(vm.badgeLabel).toBe('Clear');
-        expect(vm.title).toBe('Watching clean');
-        expect(vm.statusHeadline).toBe('No promo blocks detected.');
-    });
-
-    it('detected block summary formats exact start and end timecodes', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionState: {
-                videoId: 'v1',
-                status: 'detected',
-                promoBlocks: [{ startSec: 92, endSec: 125 }],
-            },
-        });
-
-        expect(vm.statusBody).toBe('1:32–2:05');
-    });
-
-    it('shows the debug logging label only when the switch is known to be on', () => {
-        expect(
-            buildPopupViewModel({ ...baseArgs, debugLoggingEnabled: true })
-                .debugLoggingLabel,
-        ).toBe('Debug logging on');
-        expect(
-            buildPopupViewModel({ ...baseArgs, debugLoggingEnabled: false })
-                .debugLoggingLabel,
-        ).toBeNull();
-        expect(
-            buildPopupViewModel({ ...baseArgs, debugLoggingEnabled: null })
-                .debugLoggingLabel,
-        ).toBeNull();
-    });
-
-    it('keeps the debug logging label while detection status is stale', () => {
-        const vm = buildPopupViewModel({
-            ...baseArgs,
-            detectionStale: true,
-            debugLoggingEnabled: true,
-        });
-        expect(vm.debugLoggingLabel).toBe('Debug logging on');
-        expect(vm.activityLabel).toBe('Status update delayed');
     });
 });
 

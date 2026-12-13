@@ -29,3 +29,15 @@ export const POPUP_REATTACH_REQUEST_TIMEOUT_MS = 8_000;
  * Minimum visible width (seconds) for a promo block bar in the popup UI.
  */
 export const MIN_PROMO_BLOCK_WIDTH_SEC = 4;
+
+/**
+ * Player position refresh cadence while the popup is open; frequent enough
+ * that the playhead follows seeks and playback without visible lag.
+ */
+export const POPUP_PLAYBACK_POLL_MS = 500;
+
+/**
+ * Bounds one popup → tab request so an orphaned or missing content script
+ * cannot leave the popup waiting.
+ */
+export const POPUP_TAB_REQUEST_TIMEOUT_MS = 1_500;

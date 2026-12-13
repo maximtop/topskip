@@ -117,6 +117,7 @@ const DEBUG_LOG_SWITCH_LABEL = 'Debug logging';
 const DEBUG_LOG_ON_PATTERN = /^Debug logging on since /u;
 const DEBUG_LOG_OFF_PATTERN = /^Debug logging off — /u;
 const POPUP_DEBUG_LOGGING_TEXT = 'Debug logging on';
+const POPUP_FOOTER_LOG_TEXT = 'Log';
 // Bounds Diagnostics/popup status expectations; covers two 5 s status polls.
 const DEBUG_LOG_UI_TIMEOUT_MS = 10_000;
 const DEBUG_LOG_COPY_LABEL = 'Copy log';
@@ -1464,9 +1465,11 @@ test.describe('TopSkip extension', () => {
                 { waitUntil: 'domcontentloaded' },
             );
             const byokMode = setupPage.getByRole('radio', {
-                name: 'Private BYOK',
+                name: 'Your API key or local model',
             });
-            await setupPage.getByText('Private BYOK', { exact: true }).click();
+            await setupPage
+                .getByRole('radio', { name: 'Your API key or local model' })
+                .click();
             await expect(byokMode).toBeChecked();
             await waitForStoredAnalysisMode(setupPage, BYOK_ANALYSIS_MODE);
             const popupState = {
@@ -1492,15 +1495,15 @@ test.describe('TopSkip extension', () => {
             await setupPage.bringToFront();
             await seedPopupState(setupPage, popupState);
 
-            await expect(
-                popupPage.getByText('Private BYOK setup required'),
-            ).toBeVisible();
+            // Provider metadata is held, so only the generic setup state is
+            // known; it must render without the provider name.
+            await expect(popupPage.getByText('Finish setup')).toBeVisible();
+            await releaseHeldRuntimeMessage(popupPage);
             await expect(
                 popupPage.getByText(
-                    'Configure Private BYOK in settings before promo analysis can run.',
+                    'OpenRouter needs an API key before analysis can run.',
                 ),
             ).toBeVisible();
-            await releaseHeldRuntimeMessage(popupPage);
             await expect(popupPage.getByRole('alert')).toHaveCount(0);
             await expect(
                 popupPage.getByText('Something went wrong'),
@@ -1803,13 +1806,10 @@ test.describe('TopSkip extension', () => {
                 page,
             );
             await expect(
-                popupPage.getByText('Server analysis pending'),
+                popupPage.getByText('Finding sponsor segments'),
             ).toBeVisible({ timeout: 10_000 });
             await expect(
-                popupPage.getByText('Promo blocks detected', { exact: true }),
-            ).toHaveCount(0);
-            await expect(
-                popupPage.getByText('0 blocks', { exact: true }),
+                popupPage.getByTestId('popup-segment-list'),
             ).toHaveCount(0);
             await popupPage.close();
             expectNoCollectedErrors(errors);
@@ -1975,7 +1975,7 @@ test.describe('TopSkip extension', () => {
                 page,
             );
             await expect(
-                popupPage.getByText('Server-detected blocks ready'),
+                popupPage.getByText(/sponsor segments? on this timeline/u),
             ).toBeVisible({ timeout: 10_000 });
             await popupPage.close();
 
@@ -2116,10 +2116,7 @@ test.describe('TopSkip extension', () => {
             await waitForHeldRuntimeMessage(statusPopup);
             await page.bringToFront();
             await expect(
-                statusPopup.getByText(
-                    'TopSkip status could not be loaded.',
-                    { exact: true },
-                ),
+                statusPopup.getByText('Status unavailable', { exact: true }),
             ).toBeVisible({ timeout: 10_000 });
             await releaseHeldRuntimeMessage(statusPopup);
             await expect(
@@ -2145,7 +2142,7 @@ test.describe('TopSkip extension', () => {
             await processingPollSeen;
 
             await expect(
-                statusPopup.getByText('Server analysis pending'),
+                statusPopup.getByText('Finding sponsor segments'),
             ).toBeVisible({ timeout: 10_000 });
 
             terminalReady = true;
@@ -2153,16 +2150,13 @@ test.describe('TopSkip extension', () => {
             await page.waitForTimeout(BLOCK_DELIVERY_SETTLE_MS);
 
             await expect(
-                statusPopup.getByText('2 promo blocks found'),
+                statusPopup.getByText(/sponsor segments? on this timeline/u),
             ).toBeVisible({ timeout: 10_000 });
             await expect(
-                statusPopup.getByText('Server cache hit.', { exact: true }),
-            ).toHaveCount(0);
-            await expect(
-                statusPopup.getByText('0:04 - 0:24', { exact: true }),
+                statusPopup.getByText('0:04–0:24', { exact: true }),
             ).toBeVisible();
             await expect(
-                statusPopup.getByText('0:35 - 0:45', { exact: true }),
+                statusPopup.getByText('0:35–0:45', { exact: true }),
             ).toBeVisible();
             await statusPopup.close();
 
@@ -2437,7 +2431,7 @@ test.describe('TopSkip extension', () => {
                 page,
             );
             await expect(
-                popupPage.getByText('Server-detected blocks ready'),
+                popupPage.getByText(/sponsor segments? on this timeline/u),
             ).toBeVisible({ timeout: 10_000 });
             await popupPage.close();
             await page.waitForTimeout(1_200);
@@ -2619,13 +2613,13 @@ test.describe('TopSkip extension', () => {
             });
 
             await expect(
-                popupPage.getByText('Server-detected blocks ready'),
+                popupPage.getByText(/sponsor segments? on this timeline/u),
             ).toBeVisible({ timeout: 10_000 });
             await expect(
-                popupPage.getByText('0:35 - 0:45', { exact: true }),
+                popupPage.getByText('0:35–0:45', { exact: true }),
             ).toBeVisible();
             await expect(
-                popupPage.getByText('TopSkip Server error'),
+                popupPage.getByText('Sponsor check is unavailable'),
             ).toHaveCount(0);
             await popupPage.close();
             expectNoCollectedErrors(errors);
@@ -2661,14 +2655,14 @@ test.describe('TopSkip extension', () => {
                 { waitUntil: 'domcontentloaded' },
             );
             const serverMode = optionsPage.getByRole('radio', {
-                name: 'TopSkip Server',
+                name: 'TopSkip server',
             });
             const byokMode = optionsPage.getByRole('radio', {
-                name: 'Private BYOK',
+                name: 'Your API key or local model',
             });
             await expect(serverMode).toBeChecked({ timeout: 30_000 });
             await optionsPage
-                .getByText('Private BYOK', { exact: true })
+                .getByRole('radio', { name: 'Your API key or local model' })
                 .click();
             await expect(byokMode).toBeChecked();
 
@@ -2684,7 +2678,7 @@ test.describe('TopSkip extension', () => {
                 byokWatchPage,
             );
             await expect(
-                popupPage.getByText('Private BYOK setup required'),
+                popupPage.getByText('Add your API key'),
             ).toBeVisible({ timeout: 10_000 });
             await popupPage.close();
             await byokWatchPage.waitForTimeout(1_200);
@@ -2988,7 +2982,7 @@ test.describe('TopSkip extension', () => {
                 ],
             });
 
-            await popupPage.setViewportSize({ width: 340, height: 700 });
+            await popupPage.setViewportSize({ width: 360, height: 700 });
             await expect(popupPage.getByTestId('popup-shell')).toBeVisible();
             await expect(
                 popupPage.getByTestId('popup-current-video'),
@@ -3000,27 +2994,54 @@ test.describe('TopSkip extension', () => {
                 popupPage.getByTestId('popup-promo-blocks'),
             ).toBeVisible();
             await expect(
-                popupPage.getByText(/auto-skip promo segments/i),
+                popupPage.getByRole('heading', {
+                    name: '2 sponsor segments on this timeline',
+                }),
             ).toBeVisible();
             await expect(
-                popupPage.getByText(/promo blocks detected/i),
+                popupPage.getByText('1:05 in total, skipped automatically'),
             ).toBeVisible();
-            await expect(popupPage.getByText('2 blocks')).toBeVisible();
-            await expect(popupPage.getByText('1:32 - 2:05')).toBeVisible();
-            await expect(popupPage.getByText('8:10 - 8:42')).toBeVisible();
+            await expect(popupPage.getByText(/tap a segment/iu)).toHaveCount(0);
+            await expect(
+                popupPage.getByTestId('popup-timeline-segment'),
+            ).toHaveCount(2);
+            await expect(
+                popupPage.getByTestId('popup-timeline-duration'),
+            ).toHaveText('10:00');
+            await expect(popupPage.getByText('1:32–2:05')).toBeVisible();
+            await expect(popupPage.getByText('8:10–8:42')).toBeVisible();
             await expect(
                 popupPage.getByRole('switch', { name: /enable/i }),
             ).toBeVisible();
-            const settingsButton = popupPage.getByRole('button', {
-                name: /open settings|continue setup/i,
-            });
-            await expect(settingsButton).toBeVisible();
-            await expect(settingsButton).toBeEnabled();
-            await expect(popupPage.getByTestId('popup-footer')).toHaveCount(0);
+            await expect(popupPage.getByTestId('popup-footer')).toBeVisible();
             await expect(
-                popupPage.getByRole('button', { name: /open options/i }),
-            ).toHaveCount(0);
+                popupPage.getByTestId('popup-route-link'),
+            ).toHaveText('Server');
+            const settingsButton = popupPage.getByRole('button', {
+                name: 'Settings',
+                exact: true,
+            });
+            await expect(settingsButton).toBeEnabled();
             await expect(popupPage.getByText(/version/i)).toHaveCount(0);
+
+            // Small labels and timecodes stay readable: nothing under 12px.
+            const smallestFontPx = await popupPage.evaluate(() => {
+                const sizes = [
+                    ...document.querySelectorAll('[data-testid="popup-shell"] *'),
+                ]
+                    .filter((element) =>
+                        [...element.childNodes].some(
+                            (node) =>
+                                node.nodeType === Node.TEXT_NODE &&
+                                (node.textContent ?? '').trim().length > 0,
+                        ),
+                    )
+                    .map((element) =>
+                        Number.parseFloat(getComputedStyle(element).fontSize),
+                    );
+                return Math.min(...sizes);
+            });
+            expect(smallestFontPx).toBeGreaterThanOrEqual(12);
 
             const horizontalOverflow = await popupPage.evaluate(() => {
                 return (
@@ -3057,19 +3078,13 @@ test.describe('TopSkip extension', () => {
             await expect(page.getByTestId('options-shell')).toBeVisible();
             await expect(page.getByTestId('options-sidebar')).toBeVisible();
             await expect(
-                page.getByRole('heading', { name: 'TopSkip Settings' }),
+                page.getByRole('heading', { name: 'Analysis', level: 1 }),
             ).toBeVisible();
             await expect(
-                page.getByRole('button', { name: 'General' }),
+                page.getByRole('button', { name: 'Analysis' }),
             ).toHaveAttribute('aria-current', 'page');
             await expect(
-                page.getByRole('button', { name: 'Detection' }),
-            ).toBeVisible();
-            await expect(
                 page.getByRole('button', { name: 'Appearance' }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('button', { name: 'Shortcuts' }),
             ).toBeVisible();
             await expect(
                 page.getByRole('button', { name: 'Diagnostics' }),
@@ -3077,6 +3092,9 @@ test.describe('TopSkip extension', () => {
             await expect(
                 page.getByRole('button', { name: 'About' }),
             ).toBeVisible();
+            await expect(
+                page.getByRole('button', { name: 'Shortcuts' }),
+            ).toHaveCount(0);
             await page.getByRole('button', { name: 'About' }).click();
             await expect(
                 page.getByRole('button', { name: 'About' }),
@@ -3084,12 +3102,59 @@ test.describe('TopSkip extension', () => {
             await expect(
                 page.getByRole('heading', { name: 'About TopSkip' }),
             ).toBeVisible();
-            await expect(page.getByText('Version')).toBeVisible();
+            await expect(page.getByText('Version', { exact: true })).toBeVisible();
             const extensionVersion = await page.evaluate(() => {
                 return chrome.runtime.getManifest().version;
             });
             await expect(page.getByText(`v${extensionVersion}`)).toBeVisible();
 
+            expectNoCollectedErrors(errors);
+        } finally {
+            await context.close();
+        }
+    });
+
+    test('theme chosen in settings applies to settings and popup', async () => {
+        const errors: string[] = [];
+        const context = await chromium.launchPersistentContext(
+            '',
+            extensionContextOptions(),
+        );
+
+        try {
+            trackServiceWorkerConsoleErrors(context, errors);
+            const extensionId = await getExtensionId(context);
+            const optionsPage = await context.newPage();
+            trackPageErrors(optionsPage, 'options-theme', errors);
+            await optionsPage.goto(
+                `chrome-extension://${extensionId}/options.html#appearance`,
+                { waitUntil: 'domcontentloaded' },
+            );
+            const dark = optionsPage.getByRole('radio', { name: 'Dark' });
+            await dark.click();
+            await expect(dark).toBeChecked();
+            await expect(optionsPage.locator('html')).toHaveAttribute(
+                'data-mantine-color-scheme',
+                'dark',
+            );
+
+            const popupPage = await openPopupAndWaitForUi(
+                context,
+                extensionId,
+                errors,
+            );
+            await expect(popupPage.locator('html')).toHaveAttribute(
+                'data-mantine-color-scheme',
+                'dark',
+            );
+
+            // A live change from settings reaches the open popup too.
+            await optionsPage.bringToFront();
+            await optionsPage.getByRole('radio', { name: 'Light' }).click();
+            await expect(popupPage.locator('html')).toHaveAttribute(
+                'data-mantine-color-scheme',
+                'light',
+            );
             expectNoCollectedErrors(errors);
         } finally {
             await context.close();
@@ -3187,29 +3252,34 @@ test.describe('TopSkip extension', () => {
                 page.getByRole('heading', { name: 'Analysis mode' }),
             ).toBeVisible();
             const serverMode = page.getByRole('radio', {
-                name: 'TopSkip Server',
+                name: 'TopSkip server',
             });
             const byokMode = page.getByRole('radio', {
-                name: 'Private BYOK',
+                name: 'Your API key or local model',
             });
             await expect(serverMode).toBeChecked();
             await expect(
-                page.getByRole('heading', { name: 'Detection model' }),
+                page.getByRole('heading', { name: 'Model', exact: true }),
             ).toBeHidden();
             await expect(
-                page.getByRole('heading', { name: 'Connections' }),
+                page.getByRole('heading', { name: 'Connection', exact: true }),
             ).toBeHidden();
 
-            await page.getByText('Private BYOK', { exact: true }).click();
+            await page
+                .getByRole('radio', { name: 'Your API key or local model' })
+                .click();
             await expect(byokMode).toBeChecked();
             await expect(
-                page.getByRole('heading', { name: 'Detection model' }),
+                page.getByRole('heading', { name: 'Model', exact: true }),
             ).toBeVisible();
             await expect(
-                page.getByRole('heading', { name: 'Connections' }),
+                page.getByRole('heading', { name: 'Connection', exact: true }),
             ).toBeVisible();
-            await expect(page.getByText('OpenAI').first()).toBeVisible();
-            await expect(page.getByText('OpenRouter').first()).toBeVisible();
+            const provider = page.getByRole('combobox', { name: 'Provider' });
+            await expect(provider.locator('option')).toContainText([
+                'OpenRouter',
+                'OpenAI',
+            ]);
 
             expectNoCollectedErrors(errors);
         } finally {
@@ -3260,10 +3330,10 @@ test.describe('TopSkip extension', () => {
                 { waitUntil: 'domcontentloaded' },
             );
             const serverMode = optionsPage.getByRole('radio', {
-                name: 'TopSkip Server',
+                name: 'TopSkip server',
             });
             const byokMode = optionsPage.getByRole('radio', {
-                name: 'Private BYOK',
+                name: 'Your API key or local model',
             });
             await expect(serverMode).toBeChecked({ timeout: 30_000 });
 
@@ -3280,11 +3350,11 @@ test.describe('TopSkip extension', () => {
             ).toEqual([]);
 
             await optionsPage
-                .getByText('Private BYOK', { exact: true })
+                .getByRole('radio', { name: 'Your API key or local model' })
                 .click();
             await expect(byokMode).toBeChecked();
             await expect(
-                optionsPage.getByRole('combobox', { name: 'Model' }),
+                optionsPage.getByRole('combobox', { name: 'Analysis model' }),
             ).toBeVisible();
             const byokOptionsResults = await new AxeBuilder({
                 page: optionsPage,
@@ -3352,19 +3422,24 @@ test.describe('TopSkip extension', () => {
                 extensionId,
                 errors,
             );
-            await popupOn.setViewportSize({ width: 340, height: 700 });
+            await popupOn.setViewportSize({ width: 360, height: 700 });
             const indicator = popupOn.getByTestId(
                 'popup-debug-logging-indicator',
             );
             await expect(indicator).toBeVisible({
                 timeout: DEBUG_LOG_UI_TIMEOUT_MS,
             });
-            await expect(indicator).toHaveText(POPUP_DEBUG_LOGGING_TEXT);
-            await expect(
-                popupOn.getByRole('button', { name: /open options/i }),
-            ).toHaveCount(0);
+            await expect(indicator).toHaveAccessibleName(
+                POPUP_DEBUG_LOGGING_TEXT,
+            );
+            await expect(indicator).toHaveText(POPUP_FOOTER_LOG_TEXT);
             await expect(popupOn.getByText(/version/i)).toHaveCount(0);
-            await expect(popupOn.getByTestId('popup-footer')).toHaveCount(0);
+            // The indicator lives in the footer and links to Diagnostics.
+            await expect(
+                popupOn.getByTestId('popup-footer').getByTestId(
+                    'popup-debug-logging-indicator',
+                ),
+            ).toBeVisible();
             const horizontalOverflow = await popupOn.evaluate(() => {
                 return (
                     document.documentElement.scrollWidth >
@@ -3699,7 +3774,10 @@ test.describe('TopSkip extension', () => {
             await expect(indicator).toBeVisible({
                 timeout: DEBUG_LOG_UI_TIMEOUT_MS,
             });
-            await expect(indicator).toHaveText(POPUP_DEBUG_LOGGING_TEXT);
+            await expect(indicator).toHaveAccessibleName(
+                POPUP_DEBUG_LOGGING_TEXT,
+            );
+            await expect(indicator).toHaveText(POPUP_FOOTER_LOG_TEXT);
             await popupPage.close();
 
             expectNoCollectedErrors(errors);

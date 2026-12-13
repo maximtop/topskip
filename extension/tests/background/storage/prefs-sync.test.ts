@@ -56,7 +56,58 @@ describe('PrefsSyncStorage model migration', () => {
                 providerId: 'openrouter',
                 activeModelId: DEFAULT_DETECTION_MODEL_ID,
                 analysisMode: 'server',
+                theme: 'system',
             },
         });
+    });
+
+    it('lets rows written before the theme follow the device', async () => {
+        storageGet.mockResolvedValue({
+            'topskip:prefs': {
+                enabled: true,
+                providerId: 'openrouter',
+                activeModelId: DEFAULT_DETECTION_MODEL_ID,
+                analysisMode: 'byok',
+            },
+        });
+
+        const prefs = await PrefsSyncStorage.load();
+
+        expect(prefs.theme).toBe('system');
+        expect(prefs.analysisMode).toBe('byok');
+        expect(storageSet).toHaveBeenCalledOnce();
+    });
+
+    it('keeps a stored theme without rewriting the row', async () => {
+        storageGet.mockResolvedValue({
+            'topskip:prefs': {
+                enabled: true,
+                providerId: 'openrouter',
+                activeModelId: DEFAULT_DETECTION_MODEL_ID,
+                analysisMode: 'server',
+                theme: 'dark',
+            },
+        });
+
+        const prefs = await PrefsSyncStorage.load();
+
+        expect(prefs.theme).toBe('dark');
+        expect(storageSet).not.toHaveBeenCalled();
+    });
+
+    it('repairs an unknown theme to the device default', async () => {
+        storageGet.mockResolvedValue({
+            'topskip:prefs': {
+                enabled: false,
+                providerId: 'openrouter',
+                activeModelId: DEFAULT_DETECTION_MODEL_ID,
+                analysisMode: 'server',
+                theme: 'sepia',
+            },
+        });
+
+        const prefs = await PrefsSyncStorage.load();
+
+        expect(prefs).toMatchObject({ enabled: false, theme: 'system' });
     });
 });

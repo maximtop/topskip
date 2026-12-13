@@ -1,32 +1,37 @@
 import '@mantine/core/styles.css';
+import '@/shared/topskip-design.css';
+import '@/options/options.css';
 
 import {
     Alert,
     Box,
-    Button,
     Group,
     MantineProvider,
     Paper,
     Stack,
     Text,
-    Title,
+    useMantineColorScheme,
 } from '@mantine/core';
 import {
     type ReactElement,
     StrictMode,
     useCallback,
     useEffect,
-    useMemo,
     useState,
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { getErrorMessage } from '@/shared/error';
 import browser from '@/shared/browser';
+import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import {
     ANALYSIS_MODE,
+    OPTIONS_SECTION,
     PREFS_PORT_NAME,
+    THEME_PREFERENCE,
     type AnalysisMode,
+    type OptionsSection,
+    type ThemePreference,
 } from '@/shared/constants';
 import { PROVIDER_ID } from '@/shared/providers';
 import {
@@ -49,14 +54,22 @@ import {
     type ValidateOpenRouterModelResponse,
     isPrefsPortMessage,
 } from '@/shared/messages';
-import { topskipTheme } from '@/shared/theme';
+import {
+    toMantineColorScheme,
+    topskipColorSchemeManager,
+    topskipTheme,
+} from '@/shared/theme';
 import { ErrorBoundary } from '@/shared/ErrorBoundary';
 import { i18n } from '@/shared/i18n/i18n';
 import { translator } from '@/shared/i18n/translator';
-import { AddModelPanel } from '@/options/AddModelPanel';
-import { AnalysisModePanel } from '@/options/AnalysisModePanel';
 import {
-    ConnectionsPanel,
+    AnalysisModePanel,
+    ServerProcessingPanel,
+} from '@/options/AnalysisModePanel';
+import { AppearancePanel } from '@/options/AppearancePanel';
+import { ChromeModelPanel } from '@/options/ChromeModelPanel';
+import {
+    ConnectionPanel,
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
 import {
@@ -65,22 +78,42 @@ import {
     type ProviderHostAccessActionInput,
 } from '@/options/provider-host-access-actions';
 import { ProviderHostAccessRequest } from '@/options/provider-host-access-request';
-import { ModelSelectionPanel } from '@/options/ModelSelectionPanel';
+import {
+    AddModelDialog,
+    ModelSelectionPanel,
+} from '@/options/ModelSelectionPanel';
+import { buildOpenRouterModelId } from '@/shared/detection-models';
 import { OPTIONS_SECTION_HASH_PREFIX } from '@/options/constants';
 import { DiagnosticsSection } from '@/options/DiagnosticsSection';
-import {
-    ActivityIcon,
-    HomeIcon,
-    InfoIcon,
-    KeyboardIcon,
-    PaletteIcon,
-    TargetIcon,
-    TopSkipLogoIcon,
-} from '@/shared/topskip-icons';
+import { CheckIcon } from '@/shared/topskip-icons';
 import {
     PROVIDER_HOST_ACCESS_REQUEST_OUTCOME,
     PROVIDER_HOST_ACCESS_STATUS,
 } from '@/shared/provider-host-permissions';
+
+/**
+ * Toolbar icon reused as the settings brand mark.
+ */
+const BRAND_ICON_PATH = 'icons/icon128.png';
+
+/**
+ * Rendered brand mark size in CSS pixels.
+ */
+const BRAND_ICON_SIZE_PX = 26;
+
+/**
+ * Narrows the Chrome model readiness value read from the background.
+ *
+ * @param value - `availability` field of the status reply.
+ * @returns Whether it is a known readiness state.
+ */
+function isProviderAvailability(
+    value: unknown,
+): value is ProviderAvailabilityMessage {
+    return Object.values(PROVIDER_AVAILABILITY).some(
+        (availability) => availability === value,
+    );
+}
 
 /**
  * Successful OpenRouter config response used after runtime shape narrowing.
@@ -104,31 +137,57 @@ type ActiveProviderGetOkPayload = Extract<
 type ProviderListGetOkPayload = Extract<GetProviderListResponse, { ok: true }>;
 
 /**
- * Section identifiers used by the options sidebar and content switcher.
+ * Sidebar order. Label and description keys stay literal so
+ * `pnpm locales info --unused` still recognises them as used.
  */
-export type OptionsSectionId =
-    | 'general'
-    | 'detection'
-    | 'appearance'
-    | 'shortcuts'
-    | 'diagnostics'
-    | 'about';
-
-/**
- * Sidebar order. Label keys stay literal so `pnpm locales info --unused`
- * still recognises them as used.
- */
-const OPTIONS_SECTIONS: { id: OptionsSectionId; labelKey: string }[] = [
-    { id: 'general', labelKey: 'options_section_general' },
-    { id: 'detection', labelKey: 'options_section_detection' },
-    { id: 'appearance', labelKey: 'options_section_appearance' },
-    { id: 'shortcuts', labelKey: 'options_section_shortcuts' },
-    { id: 'diagnostics', labelKey: 'options_section_diagnostics' },
-    { id: 'about', labelKey: 'options_section_about' },
+const OPTIONS_SECTIONS: {
+    id: OptionsSection;
+    labelKey: string;
+    descriptionKey: string;
+}[] = [
+    {
+        id: OPTIONS_SECTION.Analysis,
+        labelKey: 'options_section_analysis',
+        descriptionKey: 'options_section_analysis_description',
+    },
+    {
+        id: OPTIONS_SECTION.Appearance,
+        labelKey: 'options_section_appearance',
+        descriptionKey: 'options_section_appearance_description',
+    },
+    {
+        id: OPTIONS_SECTION.Diagnostics,
+        labelKey: 'options_section_diagnostics',
+        descriptionKey: 'options_section_diagnostics_description',
+    },
+    {
+        id: OPTIONS_SECTION.About,
+        labelKey: 'options_section_about',
+        descriptionKey: 'options_section_about_description',
+    },
 ];
 
-const DEFAULT_OPTIONS_SECTION: OptionsSectionId = 'general';
-const DEFAULT_OPTIONS_SECTION_LABEL_KEY = 'options_section_general';
+const DEFAULT_OPTIONS_SECTION: OptionsSection = OPTIONS_SECTION.Analysis;
+
+/**
+ * Hash ids that older builds and bookmarks used for today's sections.
+ */
+const LEGACY_SECTION_ALIASES: Record<string, OptionsSection> = {
+    general: OPTIONS_SECTION.Analysis,
+};
+
+/**
+ * Finds the sidebar entry for a section.
+ *
+ * @param sectionId - Section to look up.
+ * @returns Section entry; unknown ids resolve to the default section.
+ */
+function getSectionEntry(sectionId: OptionsSection): (typeof OPTIONS_SECTIONS)[number] {
+    return (
+        OPTIONS_SECTIONS.find((entry) => entry.id === sectionId) ??
+        OPTIONS_SECTIONS[0]
+    );
+}
 
 /**
  * One localized label per section, shared by the sidebar and section titles.
@@ -136,11 +195,8 @@ const DEFAULT_OPTIONS_SECTION_LABEL_KEY = 'options_section_general';
  * @param sectionId - Section to label.
  * @returns Localized section label.
  */
-export function getOptionsSectionLabel(sectionId: OptionsSectionId): string {
-    const section = OPTIONS_SECTIONS.find((entry) => entry.id === sectionId);
-    return translator.getMessage(
-        section?.labelKey ?? DEFAULT_OPTIONS_SECTION_LABEL_KEY,
-    );
+export function getOptionsSectionLabel(sectionId: OptionsSection): string {
+    return translator.getMessage(getSectionEntry(sectionId).labelKey);
 }
 
 /**
@@ -150,21 +206,13 @@ export function getOptionsSectionLabel(sectionId: OptionsSectionId): string {
  * @param hash - `window.location.hash` (with or without the `#`).
  * @returns Matching section id, or `null` when the hash names none.
  */
-export function parseOptionsSectionHash(
-    hash: string,
-): OptionsSectionId | null {
+export function parseOptionsSectionHash(hash: string): OptionsSection | null {
     const id = hash.startsWith(OPTIONS_SECTION_HASH_PREFIX)
         ? hash.slice(OPTIONS_SECTION_HASH_PREFIX.length)
         : hash;
     const section = OPTIONS_SECTIONS.find((entry) => entry.id === id);
-    return section?.id ?? null;
+    return section?.id ?? LEGACY_SECTION_ALIASES[id] ?? null;
 }
-
-const OPTIONS_BLUE = '#2563eb';
-const OPTIONS_BLUE_SOFT = '#eff6ff';
-const OPTIONS_BORDER = '#dbe3ee';
-const OPTIONS_TEXT = '#0f172a';
-const OPTIONS_MUTED = '#64748b';
 
 /**
  * Keeps provider configuration available only for the intentional BYOK route.
@@ -177,31 +225,13 @@ export function shouldShowByokSettings(analysisMode: AnalysisMode): boolean {
 }
 
 /**
- * Sidebar icons keep navigation recognizable without adding an icon package.
+ * `action.openPopup` reached all extensions in Chrome 127; older browsers
+ * (the manifest allows 111+) simply do not get the link.
  *
- * @param props - Section identity plus active state.
- * @returns SVG icon for the section.
+ * @returns Whether settings can open the toolbar popup.
  */
-function OptionsSectionIcon(props: {
-    sectionId: OptionsSectionId;
-    active: boolean;
-}): ReactElement {
-    const color = props.active ? OPTIONS_BLUE : '#94a3b8';
-
-    switch (props.sectionId) {
-        case 'general':
-            return <HomeIcon size={16} color={color} />;
-        case 'detection':
-            return <TargetIcon size={16} color={color} />;
-        case 'appearance':
-            return <PaletteIcon size={16} color={color} />;
-        case 'shortcuts':
-            return <KeyboardIcon size={16} color={color} />;
-        case 'diagnostics':
-            return <ActivityIcon size={16} color={color} />;
-        case 'about':
-            return <InfoIcon size={16} color={color} />;
-    }
+function canOpenPopup(): boolean {
+    return typeof Reflect.get(browser.action ?? {}, 'openPopup') === 'function';
 }
 
 /**
@@ -211,79 +241,74 @@ function OptionsSectionIcon(props: {
  * @returns Options sidebar navigation.
  */
 export function OptionsSidebar(props: {
-    activeSection: OptionsSectionId;
-    onSectionChange(sectionId: OptionsSectionId): void;
+    activeSection: OptionsSection;
+    onSectionChange(sectionId: OptionsSection): void;
 }): ReactElement {
     return (
-        <Stack gap="xl" p="md" data-testid="options-sidebar" h="100%">
-            <Group gap="sm" wrap="nowrap">
-                <TopSkipLogoIcon size={26} />
-                <Text c={OPTIONS_TEXT} fw={800} size="md" aria-hidden="true">
-                    TopSkip
-                </Text>
-            </Group>
-            <Stack
-                gap={4}
-                component="nav"
+        <aside className="ts-settings-sidebar" data-testid="options-sidebar">
+            <div className="ts-settings-brand">
+                <img
+                    className="ts-brand-mark"
+                    src={BRAND_ICON_PATH}
+                    width={BRAND_ICON_SIZE_PX}
+                    height={BRAND_ICON_SIZE_PX}
+                    alt=""
+                />
+                <span>{translator.getMessage('popup_heading')}</span>
+            </div>
+            <span className="ts-nav-label" aria-hidden="true">
+                {translator.getMessage('options_nav_label')}
+            </span>
+            <nav
+                className="ts-settings-nav"
                 aria-label={translator.getMessage('options_sidebar_nav_aria')}
             >
                 {OPTIONS_SECTIONS.map((section) => {
                     const active = section.id === props.activeSection;
                     return (
-                        <Button
+                        <button
                             key={section.id}
-                            variant={active ? 'light' : 'subtle'}
-                            justify="flex-start"
-                            color={active ? 'blue' : 'gray'}
-                            radius="sm"
+                            type="button"
                             aria-current={active ? 'page' : undefined}
                             onClick={() => props.onSectionChange(section.id)}
-                            leftSection={(
-                                <OptionsSectionIcon
-                                    sectionId={section.id}
-                                    active={active}
-                                />
-                            )}
-                            styles={{
-                                root: {
-                                    height: '2.25rem',
-                                    paddingInline: '0.75rem',
-                                },
-                                label: {
-                                    fontSize: '0.8125rem',
-                                    fontWeight: 600,
-                                },
-                            }}
                         >
                             {getOptionsSectionLabel(section.id)}
-                        </Button>
+                        </button>
                     );
                 })}
-            </Stack>
-            <Box style={{ flex: 1 }} />
-        </Stack>
+            </nav>
+            {canOpenPopup() ? (
+                <div className="ts-sidebar-bottom">
+                    <button
+                        type="button"
+                        className="ts-text-link"
+                        onClick={() => {
+                            // Chrome refuses when another window has focus;
+                            // the toolbar button still opens the popup then.
+                            void browser.action.openPopup().catch(() => undefined);
+                        }}
+                    >
+                        {translator.getMessage('options_open_popup')}
+                    </button>
+                </div>
+            ) : null}
+        </aside>
     );
 }
 
 /**
- * Safe placeholder for future settings sections.
+ * Section heading with its one-line purpose.
  *
- * @param props - Future section id to describe.
- * @returns Placeholder settings content.
+ * @param props - Section being shown.
+ * @returns Heading block.
  */
-export function PlaceholderSettingsSection(props: {
-    sectionId: Exclude<OptionsSectionId, 'general' | 'diagnostics' | 'about'>;
-}): ReactElement {
-    const title = getOptionsSectionLabel(props.sectionId);
+function SectionHeading(props: { sectionId: OptionsSection }): ReactElement {
+    const entry = getSectionEntry(props.sectionId);
     return (
-        <Stack gap="md" maw={640} data-testid="options-placeholder-section">
-            <Title order={2}>{title}</Title>
-            <Alert color="slate" role="status">
-                {translator.getMessage('options_placeholder_notice', {
-                    section: title,
-                })}
-            </Alert>
-        </Stack>
+        <header className="ts-screen-heading">
+            <h1>{translator.getMessage(entry.labelKey)}</h1>
+            <p>{translator.getMessage(entry.descriptionKey)}</p>
+        </header>
     );
 }
 
@@ -297,24 +322,26 @@ export function AboutSettingsSection(props: {
     extensionVersion: string;
 }): ReactElement {
     return (
-        <Stack gap="md" maw={640} data-testid="options-about-section">
-            <Stack gap={4}>
-                <Title order={2}>
-                    {translator.getMessage('options_about_heading')}
-                </Title>
-                <Text size="sm" c={OPTIONS_MUTED}>
-                    {translator.getMessage('options_about_description')}
-                </Text>
-            </Stack>
-            <Group gap="sm" wrap="nowrap">
-                <Text size="sm" fw={700} c={OPTIONS_TEXT}>
-                    {translator.getMessage('options_about_version_label')}
-                </Text>
-                <Text size="sm" c={OPTIONS_MUTED}>
-                    {`v${props.extensionVersion}`}
-                </Text>
-            </Group>
-        </Stack>
+        <section className="ts-card" data-testid="options-about-section">
+            <h2>{translator.getMessage('options_about_heading')}</h2>
+            <p className="ts-about-intro">
+                {translator.getMessage('options_about_description')}
+            </p>
+            <dl className="ts-definition-list">
+                <div>
+                    <dt>{translator.getMessage('options_about_platform')}</dt>
+                    <dd>
+                        {translator.getMessage('options_about_platform_value')}
+                    </dd>
+                </div>
+                <div>
+                    <dt>
+                        {translator.getMessage('options_about_version_label')}
+                    </dt>
+                    <dd className="ts-num">{`v${props.extensionVersion}`}</dd>
+                </div>
+            </dl>
+        </section>
     );
 }
 
@@ -361,9 +388,11 @@ export function ProviderChoiceCards(props: {
                             flex: '1 1 14.5rem',
                             textAlign: 'left',
                             border: selected
-                                ? `2px solid ${OPTIONS_BLUE}`
-                                : `1px solid ${OPTIONS_BORDER}`,
-                            background: selected ? OPTIONS_BLUE_SOFT : '#fff',
+                                ? '2px solid var(--ts-accent)'
+                                : '1px solid var(--ts-border)',
+                            background: selected
+                                ? 'var(--ts-accent-soft)'
+                                : 'var(--ts-surface)',
                             cursor: 'pointer',
                         }}
                     >
@@ -375,18 +404,18 @@ export function ProviderChoiceCards(props: {
                                     height: '0.875rem',
                                     borderRadius: '999px',
                                     border: selected
-                                        ? `4px solid ${OPTIONS_BLUE}`
-                                        : `1px solid ${OPTIONS_BORDER}`,
+                                        ? '4px solid var(--ts-accent)'
+                                        : '1px solid var(--ts-border)',
                                     marginTop: '0.15rem',
-                                    background: '#fff',
+                                    background: 'var(--ts-surface)',
                                     flex: '0 0 auto',
                                 }}
                             />
                             <Stack gap={3} style={{ minWidth: 0 }}>
-                                <Text fw={700} size="sm" c={OPTIONS_TEXT}>
+                                <Text fw={700} size="sm">
                                     {title}
                                 </Text>
-                                <Text size="xs" c={OPTIONS_MUTED}>
+                                <Text size="xs" c="dimmed">
                                     {description}
                                 </Text>
                             </Stack>
@@ -640,7 +669,11 @@ export class Options {
 
         createRoot(rootEl).render(
             <StrictMode>
-                <MantineProvider theme={topskipTheme} defaultColorScheme="auto">
+                <MantineProvider
+                    theme={topskipTheme}
+                    defaultColorScheme="auto"
+                    colorSchemeManager={topskipColorSchemeManager}
+                >
                     <ErrorBoundary>
                         <OptionsApp />
                     </ErrorBoundary>
@@ -651,13 +684,25 @@ export class Options {
 }
 
 /**
- * OpenRouter settings form.
+ * Settings page: analysis route and provider setup, appearance,
+ * diagnostics and version details.
  *
  * @returns Options page React tree
  */
 function OptionsApp(): ReactElement {
     const extensionVersion = browser.runtime.getManifest().version;
+    const { setColorScheme } = useMantineColorScheme();
     const [, setLoading] = useState(true);
+    const [theme, setTheme] = useState<ThemePreference>(
+        THEME_PREFERENCE.System,
+    );
+    const [themeSaving, setThemeSaving] = useState(false);
+    const [themeFeedback, setThemeFeedback] = useState<
+        'saved' | 'error' | null
+    >(null);
+    const [chromeAvailability, setChromeAvailability] =
+        useState<ProviderAvailabilityMessage | null>(null);
+    const [chromeDownloadBusy, setChromeDownloadBusy] = useState(false);
     const [activeModelId, setActiveModelId] = useState('');
     const [analysisMode, setAnalysisMode] = useState<AnalysisMode>(
         ANALYSIS_MODE.Server,
@@ -678,28 +723,59 @@ function OptionsApp(): ReactElement {
         Partial<Record<ConnectionProviderId, ConnectionTestState>>
     >({});
     const [addBusy, setAddBusy] = useState(false);
+    const [addModelOpen, setAddModelOpen] = useState(false);
+    const [addModelError, setAddModelError] = useState<string | null>(null);
     const [removeBusySlug, setRemoveBusySlug] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [activeSection, setActiveSection] = useState<OptionsSectionId>(
+    const [activeSection, setActiveSection] = useState<OptionsSection>(
         // Read once on load; the page never writes the hash back.
         () =>
             parseOptionsSectionHash(window.location.hash) ??
             DEFAULT_OPTIONS_SECTION,
     );
 
-    const missingConnectionProviderId = useMemo(() => {
-        const activeModel = models.find((model) => model.id === activeModelId);
-        if (!activeModel?.requiresConnection) {
-            return null;
+    useEffect(() => {
+        setColorScheme(toMantineColorScheme(theme));
+    }, [setColorScheme, theme]);
+
+    const activeModel = models.find((model) => model.id === activeModelId);
+    const usesChromeModel =
+        analysisMode === ANALYSIS_MODE.Byok &&
+        activeModel?.providerId === PROVIDER_ID.ChromePromptApi;
+
+    const refreshChromeAvailability = useCallback(async (): Promise<void> => {
+        try {
+            const res: unknown = await browser.runtime.sendMessage({
+                type: TOPSKIP_MESSAGE.GET_CHROME_PROMPT_API_STATUS,
+            });
+            const availability: unknown =
+                typeof res === 'object' && res !== null
+                    ? Reflect.get(res, 'availability')
+                    : undefined;
+            setChromeAvailability(
+                isProviderAvailability(availability) ? availability : null,
+            );
+        } catch {
+            setChromeAvailability(null);
         }
-        const connection = connections.find(
-            (entry) => entry.providerId === activeModel.providerId,
-        );
-        if (connection?.status === 'missing') {
-            return connection.providerId;
+    }, []);
+
+    useEffect(() => {
+        if (!usesChromeModel) {
+            return;
         }
-        return null;
-    }, [activeModelId, connections, models]);
+        // The Chrome model card mirrors the background's readiness check.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void refreshChromeAvailability();
+    }, [refreshChromeAvailability, usesChromeModel]);
+
+    // Only the selected model's provider needs a key, so settings show that
+    // one connection instead of every provider's.
+    const activeConnection = activeModel?.requiresConnection
+        ? connections.find(
+                (entry) => entry.providerId === activeModel.providerId,
+            )
+        : undefined;
 
     const load = useCallback(async (): Promise<boolean> => {
         setLoading(true);
@@ -739,6 +815,7 @@ function OptionsApp(): ReactElement {
             >;
             setActiveModelId(data.activeModelId);
             setAnalysisMode(prefsData.prefs.analysisMode);
+            setTheme(prefsData.prefs.theme);
             setModels(data.models);
             setConnections(data.connections);
             setCustomModels(data.customOpenRouterModels);
@@ -813,6 +890,49 @@ function OptionsApp(): ReactElement {
         };
     }, [load]);
 
+    const onThemeChange = async (nextTheme: ThemePreference): Promise<void> => {
+        if (themeSaving || nextTheme === theme) {
+            return;
+        }
+        const previousTheme = theme;
+        setTheme(nextTheme);
+        setThemeSaving(true);
+        setThemeFeedback(null);
+        try {
+            const res: unknown = await browser.runtime.sendMessage({
+                type: TOPSKIP_MESSAGE.SET_THEME,
+                theme: nextTheme,
+            });
+            const saved =
+                typeof res === 'object' &&
+                res !== null &&
+                Reflect.get(res, 'ok') === true;
+            if (!saved) {
+                setTheme(previousTheme);
+            }
+            setThemeFeedback(saved ? 'saved' : 'error');
+        } catch {
+            setTheme(previousTheme);
+            setThemeFeedback('error');
+        } finally {
+            setThemeSaving(false);
+        }
+    };
+
+    const onChromeModelDownload = async (): Promise<void> => {
+        setChromeDownloadBusy(true);
+        try {
+            await browser.runtime.sendMessage({
+                type: TOPSKIP_MESSAGE.TRIGGER_CHROME_MODEL_DOWNLOAD,
+            });
+        } catch {
+            // The refreshed status below shows whether the download started.
+        } finally {
+            setChromeDownloadBusy(false);
+            await refreshChromeAvailability();
+        }
+    };
+
     const onModelChange = async (modelId: string): Promise<void> => {
         setError(null);
         const previousModelId = activeModelId;
@@ -835,7 +955,7 @@ function OptionsApp(): ReactElement {
                 setError(
                     typeof rawError === 'string'
                         ? rawError
-                        : 'Failed to switch model',
+                        : translator.getMessage('options_error_switch_model'),
                 );
                 return;
             }
@@ -1026,20 +1146,23 @@ function OptionsApp(): ReactElement {
     };
 
     const onAddCustomModel = async (): Promise<void> => {
-        setError(null);
+        const slug = newModelDraft.trim();
+        setAddModelError(null);
         setAddBusy(true);
         try {
             const validationRes: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.VALIDATE_OPENROUTER_MODEL,
-                slug: newModelDraft.trim(),
+                slug,
                 apiKey: connectionDrafts.openrouter,
             });
             if (!isValidateOpenRouterModelOk(validationRes)) {
-                setError('Validation failed');
+                setAddModelError(
+                    translator.getMessage('options_error_validate_model'),
+                );
                 return;
             }
             if (!validationRes.valid) {
-                setError(
+                setAddModelError(
                     validationRes.error ??
                         translator.getMessage('options_error_add_model'),
                 );
@@ -1048,16 +1171,20 @@ function OptionsApp(): ReactElement {
 
             const addRes: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.ADD_OPENROUTER_CUSTOM_MODEL,
-                slug: newModelDraft,
+                slug,
             });
             if (!isMutateOpenRouterCustomModelOk(addRes)) {
-                setError(translator.getMessage('options_error_add_model'));
+                setAddModelError(
+                    translator.getMessage('options_error_add_model'),
+                );
                 return;
             }
             setNewModelDraft('');
-            await load();
+            setAddModelOpen(false);
+            // The design selects the model the user just added.
+            await onModelChange(buildOpenRouterModelId(slug));
         } catch (e) {
-            setError(getErrorMessage(e));
+            setAddModelError(getErrorMessage(e));
         } finally {
             setAddBusy(false);
         }
@@ -1084,142 +1211,147 @@ function OptionsApp(): ReactElement {
     };
 
     return (
-        <Box
-            data-testid="options-shell"
-            style={{
-                minHeight: '100vh',
-                background: '#f3f7fc',
-                color: OPTIONS_TEXT,
-                padding: '1.5rem 1rem',
-            }}
-        >
-            <style>
-                {`
-                    .topskip-options-frame {
-                        display: grid;
-                        grid-template-columns: 180px minmax(0, 1fr);
-                    }
-                    @media (max-width: 720px) {
-                        .topskip-options-frame {
-                            grid-template-columns: minmax(0, 1fr);
-                        }
-                        .topskip-options-sidebar {
-                            border-right: 0 !important;
-                            border-bottom: 1px solid var(--mantine-color-slate-2);
-                        }
-                    }
-                `}
-            </style>
-            <Box
-                className="topskip-options-frame"
-                style={{
-                    maxWidth: '52rem',
-                    margin: '0 auto',
-                    background: '#fff',
-                    border: `1px solid ${OPTIONS_BORDER}`,
-                    borderRadius: '0.75rem',
-                    overflow: 'hidden',
-                    boxShadow: '0 14px 36px rgba(15, 23, 42, 0.1)',
-                }}
-            >
-                <Box
-                    className="topskip-options-sidebar"
-                    style={{
-                        borderRight: `1px solid ${OPTIONS_BORDER}`,
-                        background: '#fbfdff',
-                    }}
-                >
-                    <OptionsSidebar
-                        activeSection={activeSection}
-                        onSectionChange={setActiveSection}
-                    />
-                </Box>
-                <Box p="lg" style={{ minWidth: 0 }}>
-                    {activeSection === 'general' ? (
-                        <Stack gap="md">
-                            <Stack gap={4}>
-                                <Title order={1} size="h3" c={OPTIONS_TEXT}>
-                                    {translator.getMessage(
-                                        'options_general_heading',
-                                    )}
-                                </Title>
-                                <Text size="xs" c={OPTIONS_MUTED}>
-                                    {translator.getMessage(
-                                        'options_general_description',
-                                    )}
-                                </Text>
-                            </Stack>
-
-                            {error ? (
-                                <Alert color="error" role="alert">
-                                    {error}
-                                </Alert>
-                            ) : null}
-                            <AnalysisModePanel
-                                value={analysisMode}
-                                disabled={analysisModeSaving}
-                                onChange={(value) => {
-                                    void onAnalysisModeChange(value);
-                                }}
-                            />
-                            {shouldShowByokSettings(analysisMode) ? (
-                                <>
-                                    <ModelSelectionPanel
-                                        activeModelId={activeModelId}
-                                        models={models}
-                                        missingConnectionProviderId={
-                                            missingConnectionProviderId
+        <div className="ts-settings-frame" data-testid="options-shell">
+            <OptionsSidebar
+                activeSection={activeSection}
+                onSectionChange={setActiveSection}
+            />
+            <main className="ts-settings-content">
+                <div className="ts-settings-topline">
+                    <span>{translator.getMessage('options_topline')}</span>
+                    <span className="ts-autosave">
+                        <CheckIcon size={12} color="currentColor" />
+                        {translator.getMessage('options_autosave')}
+                    </span>
+                </div>
+                <SectionHeading sectionId={activeSection} />
+                {error && activeSection === OPTIONS_SECTION.Analysis ? (
+                    <Alert color="error" role="alert" mb="md">
+                        {error}
+                    </Alert>
+                ) : null}
+                {activeSection === OPTIONS_SECTION.Analysis ? (
+                    <div className="ts-section-stack">
+                        <AnalysisModePanel
+                            value={analysisMode}
+                            disabled={analysisModeSaving}
+                            onChange={(value) => {
+                                void onAnalysisModeChange(value);
+                            }}
+                        />
+                        {shouldShowByokSettings(analysisMode) ? (
+                            <>
+                                <ModelSelectionPanel
+                                    activeModelId={activeModelId}
+                                    models={models}
+                                    customOpenRouterModels={customModels}
+                                    removeBusySlug={removeBusySlug}
+                                    onModelChange={(modelId) => {
+                                        void onModelChange(modelId);
+                                    }}
+                                    onAddModel={() => {
+                                        setAddModelError(null);
+                                        setAddModelOpen(true);
+                                    }}
+                                    onRemoveCustomModel={(slug) => {
+                                        void onRemoveCustomModel(slug);
+                                    }}
+                                />
+                                {usesChromeModel ? (
+                                    <ChromeModelPanel
+                                        availability={chromeAvailability}
+                                        downloadBusy={chromeDownloadBusy}
+                                        onDownload={() => {
+                                            void onChromeModelDownload();
+                                        }}
+                                    />
+                                ) : null}
+                                {activeConnection === undefined ? null : (
+                                    <ConnectionPanel
+                                        connection={activeConnection}
+                                        draft={
+                                            connectionDrafts[
+                                                activeConnection.providerId
+                                            ]
                                         }
-                                        onModelChange={(modelId) => {
-                                            void onModelChange(modelId);
+                                        busy={
+                                            busyProviderId ===
+                                            activeConnection.providerId
+                                        }
+                                        testState={
+                                            testStates[
+                                                activeConnection.providerId
+                                            ]
+                                        }
+                                        onDraftChange={(value) => {
+                                            onConnectionDraftChange(
+                                                activeConnection.providerId,
+                                                value,
+                                            );
                                         }}
-                                        onOpenConnection={(_providerId) => {
-                                            setActiveSection('general');
+                                        onSave={() => {
+                                            void onSaveConnection(
+                                                activeConnection.providerId,
+                                            );
                                         }}
-                                    />
-                                    <ConnectionsPanel
-                                        connections={connections}
-                                        drafts={connectionDrafts}
-                                        busyProviderId={busyProviderId}
-                                        testStates={testStates}
-                                        onDraftChange={onConnectionDraftChange}
-                                        onSave={(providerId) => {
-                                            void onSaveConnection(providerId);
+                                        onTest={() => {
+                                            onTestConnection(
+                                                activeConnection.providerId,
+                                            );
                                         }}
-                                        onTest={(providerId) => {
-                                            onTestConnection(providerId);
-                                        }}
-                                        onGrantHostAccess={(providerId) => {
-                                            onGrantHostAccess(providerId);
-                                        }}
-                                    />
-                                    <AddModelPanel
-                                        customModels={customModels}
-                                        newModelDraft={newModelDraft}
-                                        addBusy={addBusy}
-                                        removeBusySlug={removeBusySlug}
-                                        onNewModelDraftChange={setNewModelDraft}
-                                        onAddCustomModel={() => {
-                                            void onAddCustomModel();
-                                        }}
-                                        onRemoveCustomModel={(slug) => {
-                                            void onRemoveCustomModel(slug);
+                                        onGrantHostAccess={() => {
+                                            onGrantHostAccess(
+                                                activeConnection.providerId,
+                                            );
                                         }}
                                     />
-                                </>
-                            ) : null}
-                        </Stack>
-                    ) : activeSection === 'diagnostics' ? (
-                        <DiagnosticsSection />
-                    ) : activeSection === 'about' ? (
+                                )}
+                                <AddModelDialog
+                                    opened={addModelOpen}
+                                    draft={newModelDraft}
+                                    busy={addBusy}
+                                    error={addModelError}
+                                    onDraftChange={(value) => {
+                                        setNewModelDraft(value);
+                                        setAddModelError(null);
+                                    }}
+                                    onSubmit={() => {
+                                        void onAddCustomModel();
+                                    }}
+                                    onClose={() => {
+                                        setAddModelOpen(false);
+                                    }}
+                                />
+                            </>
+                        ) : (
+                            <ServerProcessingPanel />
+                        )}
+                    </div>
+                ) : null}
+                {activeSection === OPTIONS_SECTION.Appearance ? (
+                    <div className="ts-section-stack">
+                        <AppearancePanel
+                            theme={theme}
+                            saving={themeSaving}
+                            feedback={themeFeedback}
+                            locale={i18n.getUILanguage()}
+                            onThemeChange={(nextTheme) => {
+                                void onThemeChange(nextTheme);
+                            }}
+                        />
+                    </div>
+                ) : null}
+                {activeSection === OPTIONS_SECTION.Diagnostics ? (
+                    <DiagnosticsSection />
+                ) : null}
+                {activeSection === OPTIONS_SECTION.About ? (
+                    <div className="ts-section-stack">
                         <AboutSettingsSection
                             extensionVersion={extensionVersion}
                         />
-                    ) : (
-                        <PlaceholderSettingsSection sectionId={activeSection} />
-                    )}
-                </Box>
-            </Box>
-        </Box>
+                    </div>
+                ) : null}
+            </main>
+        </div>
     );
 }

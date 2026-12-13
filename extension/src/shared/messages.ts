@@ -4,6 +4,7 @@ import { captionSegmentSchema } from '@topskip/common/caption-types';
 import {
     analysisModeSchema,
     type AnalysisMode,
+    type ThemePreference,
     userPreferencesSchema,
     type UserPreferences,
 } from '@/shared/constants';
@@ -48,6 +49,10 @@ export const TOPSKIP_MESSAGE = {
     GET_PREFS: 'TOPSKIP_GET_PREFS',
     SET_PREFS: 'TOPSKIP_SET_PREFS',
     SET_ANALYSIS_MODE: 'TOPSKIP_SET_ANALYSIS_MODE',
+    /**
+     * Popup/options → background: persist the shared interface theme.
+     */
+    SET_THEME: 'TOPSKIP_SET_THEME',
     GET_ACTIVE_PROVIDER: 'TOPSKIP_GET_ACTIVE_PROVIDER',
     SET_ACTIVE_PROVIDER: 'TOPSKIP_SET_ACTIVE_PROVIDER',
     GET_PROVIDER_LIST: 'TOPSKIP_GET_PROVIDER_LIST',
@@ -113,6 +118,15 @@ export const TOPSKIP_MESSAGE = {
      * Background asks the live isolated bundle to prove current route ownership.
      */
     CONTENT_ROUTE_STATUS: 'TOPSKIP_CONTENT_ROUTE_STATUS',
+    /**
+     * Popup → watch content: current player position for the popup timeline.
+     */
+    GET_PLAYBACK_POSITION: 'TOPSKIP_GET_PLAYBACK_POSITION',
+    /**
+     * Popup → watch content: restart analysis of the current video after a
+     * failure the user chose to retry.
+     */
+    RETRY_ANALYSIS: 'TOPSKIP_RETRY_ANALYSIS',
     /**
      * Content script forwards a log line to the background
      * service worker console for easier debugging.
@@ -475,6 +489,41 @@ export const reattachContentScriptResponseSchema = v.variant('ok', [
  */
 export type ReattachContentScriptResponse = v.InferOutput<
     typeof reattachContentScriptResponseSchema
+>;
+
+/**
+ * Live player position the watch content script reports to the popup. Times
+ * are `null` while no main video is bound, during ads, or before YouTube
+ * exposes a finite duration (live streams never do).
+ */
+export const playbackPositionResponseSchema = v.strictObject({
+    ok: v.literal(true),
+    videoId: v.nullable(v.string()),
+    currentTimeSec: v.nullable(v.pipe(v.number(), v.minValue(0))),
+    durationSec: v.nullable(v.pipe(v.number(), v.minValue(0))),
+});
+
+/**
+ * Player position snapshot for the popup timeline.
+ */
+export type PlaybackPositionResponse = v.InferOutput<
+    typeof playbackPositionResponseSchema
+>;
+
+/**
+ * Whether the watch content script restarted analysis for its current video;
+ * `false` when the page has no active route (disabled, no video, off-page).
+ */
+export const retryAnalysisResponseSchema = v.strictObject({
+    ok: v.literal(true),
+    restarted: v.boolean(),
+});
+
+/**
+ * Retry acknowledgement returned to the popup.
+ */
+export type RetryAnalysisResponse = v.InferOutput<
+    typeof retryAnalysisResponseSchema
 >;
 
 /**
@@ -960,6 +1009,7 @@ export type TopSkipRuntimeMessage =
           type: typeof TOPSKIP_MESSAGE.SET_ANALYSIS_MODE;
           analysisMode: AnalysisMode;
       }
+    | { type: typeof TOPSKIP_MESSAGE.SET_THEME; theme: ThemePreference }
     | { type: typeof TOPSKIP_MESSAGE.GET_ACTIVE_PROVIDER }
     | {
           type: typeof TOPSKIP_MESSAGE.SET_ACTIVE_PROVIDER;
@@ -1119,6 +1169,13 @@ export type SetPrefsResponse = { ok: true } | { ok: false; error: string };
  * Result of changing the selected analysis route without replacing BYOK setup.
  */
 export type SetAnalysisModeResponse =
+    | { ok: true; prefs: UserPreferences }
+    | { ok: false; error: string };
+
+/**
+ * Result of saving the shared interface theme.
+ */
+export type SetThemeResponse =
     | { ok: true; prefs: UserPreferences }
     | { ok: false; error: string };
 

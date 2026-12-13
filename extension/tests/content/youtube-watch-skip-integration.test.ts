@@ -59,6 +59,7 @@ import {
 import type { PromoBlock } from '@topskip/common/promo-types';
 import {
     ANALYSIS_MODE,
+    THEME_PREFERENCE,
     MS_PER_SECOND,
     type UserPreferences,
 } from '@/shared/constants';
@@ -596,6 +597,7 @@ describe('per-video analysis route lifecycle', () => {
         providerId: 'openrouter',
         activeModelId: 'openrouter:test',
         analysisMode: ANALYSIS_MODE.Server,
+        theme: THEME_PREFERENCE.System,
     };
 
     type RuntimeMessageListener = (message: unknown) => unknown;
@@ -1686,6 +1688,95 @@ describe('per-video analysis route lifecycle', () => {
             expect(
                 harness.messagesOfType(TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS),
             ).toHaveLength(1);
+        } finally {
+            harness.dispose();
+        }
+    });
+
+    it('reports the live player position to the popup', async () => {
+        const harness = await createRouteHarness(serverPrefs, true, 1471);
+
+        try {
+            harness.dispatchTimeUpdate(372);
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION,
+                }),
+            ).resolves.toEqual({
+                ok: true,
+                videoId: 'dQw4w9WgXcQ',
+                currentTimeSec: 372,
+                durationSec: 1471,
+            });
+
+            harness.setAdShowing(true);
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION,
+                }),
+            ).resolves.toEqual({
+                ok: true,
+                videoId: 'dQw4w9WgXcQ',
+                currentTimeSec: null,
+                durationSec: null,
+            });
+        } finally {
+            harness.dispose();
+        }
+    });
+
+    it('restarts Server analysis for the same video on a popup retry', async () => {
+        const harness = await createRouteHarness(serverPrefs);
+
+        try {
+            expect(
+                harness.messagesOfType(TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS),
+            ).toHaveLength(1);
+
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                }),
+            ).resolves.toEqual({ ok: true, restarted: true });
+            await harness.pollBindings();
+
+            const requests = harness.messagesOfType(
+                TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS,
+            );
+            const cancelledPayload: unknown = expect.objectContaining({
+                event: 'cancelled',
+            });
+            expect(requests).toHaveLength(2);
+            expect(
+                harness.messagesOfType(
+                    TOPSKIP_MESSAGE.SERVER_ANALYSIS_SESSION_EVENT,
+                ),
+            ).toContainEqual(
+                expect.objectContaining({ payload: cancelledPayload }),
+            );
+        } finally {
+            harness.dispose();
+        }
+    });
+
+    it('keeps a disabled page inert when the popup asks to retry', async () => {
+        const harness = await createRouteHarness({
+            ...serverPrefs,
+            enabled: false,
+        });
+
+        try {
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                }),
+            ).resolves.toEqual({ ok: true, restarted: false });
+            await harness.pollBindings();
+
+            expect(
+                harness.messagesOfType(TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS),
+            ).toHaveLength(0);
+            expect(harness.activeVideoListenerCount()).toBe(0);
         } finally {
             harness.dispose();
         }

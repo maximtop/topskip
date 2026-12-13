@@ -6,6 +6,7 @@ import {
     ANALYSIS_MODE,
     DEFAULT_PROVIDER_ID,
     STORAGE_KEY_PREFS,
+    THEME_PREFERENCE,
     userPreferencesSchema,
     type UserPreferences,
 } from '@/shared/constants';
@@ -29,6 +30,7 @@ export class PrefsSyncStorage {
         providerId: DEFAULT_PROVIDER_ID,
         activeModelId: DEFAULT_DETECTION_MODEL_ID,
         analysisMode: ANALYSIS_MODE.Server,
+        theme: THEME_PREFERENCE.System,
     };
 
     /**
@@ -58,6 +60,7 @@ export class PrefsSyncStorage {
             providerId,
             activeModelId: model?.id ?? activeModelId,
             analysisMode: parsed.analysisMode,
+            theme: parsed.theme,
         };
     }
 
@@ -98,10 +101,12 @@ export class PrefsSyncStorage {
             'providerId' in raw &&
             'activeModelId' in raw &&
             'analysisMode' in raw &&
+            'theme' in raw &&
             raw.enabled === prefs.enabled &&
             raw.providerId === prefs.providerId &&
             raw.activeModelId === prefs.activeModelId &&
-            raw.analysisMode === prefs.analysisMode
+            raw.analysisMode === prefs.analysisMode &&
+            raw.theme === prefs.theme
         );
     }
 

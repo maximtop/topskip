@@ -1,4 +1,6 @@
 import '@mantine/core/styles.css';
+import '@/shared/topskip-design.css';
+import '@/popup/popup.css';
 
 import { MantineProvider } from '@mantine/core';
 import { StrictMode } from 'react';
@@ -8,7 +10,7 @@ import { i18n } from '@/shared/i18n/i18n';
 
 import { PopupApp } from './PopupApp';
 import { ErrorBoundary } from '@/shared/ErrorBoundary';
-import { topskipTheme } from '@/shared/theme';
+import { topskipColorSchemeManager, topskipTheme } from '@/shared/theme';
 
 /**
  * Popup bundle bootstrap; not instantiable.
@@ -28,7 +30,11 @@ export class Popup {
 
         createRoot(rootEl).render(
             <StrictMode>
-                <MantineProvider theme={topskipTheme} defaultColorScheme="auto">
+                <MantineProvider
+                    theme={topskipTheme}
+                    defaultColorScheme="auto"
+                    colorSchemeManager={topskipColorSchemeManager}
+                >
                     <ErrorBoundary>
                         <PopupApp />
                     </ErrorBoundary>

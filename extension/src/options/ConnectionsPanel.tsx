@@ -1,19 +1,6 @@
-import {
-    Badge,
-    Button,
-    Group,
-    PasswordInput,
-    Paper,
-    Stack,
-    Text,
-    Title,
-} from '@mantine/core';
-import type { ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 
-import type {
-    ConnectionEntryMessage,
-    ConnectionProviderId,
-} from '@/shared/messages';
+import type { ConnectionEntryMessage } from '@/shared/messages';
 import { CONNECTION_STATUS } from '@/shared/messages';
 import { translator } from '@/shared/i18n/translator';
 import {
@@ -43,42 +30,42 @@ export type ConnectionTestState =
  */
 function getConnectionFeedback(
     state: ConnectionTestState | undefined,
-): { message: string; color: string } | null {
+): { message: string; error: boolean } | null {
     switch (state?.kind) {
         case 'valid':
             return {
                 message: translator.getMessage(
                     'options_connection_key_valid',
                 ),
-                color: 'green',
+                error: false,
             };
         case 'key_required':
             return {
                 message: translator.getMessage(
                     'options_connection_key_missing',
                 ),
-                color: 'red',
+                error: true,
             };
         case 'access_denied':
             return {
                 message: translator.getMessage(
                     'options_connection_host_access_denied',
                 ),
-                color: 'red',
+                error: true,
             };
         case 'access_request_failed':
             return {
                 message: translator.getMessage(
                     'options_connection_host_access_request_failed',
                 ),
-                color: 'red',
+                error: true,
             };
         case 'host_access_required':
             return {
                 message: translator.getMessage(
                     'options_connection_host_access_required_for_test',
                 ),
-                color: 'red',
+                error: true,
             };
         case 'invalid':
         case 'error':
@@ -86,7 +73,7 @@ function getConnectionFeedback(
                 message: translator.getMessage(
                     'options_connection_test_failed',
                 ),
-                color: 'red',
+                error: true,
             };
         case 'idle':
         case undefined:
@@ -95,183 +82,154 @@ function getConnectionFeedback(
 }
 
 /**
- * Connection rows, draft keys, and actions for the API key section.
+ * The selected provider's connection plus key and access actions.
  */
-type ConnectionsPanelProps = {
-    connections: ConnectionEntryMessage[];
-    drafts: Record<ConnectionProviderId, string>;
-    busyProviderId: ConnectionProviderId | null;
-    testStates: Partial<Record<ConnectionProviderId, ConnectionTestState>>;
-    onDraftChange(providerId: ConnectionProviderId, value: string): void;
-    onSave(providerId: ConnectionProviderId): void;
-    onTest(providerId: ConnectionProviderId): void;
-    onGrantHostAccess(providerId: ConnectionProviderId): void;
+type ConnectionPanelProps = {
+    connection: ConnectionEntryMessage;
+    draft: string;
+    busy: boolean;
+    testState: ConnectionTestState | undefined;
+    onDraftChange(value: string): void;
+    onSave(): void;
+    onTest(): void;
+    onGrantHostAccess(): void;
 };
 
 /**
- * Dedicated provider API-key section, separate from model selection.
+ * Connection card from the design for the provider of the selected model:
+ * the key and Chrome's host grant are separate steps, so each has its own
+ * state line and action.
  *
- * @param props - Connection rows and key actions.
- * @returns Connections management panel.
+ * @param props - Connection row, draft key and actions.
+ * @returns Connection card.
  */
-export function ConnectionsPanel(props: ConnectionsPanelProps): ReactElement {
+export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
+    const idPrefix = useId();
+    const { connection } = props;
+    const feedback = getConnectionFeedback(props.testState);
+    const hostLabel = PROVIDER_HOST_PERMISSION[connection.providerId].hostLabel;
+    const hasKey = connection.status === CONNECTION_STATUS.Saved;
+    const hasHostAccess =
+        connection.hostAccessStatus === PROVIDER_HOST_ACCESS_STATUS.Granted;
+
     return (
-        <Paper p="md" radius="md" withBorder>
-            <Stack gap="md">
-                <Stack gap={4}>
-                    <Title order={2} size="h4">
-                        {translator.getMessage('options_connections_heading')}
-                    </Title>
-                    <Text size="sm" c="dimmed">
+        <section
+            className="ts-card"
+            data-testid="options-connection-card"
+        >
+            <div className="ts-row-between">
+                <h2>{translator.getMessage('options_connections_heading')}</h2>
+                <span className="ts-tag" data-testid="options-connection-key-status">
+                    {translator.getMessage(
+                        hasKey
+                            ? 'options_connection_key_saved'
+                            : 'options_connection_key_missing',
+                    )}
+                </span>
+            </div>
+            <p className="ts-card-lead">
+                {translator.getMessage('options_connection_note')}
+            </p>
+            <form
+                className="ts-key-row"
+                noValidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    props.onSave();
+                }}
+            >
+                <div className="ts-field">
+                    <label htmlFor={`${idPrefix}-key`}>
+                        {translator.getMessage('options_connection_key_label', {
+                            provider: connection.providerLabel,
+                        })}
+                    </label>
+                    <input
+                        id={`${idPrefix}-key`}
+                        type="password"
+                        className="ts-input"
+                        autoComplete="off"
+                        value={props.draft}
+                        placeholder={
+                            connection.apiKeyMasked ??
+                            translator.getMessage(
+                                'options_connection_key_placeholder',
+                            )
+                        }
+                        aria-describedby={`${idPrefix}-feedback`}
+                        onChange={(event) => {
+                            props.onDraftChange(event.target.value);
+                        }}
+                    />
+                </div>
+                <button
+                    type="submit"
+                    className="ts-btn ts-btn-primary"
+                    disabled={props.busy}
+                >
+                    {translator.getMessage('options_save_button')}
+                </button>
+            </form>
+            <p
+                className={
+                    feedback?.error === true
+                        ? 'ts-feedback ts-feedback-error'
+                        : 'ts-feedback'
+                }
+                id={`${idPrefix}-feedback`}
+                role="status"
+            >
+                {feedback?.message}
+            </p>
+            <div className="ts-access-row">
+                <div>
+                    <strong>
+                        {translator.getMessage('options_connection_access_label')}
+                    </strong>
+                    <p>
+                        <span className="ts-num">{hostLabel}</span>
+                        {' · '}
                         {translator.getMessage(
-                            'options_connections_description',
+                            hasHostAccess
+                                ? 'options_connection_host_access_granted_badge'
+                                : 'options_connection_host_access_required_badge',
                         )}
-                    </Text>
-                </Stack>
-                {props.connections.map((connection) => {
-                    const testState = props.testStates[connection.providerId];
-                    const testFeedback = getConnectionFeedback(testState);
-                    const busy = props.busyProviderId === connection.providerId;
-                    const hostPermission =
-                        PROVIDER_HOST_PERMISSION[connection.providerId];
-                    const hasHostAccess =
-                        connection.hostAccessStatus ===
-                        PROVIDER_HOST_ACCESS_STATUS.Granted;
-                    return (
-                        <Paper
-                            key={connection.providerId}
-                            p="sm"
-                            radius="sm"
-                            withBorder
-                        >
-                            <Stack gap="sm">
-                                <Group justify="space-between" gap="sm">
-                                    <Group gap="xs">
-                                        <Text fw={700}>
-                                            {connection.providerLabel}
-                                        </Text>
-                                        {connection.requiredForActiveModel ? (
-                                            <Badge
-                                                color="yellow"
-                                                variant="light"
-                                            >
-                                                {translator.getMessage(
-                                                    'options_connection_required_badge',
-                                                )}
-                                            </Badge>
-                                        ) : null}
-                                    </Group>
-                                    <Badge
-                                        color={
-                                            connection.status ===
-                                            CONNECTION_STATUS.Saved
-                                                ? 'green'
-                                                : 'gray'
-                                        }
-                                        variant="light"
-                                    >
-                                        {connection.status ===
-                                        CONNECTION_STATUS.Saved
-                                            ? translator.getMessage(
-                                                    'options_connection_key_saved',
-                                                )
-                                            : translator.getMessage(
-                                                    'options_connection_key_missing',
-                                                )}
-                                    </Badge>
-                                </Group>
-                                <Group align="flex-end" wrap="nowrap" gap="sm">
-                                    <PasswordInput
-                                        style={{ flex: 1 }}
-                                        label={`${connection.providerLabel} API key`}
-                                        placeholder={
-                                            connection.apiKeyMasked ??
-                                            translator.getMessage(
-                                                'options_connection_key_placeholder',
-                                            )
-                                        }
-                                        value={
-                                            props.drafts[connection.providerId]
-                                        }
-                                        onChange={(event) => {
-                                            props.onDraftChange(
-                                                connection.providerId,
-                                                event.currentTarget.value,
-                                            );
-                                        }}
-                                    />
-                                    <Button
-                                        loading={busy}
-                                        onClick={() => {
-                                            props.onSave(connection.providerId);
-                                        }}
-                                    >
-                                        {translator.getMessage(
-                                            'options_save_button',
-                                        )}
-                                    </Button>
-                                    <Button
-                                        variant="light"
-                                        loading={busy}
-                                        onClick={() => {
-                                            props.onTest(connection.providerId);
-                                        }}
-                                    >
-                                        {translator.getMessage(
-                                            'options_connection_test_button',
-                                        )}
-                                    </Button>
-                                </Group>
-                                <Group justify="space-between" gap="sm">
-                                    <Stack gap={2}>
-                                        <Badge
-                                            color={hasHostAccess ? 'green' : 'gray'}
-                                            variant="light"
-                                        >
-                                            {hasHostAccess
-                                                ? translator.getMessage(
-                                                        'options_connection_host_access_granted_badge',
-                                                    )
-                                                : translator.getMessage(
-                                                        'options_connection_host_access_required_badge',
-                                                    )}
-                                        </Badge>
-                                        <Text size="xs" c="dimmed">
-                                            {translator.getMessage(
-                                                'options_connection_host_access_description',
-                                                {
-                                                    provider:
-                                                        connection.providerLabel,
-                                                    host: hostPermission.hostLabel,
-                                                },
-                                            )}
-                                        </Text>
-                                    </Stack>
-                                    {!hasHostAccess ? (
-                                        <Button
-                                            variant="light"
-                                            onClick={() => {
-                                                props.onGrantHostAccess(
-                                                    connection.providerId,
-                                                );
-                                            }}
-                                        >
-                                            {translator.getMessage(
-                                                'options_connection_host_access_allow_button',
-                                            )}
-                                        </Button>
-                                    ) : null}
-                                </Group>
-                                {testFeedback === null ? null : (
-                                    <Text size="xs" c={testFeedback.color}>
-                                        {testFeedback.message}
-                                    </Text>
-                                )}
-                            </Stack>
-                        </Paper>
-                    );
-                })}
-            </Stack>
-        </Paper>
+                    </p>
+                    <p className="ts-hint">
+                        {translator.getMessage(
+                            'options_connection_host_access_description',
+                            {
+                                provider: connection.providerLabel,
+                                host: hostLabel,
+                            },
+                        )}
+                    </p>
+                </div>
+                {hasHostAccess ? (
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-secondary"
+                        disabled={props.busy}
+                        onClick={() => {
+                            props.onTest();
+                        }}
+                    >
+                        {translator.getMessage('options_connection_test_button')}
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-secondary"
+                        onClick={() => {
+                            props.onGrantHostAccess();
+                        }}
+                    >
+                        {translator.getMessage(
+                            'options_connection_host_access_allow_button',
+                        )}
+                    </button>
+                )}
+            </div>
+        </section>
     );
 }

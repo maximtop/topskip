@@ -7,8 +7,12 @@ import {
     ANALYSIS_MODE,
     DEFAULT_PROVIDER_ID,
     PREFS_PORT_NAME,
+    THEME_PREFERENCE,
     type AnalysisMode,
+    type ThemePreference,
+    type UserPreferences,
 } from '@/shared/constants';
+import { PROVIDER_HOST_PERMISSION } from '@/shared/provider-host-permissions';
 import { PROVIDER_ID } from '@/shared/providers';
 import {
     TOPSKIP_MESSAGE,
@@ -22,6 +26,7 @@ import {
 } from '@/shared/messages';
 import { translator } from '@/shared/i18n/translator';
 import { POPUP_CORE_PREFS_REQUEST_TIMEOUT_MS } from '@/popup/constants';
+import type { ActiveConnectionState } from '@/popup/popup-view-model';
 import { requestPopupRuntimeMessage } from '@/popup/runtime-message-request';
 
 const CORE_PREFS_TIMEOUT_ERROR = 'Core preferences request timed out.';
@@ -153,6 +158,19 @@ export class PreferencesStore {
      * Chrome built-in model availability snapshot for inline status.
      */
     chromeModelAvailability: ProviderAvailabilityMessage | null = null;
+    /**
+     * Interface theme shared with the options page.
+     */
+    theme: ThemePreference = THEME_PREFERENCE.System;
+    /**
+     * Whether core preferences were read at least once; until then the switch
+     * position is a default, not the user's choice.
+     */
+    loaded = false;
+    /**
+     * Key and host-grant state of the provider behind the active BYOK model.
+     */
+    activeConnection: ActiveConnectionState | null = null;
 
     /**
      * Registers MobX observables for this store.
@@ -165,6 +183,28 @@ export class PreferencesStore {
      * Long-lived port to the background for live preference updates.
      */
     private port: Runtime.Port | null = null;
+
+    /**
+     * Active model id from the last prefs snapshot; a change means provider
+     * labels and connection state must be re-read.
+     */
+    private activeModelId: string | null = null;
+
+    /**
+     * Mirrors one validated prefs snapshot into the observables.
+     *
+     * @param prefs - Preferences read or pushed by the background.
+     */
+    private applyPrefs(prefs: UserPreferences): void {
+        runInAction(() => {
+            this.enabled = prefs.enabled;
+            this.analysisMode = prefs.analysisMode ?? ANALYSIS_MODE.Server;
+            this.providerId = prefs.providerId;
+            this.activeModelId = prefs.activeModelId;
+            this.theme = prefs.theme ?? THEME_PREFERENCE.System;
+            this.loaded = true;
+        });
+    }
 
     /**
      * Fetches the active model display name and provider metadata from the
@@ -181,10 +221,26 @@ export class PreferencesStore {
                 (model) => model.id === res.activeModelId,
             );
             if (activeModel) {
+                const connection = activeModel.requiresConnection
+                    ? res.connections.find(
+                            (entry) => entry.providerId === activeModel.providerId,
+                        )
+                    : undefined;
                 runInAction(() => {
                     this.providerId = activeModel.providerId;
                     this.providerDisplayName = activeModel.providerLabel;
                     this.modelDisplayName = activeModel.label;
+                    this.activeConnection =
+                        connection === undefined
+                            ? null
+                            : {
+                                    status: connection.status,
+                                    hostAccessStatus: connection.hostAccessStatus,
+                                    hostLabel:
+                                        PROVIDER_HOST_PERMISSION[
+                                            connection.providerId
+                                        ].hostLabel,
+                                };
                 });
                 return;
             }
@@ -250,15 +306,12 @@ export class PreferencesStore {
         this.port.onMessage.addListener((msg: unknown) => {
             if (isPrefsPortMessage(msg)) {
                 const prevProviderId = this.providerId;
-                runInAction(() => {
-                    this.enabled = msg.prefs.enabled;
-                    this.analysisMode =
-                        msg.prefs.analysisMode ?? ANALYSIS_MODE.Server;
-                    if (typeof msg.prefs.providerId === 'string') {
-                        this.providerId = msg.prefs.providerId;
-                    }
-                });
-                if (msg.prefs.providerId !== prevProviderId) {
+                const prevModelId = this.activeModelId;
+                this.applyPrefs(msg.prefs);
+                const routeChanged =
+                    msg.prefs.providerId !== prevProviderId ||
+                    msg.prefs.activeModelId !== prevModelId;
+                if (routeChanged) {
                     void this.refreshPresentationMetadata();
                 }
             }
@@ -297,16 +350,7 @@ export class PreferencesStore {
             throw new Error(err);
         }
 
-        runInAction(() => {
-            this.enabled = prefsRes.prefs.enabled;
-            this.analysisMode =
-                prefsRes.prefs.analysisMode ?? ANALYSIS_MODE.Server;
-
-            // FIXME type should be specified
-            if (typeof prefsRes.prefs.providerId === 'string') {
-                this.providerId = prefsRes.prefs.providerId;
-            }
-        });
+        this.applyPrefs(prefsRes.prefs);
 
         void this.refreshPresentationMetadata();
     }

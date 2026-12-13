@@ -1,14 +1,3 @@
-import {
-    Alert,
-    Button,
-    Group,
-    Paper,
-    Stack,
-    Switch,
-    Text,
-    Textarea,
-    Title,
-} from '@mantine/core';
 import type { ReactElement } from 'react';
 
 import {
@@ -70,52 +59,55 @@ export type DiagnosticsPanelProps = {
     onRetry(): void;
 };
 
-const FEEDBACK_COLOR_OK = 'green';
-const FEEDBACK_COLOR_ERROR = 'red';
 const PREVIEW_ROWS = 14;
+
+/**
+ * Card heading id that names the Debug logging switch.
+ */
+const SWITCH_LABEL_ID = 'ts-debug-log-switch-label';
 
 /**
  * Safe outcome-to-copy mapping; `null` while idle.
  *
  * @param feedback - Last action outcome.
- * @returns Localized feedback text and color.
+ * @returns Localized feedback text and whether it reports a failure.
  */
 function getDiagnosticsFeedback(
     feedback: DiagnosticsFeedback | null,
-): { message: string; color: string } | null {
+): { message: string; error: boolean } | null {
     switch (feedback) {
         case 'copied':
             return {
                 message: translator.getMessage('options_diagnostics_copied'),
-                color: FEEDBACK_COLOR_OK,
+                error: false,
             };
         case 'download_started':
             return {
                 message: translator.getMessage(
                     'options_diagnostics_download_started',
                 ),
-                color: FEEDBACK_COLOR_OK,
+                error: false,
             };
         case 'copy_failed':
             return {
                 message: translator.getMessage(
                     'options_diagnostics_copy_failed',
                 ),
-                color: FEEDBACK_COLOR_ERROR,
+                error: true,
             };
         case 'export_failed':
             return {
                 message: translator.getMessage(
                     'options_diagnostics_export_failed',
                 ),
-                color: FEEDBACK_COLOR_ERROR,
+                error: true,
             };
         case 'toggle_failed':
             return {
                 message: translator.getMessage(
                     'options_diagnostics_toggle_failed',
                 ),
-                color: FEEDBACK_COLOR_ERROR,
+                error: true,
             };
         case null:
             return null;
@@ -192,31 +184,31 @@ function getStatusLine(
  * exclusion is visible to the user).
  *
  * @param props - Status to render.
- * @returns Counter lines.
+ * @returns Counter line.
  */
 function DiagnosticsCounters(props: {
     status: DebugLogStatusPayload;
 }): ReactElement {
     const { status } = props;
     return (
-        <Stack gap={2}>
-            <Text size="sm">
+        <div className="ts-log-summary">
+            <span>
                 {translator.getMessage('options_diagnostics_counter_events', {
                     count: String(status.eventCount),
                 })}
-            </Text>
-            <Text size="sm">
+            </span>
+            <span>
                 {translator.getMessage('options_diagnostics_counter_size', {
                     size: formatBinarySize(status.sizeBytes),
                     cap: formatBinarySize(status.capBytes),
                 })}
-            </Text>
-            <Text size="sm">
+            </span>
+            <span>
                 {translator.getMessage('options_diagnostics_counter_evicted', {
                     count: String(status.evictedCount),
                 })}
-            </Text>
-            <Text size="sm">
+            </span>
+            <span>
                 {translator.getMessage('options_diagnostics_counter_dropped', {
                     count: String(countDropped(status.dropped)),
                     incognito: String(status.dropped.incognito),
@@ -225,8 +217,8 @@ function DiagnosticsCounters(props: {
                     unreachable: String(status.dropped.unreachable),
                     lost: String(status.dropped.lost),
                 })}
-            </Text>
-        </Stack>
+            </span>
+        </div>
     );
 }
 
@@ -243,12 +235,9 @@ function DiagnosticsPreviewBlock(props: {
     const { preview } = props;
     const truncated = preview.shownBytes < preview.totalBytes;
     return (
-        <Stack gap={4}>
-            <Text size="sm" fw={700}>
-                {translator.getMessage('options_diagnostics_preview_heading')}
-            </Text>
+        <>
             {truncated ? (
-                <Text size="xs" c="dimmed">
+                <p className="ts-hint">
                     {translator.getMessage(
                         'options_diagnostics_preview_truncated',
                         {
@@ -256,9 +245,10 @@ function DiagnosticsPreviewBlock(props: {
                             total: formatBinarySize(preview.totalBytes),
                         },
                     )}
-                </Text>
+                </p>
             ) : null}
-            <Textarea
+            <textarea
+                className="ts-log-pre"
                 data-testid="options-debug-log-preview"
                 aria-label={translator.getMessage(
                     'options_diagnostics_preview_aria',
@@ -269,27 +259,17 @@ function DiagnosticsPreviewBlock(props: {
                 wrap="off"
                 spellCheck={false}
                 rows={PREVIEW_ROWS}
-                resize="vertical"
-                styles={{
-                    input: {
-                        fontFamily: 'var(--mantine-font-family-monospace)',
-                        fontSize: 'var(--mantine-font-size-xs)',
-                        whiteSpace: 'pre',
-                        overflow: 'auto',
-                        direction: 'ltr',
-                        textAlign: 'left',
-                    },
-                }}
             />
-        </Stack>
+        </>
     );
 }
 
 /**
- * Diagnostics section: the Debug logging switch with its privacy, storage and
- * sharing copy visible in every phase, the live status line and counters, the
- * read-only preview tail and the Copy/Download exports. Purely presentational;
- * the container owns reads, writes and feedback.
+ * Diagnostics section in the two cards of the design: the Debug logging
+ * switch with its privacy, storage and sharing copy (visible in every
+ * phase), then the log preview with its limit, counters, empty state and the
+ * Copy/Download exports. Purely presentational; the container owns reads,
+ * writes and feedback.
  *
  * @param props - Resolved state plus action callbacks.
  * @returns Localized Diagnostics section.
@@ -301,121 +281,152 @@ export function DiagnosticsPanel(props: DiagnosticsPanelProps): ReactElement {
     const exportDisabled = busy || !canExportDebugLog(phase);
     const feedbackView = getDiagnosticsFeedback(feedback);
     const statusLine = getStatusLine(phase, status);
+    const hasLog = canExportDebugLog(phase);
 
     return (
-        <Stack gap="md" maw={640} data-testid="options-diagnostics-section">
-            <Title order={2}>
-                {translator.getMessage('options_diagnostics_heading')}
-            </Title>
-            <Paper p="md" radius="md" withBorder>
-                <Stack gap="sm">
-                    <Switch
-                        data-testid="options-debug-log-switch"
-                        label={translator.getMessage(
-                            'options_diagnostics_switch_label',
-                        )}
-                        checked={status?.enabled === true}
-                        disabled={switchDisabled}
-                        onChange={(event) => {
-                            props.onToggle(event.currentTarget.checked);
-                        }}
-                    />
-                    {phase === DIAGNOSTICS_PHASE.Unavailable ? (
-                        <Group gap="sm" wrap="nowrap" align="center">
-                            <Alert
-                                color="error"
-                                role="alert"
+        <div className="ts-section-stack" data-testid="options-diagnostics-section">
+            <section className="ts-card">
+                <div className="ts-toggle-row">
+                    <div className="ts-toggle-text">
+                        <h2 id={SWITCH_LABEL_ID}>
+                            {translator.getMessage(
+                                'options_diagnostics_switch_label',
+                            )}
+                        </h2>
+                        {phase === DIAGNOSTICS_PHASE.Unavailable ? null : (
+                            <p
+                                role="status"
                                 data-testid="options-debug-log-status"
-                                style={{ flex: 1 }}
                             >
                                 {statusLine}
-                            </Alert>
-                            <Button
-                                variant="light"
-                                onClick={() => {
-                                    props.onRetry();
-                                }}
-                            >
-                                {translator.getMessage(
-                                    'options_diagnostics_retry_button',
-                                )}
-                            </Button>
-                        </Group>
-                    ) : (
-                        <Text
-                            size="sm"
-                            role="status"
-                            data-testid="options-debug-log-status"
-                        >
+                            </p>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        role="switch"
+                        className="ts-switch"
+                        data-testid="options-debug-log-switch"
+                        aria-labelledby={SWITCH_LABEL_ID}
+                        aria-checked={status?.enabled === true}
+                        disabled={switchDisabled}
+                        onClick={() => {
+                            props.onToggle(status?.enabled !== true);
+                        }}
+                    >
+                        <span className="ts-switch-track" aria-hidden="true" />
+                    </button>
+                </div>
+                {phase === DIAGNOSTICS_PHASE.Unavailable ? (
+                    <div className="ts-inline-error">
+                        <p role="alert" data-testid="options-debug-log-status">
                             {statusLine}
-                        </Text>
-                    )}
+                        </p>
+                        <button
+                            type="button"
+                            className="ts-btn ts-btn-secondary"
+                            onClick={() => {
+                                props.onRetry();
+                            }}
+                        >
+                            {translator.getMessage(
+                                'options_diagnostics_retry_button',
+                            )}
+                        </button>
+                    </div>
+                ) : null}
+                <div className="ts-card-notes">
+                    <p>{translator.getMessage('options_diagnostics_notice')}</p>
+                    <p>
+                        {translator.getMessage(
+                            'options_diagnostics_storage_note',
+                            { cap: capLabel },
+                        )}
+                    </p>
+                    <p>{translator.getMessage('options_diagnostics_sharing')}</p>
                     {phase === DIAGNOSTICS_PHASE.OffStored ? (
-                        <Text size="xs" c="dimmed">
+                        <p>
                             {translator.getMessage(
                                 'options_diagnostics_restart_note',
                             )}
-                        </Text>
+                        </p>
                     ) : null}
-                    <Alert color="slate" role="note">
-                        <Stack gap={4}>
-                            <Text size="sm">
-                                {translator.getMessage(
-                                    'options_diagnostics_notice',
-                                )}
-                            </Text>
-                            <Text size="sm">
-                                {translator.getMessage(
-                                    'options_diagnostics_storage_note',
-                                    { cap: capLabel },
-                                )}
-                            </Text>
-                        </Stack>
-                    </Alert>
-                    <Text size="sm" c="dimmed">
-                        {translator.getMessage('options_diagnostics_sharing')}
-                    </Text>
-                </Stack>
-            </Paper>
-            {status !== null && canExportDebugLog(phase) ? (
-                <DiagnosticsCounters status={status} />
-            ) : null}
-            {preview !== null && canExportDebugLog(phase) ? (
-                <DiagnosticsPreviewBlock preview={preview} />
-            ) : null}
-            <Group gap="sm">
-                <Button
-                    data-testid="options-debug-log-copy"
-                    disabled={exportDisabled}
-                    onClick={() => {
-                        props.onCopy();
-                    }}
-                >
-                    {translator.getMessage('options_diagnostics_copy_button')}
-                </Button>
-                <Button
-                    data-testid="options-debug-log-download"
-                    variant="light"
-                    disabled={exportDisabled}
-                    onClick={() => {
-                        props.onDownload();
-                    }}
-                >
-                    {translator.getMessage(
-                        'options_diagnostics_download_button',
-                    )}
-                </Button>
-            </Group>
-            {feedbackView === null ? null : (
-                <Text
-                    size="xs"
-                    c={feedbackView.color}
-                    role="status"
-                    data-testid="options-debug-log-feedback"
-                >
-                    {feedbackView.message}
-                </Text>
-            )}
-        </Stack>
+                </div>
+            </section>
+            <section className="ts-card" data-testid="options-diagnostics-log">
+                <div className="ts-row-between">
+                    <h2>
+                        {translator.getMessage(
+                            'options_diagnostics_preview_heading',
+                        )}
+                    </h2>
+                    <span className="ts-meta">
+                        {translator.getMessage('options_diagnostics_limit', {
+                            cap: capLabel,
+                        })}
+                    </span>
+                </div>
+                {status !== null && hasLog ? (
+                    <DiagnosticsCounters status={status} />
+                ) : null}
+                {preview !== null && hasLog ? (
+                    <DiagnosticsPreviewBlock preview={preview} />
+                ) : (
+                    <div className="ts-log-empty">
+                        <strong>
+                            {translator.getMessage(
+                                'options_diagnostics_empty_title',
+                            )}
+                        </strong>
+                        <p>
+                            {translator.getMessage(
+                                'options_diagnostics_empty_hint',
+                            )}
+                        </p>
+                    </div>
+                )}
+                <div className="ts-button-row">
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-secondary"
+                        data-testid="options-debug-log-copy"
+                        disabled={exportDisabled}
+                        onClick={() => {
+                            props.onCopy();
+                        }}
+                    >
+                        {translator.getMessage(
+                            'options_diagnostics_copy_button',
+                        )}
+                    </button>
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-ghost"
+                        data-testid="options-debug-log-download"
+                        disabled={exportDisabled}
+                        onClick={() => {
+                            props.onDownload();
+                        }}
+                    >
+                        {translator.getMessage(
+                            'options_diagnostics_download_button',
+                        )}
+                    </button>
+                </div>
+                {feedbackView === null ? null : (
+                    <p
+                        className={
+                            feedbackView.error
+                                ? 'ts-feedback ts-feedback-error'
+                                : 'ts-feedback'
+                        }
+                        role="status"
+                        data-testid="options-debug-log-feedback"
+                    >
+                        {feedbackView.message}
+                    </p>
+                )}
+            </section>
+        </div>
     );
 }

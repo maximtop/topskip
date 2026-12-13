@@ -470,7 +470,7 @@ export async function captureIssueReportUrl(
         },
     );
     await owningTab.bringToFront();
-    await popupPage.getByTestId('popup-report-server-issue').click();
+    await popupPage.getByTestId('popup-action-report').click();
     await expect
         .poll(
             () =>

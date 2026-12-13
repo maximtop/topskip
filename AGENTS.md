@@ -142,6 +142,21 @@ autofixes. `pnpm run lint` runs ESLint, markdownlint, and TypeScript.
   `CONTENT_SCRIPT_READY`, so those content handlers must return
   `Promise.resolve(...)`.
 - **Promo detection UI push**: **`PromoDetectionStore`** is in-memory in the background; the popup reads it via **`GET_DETECTION_STATUS`** and also polls. After **`PromoDetectionStore.set`**, **`PromoDetectionBroadcast.notify`** sends **`TOPSKIP_MESSAGE.PROMO_DETECTION_UPDATED`** with **`runtime.sendMessage`** so an open popup can refresh immediately instead of waiting for the next poll. Content scripts are not the audience for this message (they receive promo blocks on a different channel).
+- **Interface theme**: The light/dark/system choice is the `theme` field of
+  the prefs (`SET_THEME`, saved through `PrefsSyncStorage` and fanned out
+  like every prefs write). Popup and options apply it with
+  `toMantineColorScheme` and `topskipColorSchemeManager`
+  (`extension/src/shared/theme.ts`); you MUST NOT persist the scheme in page
+  `localStorage`. Design tokens live in `extension/src/shared/topskip-design.css`;
+  the bundled fonts (`extension/src/public/fonts/`) are declared in the page
+  HTML `@font-face` rules.
+- **Popup → watch tab**: The popup reaches the active tab's content script
+  directly through `PopupTabActions` (`extension/src/popup/popup-tab-actions.ts`)
+  with the tab id from `GET_DETECTION_STATUS`: `GET_PLAYBACK_POSITION` (polled
+  for the timeline playhead; a read, never a player binding) and
+  `RETRY_ANALYSIS` (restarts the current route; a disabled page answers
+  `restarted: false` and stays inert). An unanswered request falls back to
+  `tabs.reload`; no `tabs` permission is involved.
 - **Debug logging**: The user-controlled switch (Options → Diagnostics) and its 5 MiB `storage.local` ring buffer are background-owned (`DebugLogStore` under `extension/src/background/debug-log/`). Background code records through `DebugLog.record`; content contexts only append allow-listed events through `DebugLogClient` → `TOPSKIP_MESSAGE.DEBUG_LOG_APPEND`; control/read messages (`SET_DEBUG_LOGGING`, `GET_DEBUG_LOG_STATUS`, `GET_DEBUG_LOG_PREVIEW`, `GET_DEBUG_LOG_BUNDLE`) are accepted only from extension-origin senders (`RuntimeSenderTrust` — never decided by `sender.tab`, because Options opens in a tab). Each stage is emitted once through the shared diagnostics path and routed to the console in dev builds only; beta/release consoles stay quiet except the startup line and stable-coded `warn`/`error`. The exported bundle includes video IDs and says so; it never includes transcripts, keys, tokens, URLs, or free-form errors, and never leaves the browser by the extension's doing. `unlimitedStorage` exists only so that ring buffer cannot starve prefs/cache writes.
 - **Imports**: Use **`@/...`** inside the extension, **`@topskip/backend/...`**
   inside the backend, and **`@topskip/common/...`** for shared contracts.

@@ -138,6 +138,8 @@ async function dispatchRuntimeMessage(
             return PrefsRuntimeMessages.handleSet(msg.enabled);
         case TOPSKIP_MESSAGE.SET_ANALYSIS_MODE:
             return PrefsRuntimeMessages.handleSetAnalysisMode(msg.analysisMode);
+        case TOPSKIP_MESSAGE.SET_THEME:
+            return PrefsRuntimeMessages.handleSetTheme(msg.theme);
         case TOPSKIP_MESSAGE.GET_ACTIVE_PROVIDER:
             return ProviderRuntimeMessages.handleGetActive();
         case TOPSKIP_MESSAGE.GET_PROVIDER_LIST:

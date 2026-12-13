@@ -1,102 +1,242 @@
-import {
-    Alert,
-    Badge,
-    Button,
-    Group,
-    Paper,
-    Select,
-    Stack,
-    Text,
-    Title,
-} from '@mantine/core';
-import type { ReactElement } from 'react';
+import { Modal } from '@mantine/core';
+import { useId, type FormEvent, type ReactElement } from 'react';
 
-import type {
-    ConnectionProviderId,
-    DetectionModelMessage,
-} from '@/shared/messages';
+import { translator } from '@/shared/i18n/translator';
+import { buildOpenRouterModelId } from '@/shared/detection-models';
+import type { DetectionModelMessage } from '@/shared/messages';
+import { PROVIDER_ID } from '@/shared/providers';
 
 /**
- * Model selector state and callbacks supplied by the options container.
+ * Model card state and callbacks supplied by the options container.
  */
 type ModelSelectionPanelProps = {
     activeModelId: string;
     models: DetectionModelMessage[];
-    missingConnectionProviderId: ConnectionProviderId | null;
+    customOpenRouterModels: string[];
+    removeBusySlug: string | null;
     onModelChange(modelId: string): void;
-    onOpenConnection(providerId: ConnectionProviderId): void;
+    onAddModel(): void;
+    onRemoveCustomModel(slug: string): void;
 };
 
 /**
- * Primary model-first detection selector for the options page.
+ * One provider choice derived from the model catalog.
+ */
+type ProviderOption = {
+    id: string;
+    label: string;
+};
+
+/**
+ * Providers in catalog order, one entry each; the catalog is model-first, so
+ * the provider list is whatever the available models belong to.
  *
- * @param props - Available models and active model callbacks.
- * @returns Model selection panel.
+ * @param models - Detection model catalog.
+ * @returns Distinct providers.
+ */
+export function getProviderOptions(
+    models: readonly DetectionModelMessage[],
+): ProviderOption[] {
+    const seen = new Map<string, ProviderOption>();
+    for (const model of models) {
+        if (!seen.has(model.providerId)) {
+            seen.set(model.providerId, {
+                id: model.providerId,
+                label: model.providerLabel,
+            });
+        }
+    }
+    return [...seen.values()];
+}
+
+/**
+ * Model card from the design: provider and model pickers side by side, with
+ * the OpenRouter custom-model actions under them. Switching the provider
+ * selects that provider's first model, because the stored choice is a model.
+ *
+ * @param props - Catalog, selection and callbacks.
+ * @returns Model card.
  */
 export function ModelSelectionPanel(
     props: ModelSelectionPanelProps,
 ): ReactElement {
+    const idPrefix = useId();
     const activeModel = props.models.find(
         (model) => model.id === props.activeModelId,
     );
-    const missingProvider = props.missingConnectionProviderId;
+    const providerId = activeModel?.providerId ?? props.models[0]?.providerId;
+    const providerModels = props.models.filter(
+        (model) => model.providerId === providerId,
+    );
+    const activeCustomSlug = props.customOpenRouterModels.find(
+        (slug) => buildOpenRouterModelId(slug) === props.activeModelId,
+    );
 
     return (
-        <Paper p="md" radius="md" withBorder>
-            <Stack gap="md">
-                <Stack gap={4}>
-                    <Title order={2} size="h4">
-                        Detection model
-                    </Title>
-                    <Text size="sm" c="dimmed">
-                        Choose the model TopSkip uses to detect promo segments.
-                    </Text>
-                </Stack>
-                <Select
-                    label="Model"
-                    data={props.models.map((model) => ({
-                        value: model.id,
-                        label: `${model.label} · ${model.providerLabel}`,
-                    }))}
-                    value={props.activeModelId}
-                    onChange={(value) => {
-                        if (value !== null) {
-                            props.onModelChange(value);
-                        }
-                    }}
-                />
-                {activeModel ? (
-                    <Group gap="xs">
-                        <Badge variant="light">
-                            {activeModel.providerLabel}
-                        </Badge>
-                        <Text size="sm" c="dimmed">
-                            {activeModel.requiresConnection
-                                ? 'Uses a saved API key from Connections.'
-                                : 'No external API key required.'}
-                        </Text>
-                    </Group>
-                ) : null}
-                {missingProvider ? (
-                    <Alert color="yellow" title="Connection required">
-                        <Group justify="space-between" gap="sm">
-                            <Text size="sm">
-                                Selected model needs an API key before detection
-                                can run.
-                            </Text>
-                            <Button
-                                size="xs"
-                                variant="light"
-                                onClick={() => {
-                                    props.onOpenConnection(missingProvider);
-                                }}
-                            >
-                                Open connection
-                            </Button>
-                        </Group>
-                    </Alert>
-                ) : null}
-            </Stack>
-        </Paper>
+        <section className="ts-card" data-testid="options-model-card">
+            <h2>{translator.getMessage('options_model_heading')}</h2>
+            <div className="ts-field-grid">
+                <div className="ts-field">
+                    <label htmlFor={`${idPrefix}-provider`}>
+                        {translator.getMessage('options_provider_label')}
+                    </label>
+                    <select
+                        id={`${idPrefix}-provider`}
+                        className="ts-input"
+                        value={providerId}
+                        onChange={(event) => {
+                            const first = props.models.find(
+                                (model) =>
+                                    model.providerId === event.target.value,
+                            );
+                            if (first !== undefined) {
+                                props.onModelChange(first.id);
+                            }
+                        }}
+                    >
+                        {getProviderOptions(props.models).map((provider) => (
+                            <option key={provider.id} value={provider.id}>
+                                {provider.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div className="ts-field">
+                    <label htmlFor={`${idPrefix}-model`}>
+                        {translator.getMessage('options_model_label')}
+                    </label>
+                    <select
+                        id={`${idPrefix}-model`}
+                        className="ts-input ts-num"
+                        value={props.activeModelId}
+                        onChange={(event) => {
+                            props.onModelChange(event.target.value);
+                        }}
+                    >
+                        {providerModels.map((model) => (
+                            <option key={model.id} value={model.id}>
+                                {model.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+            {providerId === PROVIDER_ID.OpenRouter ? (
+                <div className="ts-button-row ts-button-row-tight">
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-ghost ts-btn-flush"
+                        onClick={() => {
+                            props.onAddModel();
+                        }}
+                    >
+                        {`+ ${translator.getMessage('options_add_model_link')}`}
+                    </button>
+                    {activeCustomSlug === undefined ? null : (
+                        <button
+                            type="button"
+                            className="ts-btn ts-btn-ghost"
+                            disabled={props.removeBusySlug === activeCustomSlug}
+                            onClick={() => {
+                                props.onRemoveCustomModel(activeCustomSlug);
+                            }}
+                        >
+                            {translator.getMessage('options_remove_model')}
+                        </button>
+                    )}
+                </div>
+            ) : null}
+            <p className="ts-hint">
+                {translator.getMessage(
+                    activeModel?.requiresConnection === false
+                        ? 'options_model_no_key'
+                        : 'options_model_uses_key',
+                )}
+            </p>
+        </section>
+    );
+}
+
+/**
+ * Add-model dialog from the design. The model ID is checked by the
+ * background before it is saved, and errors stay inside the dialog.
+ *
+ * @param props - Dialog state and callbacks.
+ * @returns Modal dialog.
+ */
+export function AddModelDialog(props: {
+    opened: boolean;
+    draft: string;
+    busy: boolean;
+    error: string | null;
+    onDraftChange(value: string): void;
+    onSubmit(): void;
+    onClose(): void;
+}): ReactElement {
+    const idPrefix = useId();
+    const onSubmit = (event: FormEvent): void => {
+        event.preventDefault();
+        props.onSubmit();
+    };
+    return (
+        <Modal
+            opened={props.opened}
+            onClose={() => {
+                props.onClose();
+            }}
+            title={translator.getMessage('options_add_model_title')}
+            centered
+            classNames={{ content: 'ts-dialog', title: 'ts-dialog-title' }}
+        >
+            <form onSubmit={onSubmit} noValidate>
+                <div className="ts-field">
+                    <label htmlFor={`${idPrefix}-slug`}>
+                        {translator.getMessage('options_custom_model_label')}
+                    </label>
+                    <input
+                        id={`${idPrefix}-slug`}
+                        className="ts-input ts-num"
+                        data-autofocus
+                        value={props.draft}
+                        placeholder={translator.getMessage(
+                            'options_custom_model_placeholder',
+                        )}
+                        aria-describedby={`${idPrefix}-help ${idPrefix}-error`}
+                        aria-invalid={props.error === null ? undefined : true}
+                        onChange={(event) => {
+                            props.onDraftChange(event.target.value);
+                        }}
+                    />
+                </div>
+                <p className="ts-hint" id={`${idPrefix}-help`}>
+                    {translator.getMessage('options_add_model_help')}
+                </p>
+                <p
+                    className="ts-feedback ts-feedback-error"
+                    id={`${idPrefix}-error`}
+                    role="status"
+                >
+                    {props.error}
+                </p>
+                <div className="ts-dialog-actions">
+                    <button
+                        type="button"
+                        className="ts-btn ts-btn-secondary"
+                        onClick={() => {
+                            props.onClose();
+                        }}
+                    >
+                        {translator.getMessage('options_cancel_button')}
+                    </button>
+                    <button
+                        type="submit"
+                        className="ts-btn ts-btn-primary"
+                        disabled={props.busy || props.draft.trim() === ''}
+                    >
+                        {translator.getMessage('options_add_button')}
+                    </button>
+                </div>
+            </form>
+        </Modal>
     );
 }

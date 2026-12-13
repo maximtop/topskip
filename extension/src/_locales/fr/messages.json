@@ -27,10 +27,6 @@
         "message": "Onglet actif : ",
         "description": "Prefix before the detection status line in the popup. Includes trailing space."
     },
-    "popup_open_settings": {
-        "message": "Ouvrir les paramètres (OpenRouter)",
-        "description": "Button in the popup that opens the options page"
-    },
     "popup_reliability_notice_title": {
         "message": "Avertissement sur la fiabilité",
         "description": "Title for the yellow alert box in the popup"
@@ -42,146 +38,6 @@
     "popup_reliability_notice_body_2": {
         "message": "Si le saut automatique cesse de fonctionner, veuillez signaler le problème là où vous avez installé cette extension (par exemple dans les options d’assistance du Chrome Web Store, si vous l’avez installée depuis cette plateforme).",
         "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "LLM non configuré",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "Indisponible",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "Analyse en cours…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "Segments promotionnels détectés",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "Aucune promotion détectée",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "Erreur de détection",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "Sous-titres",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "Récupération des sous-titres",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip lit les sous-titres horodatés de cette vidéo.",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "Récupération des sous-titres de la vidéo…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "L’analyse des promotions commencera dès que les sous-titres seront prêts.",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "Serveur",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "Analyse serveur en attente",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip a demandé au serveur d’analyser cette vidéo.",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "L’analyse serveur est en cours.",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "Le saut commencera dès que le backend TopSkip disposera de segments promotionnels situés plus loin dans la lecture.",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "Serveur",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "Analyse serveur indisponible",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip n’a pas pu utiliser le serveur pour cette vidéo.",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "Échec de l’analyse serveur.",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "Le serveur TopSkip n’a pas renvoyé de réponse exploitable. La lecture continue sans saut des segments promotionnels détectés par le serveur.",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "Cache serveur",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "Les segments détectés par le serveur sont prêts",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip a reçu du serveur des segments promotionnels mis en cache.",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "Résultat trouvé dans le cache serveur.",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "Serveur",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "Analyse serveur terminée",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip a vérifié le résultat du serveur pour cette vidéo.",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "Aucun segment promotionnel détecté par le serveur.",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "La lecture continue normalement, sauf si des résultats serveur ultérieurs ajoutent des segments.",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "Serveur",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "Analyse serveur indisponible",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "Le serveur TopSkip n’a pas pu produire de résultat pour cette vidéo.",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "L’analyse serveur est indisponible.",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "La lecture continue sans saut des segments promotionnels détectés par le serveur.",
-        "description": "Popup body shown when server analysis is unavailable."
     },
     "options_heading": {
         "message": "TopSkip — Détection des promotions par LLM",
@@ -212,20 +68,12 @@
         "description": "Shown below API key input when no key has been saved"
     },
     "options_model_label": {
-        "message": "Modèle",
+        "message": "Modèle d’analyse",
         "description": "Label for the model select dropdown on the options page"
     },
     "options_model_description": {
         "message": "Préréglages intégrés et modèles que vous avez ajoutés ci-dessous.",
         "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "Ajouter un modèle",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "Saisissez un identifiant de modèle OpenRouter (par exemple vendor/model), puis cliquez sur Ajouter pour le conserver lors des prochaines sessions. Cette action est différente de l’option Enregistrer ci-dessous.",
-        "description": "Help text for the custom model input section"
     },
     "options_custom_model_label": {
         "message": "Identifiant de modèle personnalisé",
@@ -242,10 +90,6 @@
     "options_your_models_heading": {
         "message": "Vos modèles ajoutés",
         "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "Supprimer",
-        "description": "Button to remove a custom model from the list"
     },
     "options_saved": {
         "message": "Enregistré.",
@@ -295,21 +139,9 @@
         "message": "Échec de l’enregistrement des préférences",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "Aucun modèle personnalisé enregistré pour le moment.",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
-        "message": "Connexions",
+        "message": "Connexion",
         "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "Enregistrez et testez les clés API des modèles cloud.",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "Requis pour le modèle sélectionné",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
     },
     "options_connection_key_saved": {
         "message": "Clé enregistrée",
@@ -324,7 +156,7 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "Tester",
+        "message": "Tester la connexion",
         "description": "Button that validates a provider API key in the connections section."
     },
     "options_connection_key_valid": {
@@ -367,17 +199,9 @@
         "message": "Mode d’analyse",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "TopSkip Server",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "Utilise l’analyse TopSkip et les résultats partagés mis en cache.",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "BYOK privé",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "Utilise le fournisseur que vous avez configuré dans cette extension.",
@@ -395,145 +219,9 @@
         "message": "Impossible de changer le mode d’analyse.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "Mode d’analyse",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "TopSkip Server",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "BYOK privé",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "Configuration requise",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "Configuration du BYOK privé requise",
+        "message": "Terminez la configuration",
         "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "Configurez %provider% dans les paramètres avant de lancer l’analyse des promotions.",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "L’analyse reste chez le fournisseur que vous avez configuré et n’est pas partagée avec TopSkip.",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "Cette vidéo n’a pas pu être analysée",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "Vos paramètres TopSkip fonctionnent.",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip n’a pas pu traiter cette vidéo.",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "La lecture continue sans saut des segments promotionnels détectés par le serveur.",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "TopSkip Server est temporairement surchargé",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "Vos paramètres fonctionnent. Réessayez plus tard.",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "La capacité du serveur est temporairement indisponible.",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "Réessayez cette vidéo plus tard.",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "Réessayez dans %seconds% secondes.",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "Erreur de TopSkip Server",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "Le problème vient du serveur TopSkip, et non de vos paramètres.",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "Le serveur n’a pas pu analyser cette vidéo.",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "La lecture continue normalement. Vous pouvez signaler cette erreur sur GitHub.",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "Mettre TopSkip à jour",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "Cette version du serveur nécessite une extension plus récente.",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "Une mise à jour de l’extension est requise.",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "Mettez TopSkip à jour et réessayez cette vidéo.",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "Sous-titres",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "Impossible de lire les sous-titres",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip n’a pas pu extraire de sous-titres horodatés exploitables de cette vidéo.",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "Échec de l’extraction des sous-titres.",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "Rechargez la vidéo et réessayez.",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "Interrompue",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "L’analyse n’a pas pu continuer",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip n’a pas pu terminer l’analyse de cette vidéo.",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "Rechargez la vidéo ou la page pour réessayer.",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "La lecture continue normalement, mais les segments promotionnels détectés par le serveur ne seront pas ignorés.",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "Indisponible",
-        "description": "Popup badge when current extension status cannot be read."
     },
     "popup_status_unavailable_title": {
         "message": "Statut indisponible",
@@ -542,14 +230,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip n’a pas pu actualiser son état.",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "Impossible de charger le statut de TopSkip.",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "Statut indisponible",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "Mise à jour du statut retardée",
@@ -563,164 +243,624 @@
         "message": "Signaler si ce résultat semble incorrect",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "Apparence",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "Diagnostic",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "À propos",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "Sections des paramètres",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "À propos de TopSkip",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "Saute automatiquement les segments sponsorisés et promotionnels détectés sur YouTube.",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
         "message": "Version",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "Journal de débogage",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "Enregistre les vidéos YouTube que vous avez regardées et quand (identifiants de vidéo, heures, numéros d’onglet), ainsi que la version de l’extension et du navigateur, le système d’exploitation, la langue, le mode d’analyse et le modèle. Jamais de sous-titres, transcriptions, clés, jetons, cookies ni URL. Les fenêtres de navigation privée ne sont pas journalisées.",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "Stocké localement jusqu’à %cap% (les entrées les plus anciennes sont remplacées) et conservé jusqu’à la prochaine activation du journal de débogage. Pour le supprimer, activez puis désactivez le journal de débogage.",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "Copiez le journal et collez-le dans votre ticket GitHub ou votre message à l’assistance. Rien n’est envoyé automatiquement.",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "L’activation du journal de débogage supprime le journal enregistré et en démarre un nouveau.",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "Chargement du diagnostic…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "Journal de débogage activé depuis le %since%",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "Journal de débogage désactivé le %time% — %count% événements enregistrés, %size%",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "Journal de débogage désactivé — aucun journal enregistré",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "Le diagnostic n’est pas disponible pour le moment.",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "Réessayer",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "Impossible de modifier le journal de débogage — réessayez",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "Événements : %count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "Taille : %size% sur %cap%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "Remplacés : %count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "Ignorés : %count% (navigation privée %incognito%, regroupés %coalesced%, plafond %ceiling%, injoignables %unreachable%, perdus %lost%)",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "Journal récent",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "Aperçu du journal de débogage",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "Affichage des derniers %shown% sur %total%",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "Copier le journal",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "Télécharger le journal",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "Journal copié dans le presse-papiers",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "Impossible de copier le journal — réessayez ou utilisez Télécharger le journal",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "Impossible de lire le journal — réessayez",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "Téléchargement lancé",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
+        "message": "Débogage activé",
         "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+    },
+    "popup_auto_skip_save_error": {
+        "message": "Impossible d’enregistrer le réglage du saut automatique. Réessayez.",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "Chargement du statut…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_loading_sub": {
+        "message": "TopSkip lit l’onglet actuel.",
+        "description": "Secondary line while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "Le saut automatique est en pause",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "Réactivez le saut automatique pour sauter à nouveau les segments sponsorisés.",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_paused_note": {
+        "message": "Rien ne sera sauté tant que vous ne l’aurez pas réactivé.",
+        "description": "Popup note under the timeline when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "Ouvrez une vidéo YouTube",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip démarre sur la page d’une vidéo. Les résultats s’afficheront ici.",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "Récupération des sous-titres",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "Étape 1 sur 3. La vidéo peut continuer.",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "La chronologie se remplit dès que les sous-titres sont prêts.",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "Recherche des segments sponsorisés",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "Étape 2 sur 3. Le saut automatique démarre une fois l’analyse terminée.",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "Sous-titres récupérés. Mise en correspondance avec la chronologie.",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "Aucun segment sponsorisé sur cette chronologie|%count% segment sponsorisé sur la chronologie|%count% segments sponsorisés sur la chronologie",
+        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+    },
+    "popup_found_sub": {
+        "message": "%total% au total, sautés automatiquement",
+        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+    },
+    "popup_no_segments_title": {
+        "message": "Aucun segment sponsorisé",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "Cette vidéo a été vérifiée. Il n’y a rien à sauter.",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "Une partie de cette vidéo n’a pas pu être vérifiée.",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "Segment sponsorisé %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% s",
+        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "Impossible de lire les sous-titres",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "Rechargez la page de la vidéo pour récupérer à nouveau les sous-titres.",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "Sans sous-titres, la chronologie ne peut pas se remplir.",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "L’analyse a été interrompue",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "Rechargez la page de la vidéo pour la relancer. La lecture continue normalement.",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "Vérification des sponsors indisponible",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "Le problème vient du serveur TopSkip. La lecture continue normalement.",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "Le serveur TopSkip est surchargé",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "Vos paramètres fonctionnent. Réessayez plus tard.",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "Vos paramètres fonctionnent. Réessayez dans %seconds% s.",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "Mettez à jour TopSkip",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "Cette version du serveur nécessite une version plus récente de l’extension.",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "Impossible d’analyser cette vidéo",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "Vos paramètres fonctionnent. La lecture continue normalement.",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "Ajoutez votre clé API",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "%provider% a besoin d’une clé API pour lancer l’analyse.",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "Autorisez l’accès au fournisseur",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "%provider% reste inaccessible tant que vous n’autorisez pas l’accès à %host% dans les paramètres.",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "Choisissez un modèle et connectez-le dans les paramètres.",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "L’analyse reste chez votre fournisseur et n’est pas envoyée à TopSkip.",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "Téléchargez le modèle Chrome",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "Gemini Nano n’est pas encore sur cet appareil. Lancez le téléchargement dans les paramètres.",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "Téléchargement du modèle Chrome",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "Gemini Nano est en cours de téléchargement. L’analyse démarrera dès qu’il sera prêt.",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "Modèle Chrome indisponible",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "Cet appareil ne remplit pas les exigences de Chrome. Choisissez un autre modèle dans les paramètres.",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "Échec de l’analyse",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "Votre fournisseur n’a pas pu analyser cette vidéo. Vérifiez le modèle et la clé dans les paramètres.",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "Analyse indisponible",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "Aucun résultat n’est disponible pour cette vidéo pour le moment.",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "Recharger la page",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "Relancer l’analyse",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "Paramètres d’analyse",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "Serveur",
+        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+    },
+    "popup_route_byok": {
+        "message": "Votre clé API ou modèle local",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "Paramètres",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "Journal",
+        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "Durée de la vidéo : %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "Lecture à %position% sur %duration%",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "Paramètres de l’extension",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "Paramètres",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "Les modifications sont enregistrées automatiquement",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "Analyse",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "Choisissez où TopSkip recherche les segments sponsorisés.",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "Un thème pour la fenêtre contextuelle et les paramètres.",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "Un journal local pour analyser les problèmes.",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "Version et plateforme.",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "Serveur TopSkip",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "Prêt à l’emploi. Aucune clé API requise.",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "Votre clé API ou modèle local",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "Votre fournisseur ou un modèle dans Chrome",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "Traitement des sous-titres",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "Où",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "Serveur TopSkip → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "Modèle",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "Géré par le service TopSkip",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "Données envoyées",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "Sous-titres de la vidéo en cours",
+        "description": "Value: only the current video's captions are sent."
+    },
+    "options_processing_key": {
+        "message": "Clé API",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "Non requise",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "Les sous-titres servent à trouver les segments sponsorisés. Les résultats d’analyse sont mis en cache.",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "Modèle",
+        "description": "Settings card heading for choosing the AI model."
+    },
+    "options_model_uses_key": {
+        "message": "Utilise une clé API enregistrée dans Connexions.",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "Aucune clé API requise.",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "Clé API %provider%",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "Impossible de changer de modèle.",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "Impossible de vérifier l’identifiant du modèle.",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "Modèle du navigateur",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in analyse les sous-titres sur cet appareil. Aucune clé API requise.",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "Prêt sur cet appareil",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "Téléchargement requis",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "Téléchargement…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "Non pris en charge sur cet appareil",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "Télécharger le modèle",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "Thème de l’interface",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "Le thème s’applique à la fenêtre contextuelle et aux paramètres.",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "Clair",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "Surfaces claires",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "Sombre",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "Pour les environnements sombres",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "Système",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "Suit votre appareil",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "Aa",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "Thème appliqué",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "Impossible d’enregistrer le thème. Réessayez.",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "Langue de l’interface",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "Suit la langue de votre navigateur.",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "Plateforme",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Extension Chrome",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "Fournisseur",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "Ajouter un modèle",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "Supprimer ce modèle",
+        "description": "Button that removes the selected custom OpenRouter model from the list."
+    },
+    "options_add_model_title": {
+        "message": "Ajouter un modèle personnalisé",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "Saisissez un identifiant de modèle OpenRouter au format vendor/model. Il est vérifié avant d’être ajouté.",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "Annuler",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "La clé et l’accès au fournisseur se configurent séparément.",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "Accès au fournisseur",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "Limite de l’extension : %cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "Aucune entrée dans le journal pour l’instant",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "Activez la journalisation, puis répétez l’action qui a causé le problème.",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "Ouvrir la fenêtre contextuelle",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
     }
 }

@@ -121,6 +121,7 @@ describe('PrefsPortHub', () => {
             providerId: 'openrouter',
             activeModelId: 'openrouter:test/model',
             analysisMode: 'server',
+            theme: 'system',
         });
 
         const expected = {
@@ -130,6 +131,7 @@ describe('PrefsPortHub', () => {
                 providerId: 'openrouter',
                 activeModelId: 'openrouter:test/model',
                 analysisMode: 'server',
+                theme: 'system',
             },
         };
         expect(m1.port.postMessage).toHaveBeenCalledWith(expected);
@@ -148,6 +150,7 @@ describe('PrefsPortHub', () => {
             providerId: 'openrouter',
             activeModelId: 'openrouter:test/model',
             analysisMode: 'server',
+            theme: 'system',
         });
         expect(m1.port.postMessage).toHaveBeenCalledOnce();
         expect(m2.port.postMessage).not.toHaveBeenCalled();

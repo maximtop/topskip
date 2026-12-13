@@ -70,3 +70,42 @@ describe('locale text budgets', () => {
         ).toBe(true);
     });
 });
+
+/**
+ * Plural-form counts @adguard/translate expects per locale; a wrong count
+ * makes `getPlural` throw and blanks the popup.
+ */
+const PLURAL_FORM_COUNT: Record<string, number> = {
+    ar: 6,
+    de: 3,
+    en: 3,
+    es: 3,
+    fr: 3,
+    hi: 2,
+    id: 2,
+    it: 3,
+    ja: 2,
+    ko: 2,
+    nl: 3,
+    pl: 4,
+    pt_BR: 3,
+    ru: 4,
+    th: 2,
+    tr: 2,
+    uk: 4,
+    vi: 2,
+    zh_CN: 2,
+    zh_TW: 2,
+};
+const PLURAL_KEYS = ['popup_found_title'];
+
+describe('locale plural forms', () => {
+    it.each(AVAILABLE_LOCALES)('%s has the plural form count its rules need', (locale) => {
+        for (const key of PLURAL_KEYS) {
+            const { message } = readLocaleEntry(locale, key);
+            expect(message.split('|'), `${locale} ${key}`).toHaveLength(
+                PLURAL_FORM_COUNT[locale] ?? 0,
+            );
+        }
+    });
+});

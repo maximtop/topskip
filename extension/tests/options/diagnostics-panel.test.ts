@@ -161,7 +161,7 @@ describe('DiagnosticsPanel', () => {
         expect(html).toContain('Debug logging off — no log stored');
         const switchTag = openingTag(html, 'options-debug-log-switch');
         expect(switchTag).toContain('role="switch"');
-        expect(switchTag).not.toContain('checked=""');
+        expect(switchTag).toContain('aria-checked="false"');
         expect(switchTag).not.toContain('disabled=""');
         expect(html).toContain('>Debug logging<');
         expect(openingTag(html, 'options-debug-log-copy')).toContain('disabled=""');
@@ -180,7 +180,7 @@ describe('DiagnosticsPanel', () => {
             preview: PREVIEW,
         });
 
-        expect(openingTag(html, 'options-debug-log-switch')).toContain('checked=""');
+        expect(openingTag(html, 'options-debug-log-switch')).toContain('aria-checked="true"');
         expect(openingTag(html, 'options-debug-log-status')).toContain('role="status"');
         expect(html).toContain('Debug logging on since ');
         expect(html).toContain('Events: 42');

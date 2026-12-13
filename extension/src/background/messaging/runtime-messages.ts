@@ -3,10 +3,12 @@ import {
     type GetPrefsResponse,
     type SetAnalysisModeResponse,
     type SetPrefsResponse,
+    type SetThemeResponse,
 } from '@/shared/messages';
 import {
     ANALYSIS_MODE,
     type AnalysisMode,
+    type ThemePreference,
     type UserPreferences,
 } from '@/shared/constants';
 import { DEBUG_LOG_EVENT } from '@/shared/debug-log-events';
@@ -75,6 +77,27 @@ export class PrefsRuntimeMessages {
             const current = await PrefsSyncStorage.load();
             const prefs = { ...current, analysisMode };
             PrefsRuntimeMessages.abortSupersededLocalAnalysis(current, prefs);
+            await PrefsRuntimeMessages.saveAndBroadcast(prefs);
+            return { ok: true, prefs };
+        } catch (e) {
+            return { ok: false, error: getErrorMessage(e) };
+        }
+    }
+
+    /**
+     * Stores the interface theme next to the other prefs so the popup and
+     * options page read one value and follow each other's changes live.
+     *
+     * @param theme - Theme picked on the options page.
+     * @returns Saved preference snapshot or a normalized persistence error.
+     */
+    static async handleSetTheme(
+        theme: ThemePreference,
+    ): Promise<SetThemeResponse> {
+        await PrefsSyncStorage.ready();
+        try {
+            const current = await PrefsSyncStorage.load();
+            const prefs = { ...current, theme };
             await PrefsRuntimeMessages.saveAndBroadcast(prefs);
             return { ok: true, prefs };
         } catch (e) {

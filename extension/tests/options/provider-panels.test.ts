@@ -8,15 +8,14 @@ vi.mock('@/shared/browser', () => ({
         i18n: {
             getMessage: vi.fn((key: string) => {
                 const messages: Record<string, string> = {
-                    options_section_general: 'General',
-                    options_section_detection: 'Detection',
+                    popup_heading: 'TopSkip',
+                    options_section_analysis: 'Analysis',
                     options_section_appearance: 'Appearance',
-                    options_section_shortcuts: 'Shortcuts',
                     options_section_diagnostics: 'Diagnostics',
                     options_section_about: 'About',
                     options_sidebar_nav_aria: 'Settings sections',
-                    options_placeholder_notice:
-                        '%section% settings are visible for navigation preview, but not configurable yet.',
+                    options_about_platform: 'Platform',
+                    options_about_platform_value: 'Chrome extension',
                     options_about_heading: 'About TopSkip',
                     options_about_description:
                         'Automatically skip detected sponsor and promo segments on YouTube.',
@@ -40,7 +39,6 @@ import { OpenRouterConfigPanel } from '@/options/OpenRouterConfigPanel';
 import {
     AboutSettingsSection,
     OptionsSidebar,
-    PlaceholderSettingsSection,
     ProviderChoiceCards,
     getOptionsSectionLabel,
     parseOptionsSectionHash,
@@ -157,66 +155,45 @@ describe('OptionsSidebar', () => {
     it('renders every section in order with the active one marked', () => {
         const html = renderWithMantine(
             createElement(OptionsSidebar, {
-                activeSection: 'general',
+                activeSection: 'analysis',
                 onSectionChange: () => {},
             }),
         );
 
         expect(html).toContain('TopSkip');
         expect(html).toContain('aria-label="Settings sections"');
-        const order = [
-            'General',
-            'Detection',
-            'Appearance',
-            'Shortcuts',
-            'Diagnostics',
-            'About',
-        ].map((label) => html.indexOf(`>${label}<`));
+        const order = ['Analysis', 'Appearance', 'Diagnostics', 'About'].map(
+            (label) => html.indexOf(`>${label}<`),
+        );
         expect(order.every((index) => index >= 0)).toBe(true);
         expect(order).toEqual([...order].sort((a, b) => a - b));
         expect(html).toContain('aria-current="page"');
-        expect(html).not.toContain('Setup guide');
+        expect(html).not.toContain('Shortcuts');
     });
 });
 
 describe('parseOptionsSectionHash', () => {
     it('resolves known section hashes and rejects everything else', () => {
+        expect(parseOptionsSectionHash('#analysis')).toBe('analysis');
+        expect(parseOptionsSectionHash('#appearance')).toBe('appearance');
         expect(parseOptionsSectionHash('#diagnostics')).toBe('diagnostics');
         expect(parseOptionsSectionHash('#about')).toBe('about');
         expect(parseOptionsSectionHash('diagnostics')).toBe('diagnostics');
         expect(parseOptionsSectionHash('#nope')).toBeNull();
+        expect(parseOptionsSectionHash('#shortcuts')).toBeNull();
         expect(parseOptionsSectionHash('')).toBeNull();
         expect(parseOptionsSectionHash('#')).toBeNull();
+    });
+
+    it('keeps the old General deep link working', () => {
+        expect(parseOptionsSectionHash('#general')).toBe('analysis');
     });
 });
 
 describe('getOptionsSectionLabel', () => {
     it('returns the localized label for a section', () => {
         expect(getOptionsSectionLabel('diagnostics')).toBe('Diagnostics');
-        expect(getOptionsSectionLabel('general')).toBe('General');
-    });
-});
-
-describe('PlaceholderSettingsSection', () => {
-    it('renders safe placeholder copy for Detection', () => {
-        const html = renderWithMantine(
-            createElement(PlaceholderSettingsSection, {
-                sectionId: 'detection',
-            }),
-        );
-
-        expect(html).toContain('Detection');
-        expect(html).toContain(
-            'Detection settings are visible for navigation preview, but not configurable yet.',
-        );
-    });
-
-    it('no longer accepts the Diagnostics section', () => {
-        const props: Parameters<typeof PlaceholderSettingsSection>[0] = {
-            // @ts-expect-error — Diagnostics has a real section now.
-            sectionId: 'diagnostics',
-        };
-        expect(props.sectionId).toBe('diagnostics');
+        expect(getOptionsSectionLabel('analysis')).toBe('Analysis');
     });
 });
 
@@ -232,6 +209,7 @@ describe('AboutSettingsSection', () => {
         expect(html).toContain('Automatically skip detected sponsor');
         expect(html).toContain('Version');
         expect(html).toContain('v2.3.4');
+        expect(html).toContain('Chrome extension');
     });
 });
 

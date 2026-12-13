@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Enable promo skip (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Enable auto-skip",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Active tab: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "Reliability notice",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip may rely on parts of YouTube's site that are not a documented public API—the same general area the YouTube web client uses. There is no guarantee that auto-skip will keep working if YouTube changes how the page behaves.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "If it stops working, please report it where you installed this extension (for example the Chrome Web Store support options, if you installed it from there).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — LLM promo detection",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Configure OpenRouter for transcript analysis. The API key is stored only in this browser profile (extension local storage).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "Enable LLM promo detection",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "OpenRouter API key",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Saved key: %mask% - leave blank to keep it.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "No key saved yet.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "Analysis model",
         "description": "Label of the model picker in the BYOK Model card."
-    },
-    "options_model_description": {
-        "message": "Built-in presets and models you added below.",
-        "description": "Help text below the model select dropdown"
     },
     "options_custom_model_label": {
         "message": "Custom model id",
@@ -87,25 +35,9 @@
         "message": "Add",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Your added models",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "Saved.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Save",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Reload",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "Save applies the detection toggle, API key (if changed), and the selected model. Use Add to store extra model ids in your list.",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "Failed to load settings",
@@ -206,10 +138,6 @@
     "options_analysis_mode_byok_privacy": {
         "message": "Your watched video ID and analysis result are not sent to TopSkip Server. TopSkip Server is never used as a fallback in this mode.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
-    },
-    "options_analysis_mode_setup_required": {
-        "message": "Setup required: choose a provider and configure the selected model before using Private BYOK.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
     },
     "options_analysis_mode_save_error": {
         "message": "Could not change analysis mode.",

@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "تفعيل تخطي المقاطع الترويجية (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "تمكين التخطي التلقائي",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "علامة التبويب النشطة: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "تنبيه بشأن الموثوقية",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "قد يعتمد TopSkip على أجزاء من موقع YouTube لا تندرج ضمن API عام موثّق، وهي المنطقة نفسها التي يستخدمها عميل YouTube على الويب. إذا غيّر YouTube طريقة عمل الصفحة، فقد يتوقف التخطي التلقائي.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "إذا توقفت الميزة، فأبلغ عن المشكلة في المكان الذي ثبّتَّ منه الإضافة (مثل خيارات الدعم في Chrome Web Store إذا ثبّتَّها منه).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — اكتشاف المقاطع الترويجية باستخدام LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "اضبط OpenRouter لتحليل الترجمة النصية. يُخزَّن مفتاح API في ملف تعريف المتصفح هذا فقط (ضمن التخزين المحلي للإضافة).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "تفعيل اكتشاف المقاطع الترويجية باستخدام LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "مفتاح API لـ OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "المفتاح المحفوظ: %mask% — اترك الحقل فارغًا للاحتفاظ به.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "لم يتم حفظ أي مفتاح حتى الآن.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "نموذج التحليل",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "الإعدادات المسبقة المدمجة والنماذج التي أضفتها أدناه.",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "معرف النموذج المخصص",
@@ -87,25 +35,9 @@
         "message": "إضافة",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "النماذج التي أضفتها",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "تم الحفظ.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "حفظ",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "إعادة تحميل",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "يطبّق زر «حفظ» إعداد الاكتشاف ومفتاح API إذا تغيّر والنموذج المحدد. استخدم «إضافة» لحفظ معرّفات نماذج أخرى في قائمتك.",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "فشل تحميل الإعدادات",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "الاتصال",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "تم حفظ المفتاح",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "اختبار الاتصال",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "المفتاح صالح.",
@@ -207,17 +139,13 @@
         "message": "لا يُرسل معرّف الفيديو الذي شاهدته ولا نتيجة التحليل إلى خادم TopSkip. ولا يُستخدم خادم TopSkip أبدًا كخيار احتياطي في هذا الوضع.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "الإعداد مطلوب: اختر مزوّدًا واضبط النموذج المحدد قبل استخدام BYOK الخاص.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "لا يمكن تغيير وضع التحليل.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "أكمل الإعداد",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "الحالة غير متاحة",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "لا توجد مقاطع رعاية على هذا المخطط الزمني|%count% مقطع رعاية على المخطط الزمني|%count% مقطعا رعاية على المخطط الزمني|%count% مقاطع رعاية على المخطط الزمني|%count% مقطع رعاية على المخطط الزمني|%count% مقطع رعاية على المخطط الزمني",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "الإجمالي %total%، تُتخطّى تلقائيًا",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "لا توجد مقاطع رعاية",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds% ث",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "تعذّرت قراءة الترجمة المصاحبة",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "الخادم",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "مفتاح API الخاص بك أو نموذج محلي",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "السجل",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "مدة الفيديو %duration%",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "النموذج",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "يستخدم مفتاح API محفوظًا في قسم «الاتصالات».",

@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "プロモーションのスキップを有効にする（YouTube）",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "自動スキップを有効にする",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "アクティブなタブ: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "信頼性に関する注意",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip は、公開 API として文書化されていない YouTube サイトの一部（YouTube ウェブクライアントが使用する領域と同様の部分）に依存する場合があります。YouTube がページの動作を変更した場合、自動スキップが引き続き機能する保証はありません。",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "動作しなくなった場合は、この拡張機能をインストールした場所から報告してください（Chrome Web Store からインストールした場合は、同ストアのサポートオプションなど）。",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — LLM プロモーション検出",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "文字起こし解析用に OpenRouter を設定します。API キーは、このブラウザープロファイル（拡張機能のローカルストレージ）にのみ保存されます。",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "LLM プロモーション検出を有効にする",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "OpenRouter API キー",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "保存済みのキー: %mask% - そのまま使用する場合は空欄にしてください。",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "保存済みのキーはまだありません。",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "解析モデル",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "組み込みプリセットと、下で追加したモデルです。",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "カスタムモデル ID",
@@ -87,25 +35,9 @@
         "message": "追加",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "追加したモデル",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "保存しました。",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "保存",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "再読み込み",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "［保存］を押すと、検出のオン/オフ、API キー（変更した場合）、選択したモデルが適用されます。モデル ID をリストに追加するには［追加］を使用してください。",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "設定を読み込めませんでした",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "接続",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "キーを保存しました",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "接続をテスト",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "キーは有効です。",
@@ -207,17 +139,13 @@
         "message": "視聴した動画 ID と解析結果は TopSkip サーバーに送信されません。このモードでは TopSkip サーバーがフォールバックとして使用されることはありません。",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "設定が必要です: プライベート BYOK を使用する前にプロバイダーを選択し、選択したモデルを設定してください。",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "解析モードを変更できませんでした。",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "設定を完了してください",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "ステータスを取得できません",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "このタイムラインにスポンサー区間はありません|タイムライン上に %count% 件のスポンサー区間",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "合計 %total%、自動でスキップされます",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "スポンサー区間はありません",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds%秒",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "字幕を読み取れませんでした",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "サーバー",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "自分の API キーまたはローカルモデル",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "ログ",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "動画の長さ %duration%",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "モデル",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "［接続］に保存した API キーを使用します。",

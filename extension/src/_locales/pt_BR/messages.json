@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Ativar pulo de trechos promocionais (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Ativar pulo automático",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Guia ativa: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "Aviso de confiabilidade",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "É possível que o TopSkip dependa de partes do site do YouTube que não fazem parte de uma API pública documentada — a mesma área geral usada pelo cliente web do YouTube. Não há garantia de que o pulo automático continuará funcionando se o YouTube mudar o comportamento da página.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "Se o recurso parar de funcionar, informe o problema onde você instalou esta extensão (por exemplo, nas opções de suporte da Chrome Web Store, caso a tenha instalado por lá).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — Detecção de promoções com LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Configure o OpenRouter para analisar transcrições. A chave de API é armazenada somente neste perfil do navegador (armazenamento local da extensão).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "Ativar detecção de promoções com LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "Chave de API do OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Chave salva: %mask% — deixe em branco para mantê-la.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "Nenhuma chave salva ainda.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "Modelo de análise",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "Predefinições integradas e modelos que você adicionou abaixo.",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "ID de modelo personalizado",
@@ -87,25 +35,9 @@
         "message": "Adicionar",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Seus modelos adicionados",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "Salvo.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Salvar",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Recarregar",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "Salvar aplica a opção de detecção, a chave de API (se alterada) e o modelo selecionado. Use Adicionar para manter outros IDs de modelo na sua lista.",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "Falha ao carregar as configurações",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "Conexão",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "Chave salva",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "Testar conexão",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "A chave é válida.",
@@ -207,17 +139,13 @@
         "message": "O ID do vídeo assistido e o resultado da análise não são enviados ao TopSkip Server. Nesse modo, o TopSkip Server nunca é usado como alternativa.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "Configuração necessária: escolha um provedor e configure o modelo selecionado antes de usar o BYOK privado.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "Não foi possível alterar o modo de análise.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "Conclua a configuração",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "Status indisponível",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "Nenhum trecho patrocinado nesta linha do tempo|%count% trecho patrocinado na linha do tempo|%count% trechos patrocinados na linha do tempo",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "%total% no total, pulados automaticamente",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "Nenhum trecho patrocinado",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds% s",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "Não foi possível ler as legendas",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "Servidor",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "Sua chave de API ou modelo local",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "Registro",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "Duração do vídeo: %duration%",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "Modelo",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "Usa uma chave de API salva em Conexões.",

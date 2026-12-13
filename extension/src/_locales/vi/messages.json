@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Bật bỏ qua nội dung quảng bá (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Bật tự động bỏ qua",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Thẻ đang hoạt động: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "Lưu ý về độ tin cậy",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip có thể phụ thuộc vào một số phần của trang YouTube không được công bố dưới dạng API công khai—cùng khu vực mà ứng dụng web YouTube sử dụng. Không có gì đảm bảo tính năng tự động bỏ qua sẽ tiếp tục hoạt động nếu YouTube thay đổi cách trang vận hành.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "Nếu tính năng ngừng hoạt động, vui lòng báo cáo tại nơi bạn đã cài đặt tiện ích này (ví dụ: các tùy chọn hỗ trợ của Chrome Web Store nếu bạn cài đặt từ đó).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — Phát hiện nội dung quảng bá bằng LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Cấu hình OpenRouter để phân tích bản chép lời. Khóa API chỉ được lưu trong hồ sơ trình duyệt này (bộ nhớ cục bộ của tiện ích).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "Bật phát hiện nội dung quảng bá bằng LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "Khóa API OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Khóa đã lưu: %mask% - để trống nếu muốn giữ nguyên.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "Chưa có khóa nào được lưu.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "Mô hình phân tích",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "Các cấu hình cài sẵn và mô hình bạn thêm bên dưới.",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "ID mô hình tùy chỉnh",
@@ -87,25 +35,9 @@
         "message": "Thêm",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Mô hình bạn đã thêm",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "Đã lưu.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Lưu",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Tải lại",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "Nút Lưu áp dụng công tắc phát hiện, khóa API (nếu đã thay đổi) và mô hình được chọn. Dùng Thêm để lưu các ID mô hình khác vào danh sách.",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "Không thể tải cài đặt",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "Kết nối",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "Đã lưu khóa",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "Kiểm tra kết nối",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "Khóa hợp lệ.",
@@ -207,17 +139,13 @@
         "message": "ID video bạn xem và kết quả phân tích không được gửi đến Máy chủ TopSkip. Máy chủ TopSkip không bao giờ được dùng làm phương án dự phòng trong chế độ này.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "Cần thiết lập: chọn nhà cung cấp và cấu hình mô hình đã chọn trước khi dùng BYOK riêng tư.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "Không thể thay đổi chế độ phân tích.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "Hoàn tất thiết lập",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "Trạng thái không khả dụng",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "Không có đoạn tài trợ nào trên dòng thời gian này|%count% đoạn tài trợ trên dòng thời gian",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "Tổng cộng %total%, tự động bỏ qua",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "Không có đoạn tài trợ",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds% giây",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "Không thể đọc phụ đề",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "Máy chủ",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "Khóa API của bạn hoặc mô hình cục bộ",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "Nhật ký",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "Thời lượng video %duration%",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "Mô hình",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "Dùng khóa API đã lưu trong mục Kết nối.",

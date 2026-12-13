@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "प्रोमो सेगमेंट स्किप करना चालू करें (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "अपने-आप स्किप करना चालू करें",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "सक्रिय टैब: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "भरोसेमंदी से जुड़ी सूचना",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip, YouTube साइट के उन हिस्सों का उपयोग कर सकता है जो दस्तावेज़ में दर्ज सार्वजनिक API का भाग नहीं हैं। YouTube का वेब क्लाइंट भी इसी क्षेत्र का उपयोग करता है। अगर YouTube पेज के काम करने का तरीका बदलता है, तो अपने-आप स्किप करना बंद हो सकता है।",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "अगर यह सुविधा काम करना बंद कर दे, तो उस जगह इसकी रिपोर्ट करें जहाँ से आपने एक्सटेंशन इंस्टॉल किया था (जैसे Chrome Web Store के सहायता विकल्प, अगर आपने इसे वहीं से इंस्टॉल किया हो)।",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — LLM से प्रोमो पहचान",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "कैप्शन का विश्लेषण करने के लिए OpenRouter कॉन्फ़िगर करें। API कुंजी केवल इस ब्राउज़र प्रोफ़ाइल में, एक्सटेंशन के स्थानीय स्टोरेज में रखी जाती है।",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "LLM से प्रोमो पहचान चालू करें",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "OpenRouter API कुंजी",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "सहेजी गई कुंजी: %mask% — इसे बनाए रखने के लिए फ़ील्ड खाली छोड़ें।",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "अभी कोई कुंजी सहेजी नहीं गई है।",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "विश्लेषण मॉडल",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "अंतर्निहित प्रीसेट और नीचे आपके द्वारा जोड़े गए मॉडल।",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "कस्टम मॉडल आईडी",
@@ -87,25 +35,9 @@
         "message": "जोड़ें",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "आपके जोड़े गए मॉडल",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "सहेजा गया।",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "सहेजें",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "पुनः लोड करें",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "“सहेजें” से पहचान सेटिंग, बदली गई API कुंजी और चुना गया मॉडल लागू होता है। अपनी सूची में दूसरी मॉडल आईडी रखने के लिए “जोड़ें” का उपयोग करें।",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "सेटिंग्स लोड करने में विफल",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "कनेक्शन",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "कुंजी सहेजी गई",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "कनेक्शन जाँचें",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "कुंजी काम कर रही है।",
@@ -207,17 +139,13 @@
         "message": "आपके देखे गए वीडियो की आईडी और विश्लेषण का नतीजा TopSkip सर्वर को नहीं भेजे जाते। इस मोड में TopSkip सर्वर का कभी भी वैकल्पिक सेवा के रूप में उपयोग नहीं होता।",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "सेटअप आवश्यक है: निजी BYOK का उपयोग करने से पहले प्रदाता चुनें और मॉडल कॉन्फ़िगर करें।",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "विश्लेषण मोड नहीं बदला जा सका।",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "सेटअप पूरा करें",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "स्थिति उपलब्ध नहीं है",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "इस टाइमलाइन पर कोई स्पॉन्सर सेगमेंट नहीं|टाइमलाइन पर %count% स्पॉन्सर सेगमेंट",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "कुल %total%, अपने-आप स्किप होते हैं",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "कोई स्पॉन्सर सेगमेंट नहीं",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds% सेकंड",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "कैप्शन पढ़े नहीं जा सके",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "सर्वर",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "आपकी API कुंजी या लोकल मॉडल",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "लॉग",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "वीडियो की अवधि %duration%",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "मॉडल",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "कनेक्शन में सहेजी गई API कुंजी का उपयोग करता है।",

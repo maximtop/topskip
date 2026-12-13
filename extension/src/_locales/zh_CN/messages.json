@@ -15,65 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "启用推广内容跳过（YouTube）",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "启用自动跳过",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "当前标签页： ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_reliability_notice_title": {
-        "message": "可靠性提示",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip 可能依赖 YouTube 网站中未记录为公开 API 的部分，也就是 YouTube 网页客户端所使用的相关区域。如果 YouTube 更改页面的运行方式，无法保证自动跳过功能仍能正常工作。",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "如果功能停止工作，请前往安装此扩展程序的平台报告问题（例如，如果从 Chrome Web Store 安装，可使用其支持选项）。",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "options_heading": {
-        "message": "TopSkip — LLM 推广内容检测",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "配置 OpenRouter 以分析转录文本。API 密钥仅存储在此浏览器配置文件中（扩展程序本地存储）。",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "启用 LLM 推广内容检测",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "OpenRouter API 密钥",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "已保存的密钥：%mask% - 留空即可继续使用。",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "尚未保存密钥。",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
         "message": "分析模型",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "内置预设以及您在下方添加的模型。",
-        "description": "Help text below the model select dropdown"
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "自定义模型 ID",
@@ -87,25 +35,9 @@
         "message": "添加",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "您添加的模型",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_saved": {
-        "message": "已保存。",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "保存",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "重新加载",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "“保存”会应用检测开关、API 密钥（如有更改）和所选模型。使用“添加”可将其他模型 ID 保存到列表中。",
-        "description": "Help text below the Save/Reload buttons"
     },
     "options_error_load_failed": {
         "message": "加载设置失败",
@@ -137,7 +69,7 @@
     },
     "options_connections_heading": {
         "message": "连接",
-        "description": "Heading for the provider API key connections section on the options page."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "密钥已保存",
@@ -153,7 +85,7 @@
     },
     "options_connection_test_button": {
         "message": "测试连接",
-        "description": "Button that validates a provider API key in the connections section."
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "密钥有效。",
@@ -207,17 +139,13 @@
         "message": "您观看的视频 ID 和分析结果不会发送到 TopSkip 服务器。在此模式下，TopSkip 服务器绝不会作为备用方案。",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "需要设置：使用私密 BYOK 前，请选择提供商并配置所选模型。",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "无法更改分析模式。",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
     "popup_byok_setup_title": {
         "message": "完成设置",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "状态不可用",
@@ -421,11 +349,11 @@
     },
     "popup_found_title": {
         "message": "此时间轴上没有赞助片段|时间轴上有 %count% 个赞助片段",
-        "description": "Popup headline when sponsor segments were found in the video (step 3, the result)."
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
     },
     "popup_found_sub": {
         "message": "共 %total%，自动跳过",
-        "description": "Popup secondary line with the combined length of all sponsor segments. %total% is a duration like 3:58. This is the total, not time remaining."
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
     },
     "popup_no_segments_title": {
         "message": "没有赞助片段",
@@ -445,7 +373,7 @@
     },
     "popup_segment_duration": {
         "message": "%seconds% 秒",
-        "description": "Length of one sponsor segment in seconds, for example \"67 s\". Use the local short unit for seconds."
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
     },
     "popup_capture_error_title": {
         "message": "无法读取字幕",
@@ -585,7 +513,7 @@
     },
     "popup_route_server": {
         "message": "服务器",
-        "description": "Popup footer link naming the selected analysis mode (TopSkip's own server). Must match options_analysis_mode_server_name."
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
     },
     "popup_route_byok": {
         "message": "您的 API 密钥或本地模型",
@@ -597,7 +525,7 @@
     },
     "popup_footer_log": {
         "message": "日志",
-        "description": "Short popup footer link to the Diagnostics settings, shown only while debug logging is on (its accessible name is popup_debug_logging_on). Keep very short."
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
     },
     "popup_timeline_duration_aria": {
         "message": "视频时长 %duration%",
@@ -697,7 +625,7 @@
     },
     "options_model_heading": {
         "message": "模型",
-        "description": "Settings card heading for choosing the AI model."
+        "description": "Heading of the settings card where the provider and model are chosen."
     },
     "options_model_uses_key": {
         "message": "使用“连接”中保存的 API 密钥。",

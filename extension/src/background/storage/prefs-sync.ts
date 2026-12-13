@@ -171,7 +171,8 @@ export class PrefsSyncStorage {
         try {
             const parsed = PrefsSyncStorage.parseStoredPrefs(raw);
             prefs = parsed.prefs;
-            const repaired = await PrefsSyncStorage.repairIfChanged(raw, prefs);
+            // A failed upgrade write must never replace valid settings with defaults.
+            const repaired = await PrefsSyncStorage.repairIfChanged(raw, prefs).catch(() => false);
             notifyRouteChange = repaired && parsed.replacedChrome;
         } catch {
             await PrefsSyncStorage.save(PrefsSyncStorage.defaultPrefs);

@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "Сервер TopSkip",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "Працює одразу. API-ключ не потрібен.",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Субтитри поточного відео",
-        "description": "Value: only the current video's captions are sent."
+        "message": "Субтитри з часовими мітками, ідентифікатор відео й мова субтитрів",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API-ключ",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "Закрити",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "Налаштування TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

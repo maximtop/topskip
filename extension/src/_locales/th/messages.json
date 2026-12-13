@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "เซิร์ฟเวอร์ TopSkip",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "พร้อมใช้งาน ไม่ต้องใช้คีย์ API",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "คำบรรยายของวิดีโอปัจจุบัน",
-        "description": "Value: only the current video's captions are sent."
+        "message": "คำบรรยายพร้อมเวลา รหัสวิดีโอ และภาษาของคำบรรยาย",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "คีย์ API",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "ปิด",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "การตั้งค่า TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

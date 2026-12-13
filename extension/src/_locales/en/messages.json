@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip server",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "Ready to use. No API key needed.",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Captions from the current video",
-        "description": "Value: only the current video's captions are sent."
+        "message": "Timed captions, video ID and caption language",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API key",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "Close",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip settings",
+        "description": "Browser tab title for the settings page."
     }
 }

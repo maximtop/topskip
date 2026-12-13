@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip सर्वर",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "तुरंत इस्तेमाल के लिए तैयार। API कुंजी की ज़रूरत नहीं।",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "मौजूदा वीडियो के कैप्शन",
-        "description": "Value: only the current video's captions are sent."
+        "message": "टाइमस्टैम्प वाले कैप्शन, वीडियो आईडी और कैप्शन की भाषा",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API कुंजी",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "बंद करें",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip की सेटिंग",
+        "description": "Browser tab title for the settings page."
     }
 }

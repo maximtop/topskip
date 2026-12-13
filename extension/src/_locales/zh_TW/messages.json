@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip 伺服器",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "立即可用，不需要 API 金鑰。",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "目前影片的字幕",
-        "description": "Value: only the current video's captions are sent."
+        "message": "含時間戳記的字幕、影片 ID 和字幕語言",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API 金鑰",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "關閉",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip 設定",
+        "description": "Browser tab title for the settings page."
     }
 }

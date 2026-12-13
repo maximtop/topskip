@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip-Server",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "Sofort einsatzbereit. Kein API-Schlüssel nötig.",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Untertitel des aktuellen Videos",
-        "description": "Value: only the current video's captions are sent."
+        "message": "Untertitel mit Zeitangaben, Video-ID und Untertitelsprache",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API-Schlüssel",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "Schließen",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip-Einstellungen",
+        "description": "Browser tab title for the settings page."
     }
 }

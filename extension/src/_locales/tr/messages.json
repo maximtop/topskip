@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip sunucusu",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "Kullanıma hazır. API anahtarı gerekmez.",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Geçerli videonun altyazıları",
-        "description": "Value: only the current video's captions are sent."
+        "message": "Zaman damgalı altyazılar, video kimliği ve altyazı dili",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API anahtarı",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "Kapat",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip ayarları",
+        "description": "Browser tab title for the settings page."
     }
 }

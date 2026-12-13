@@ -12,7 +12,7 @@ import {
     vi,
 } from 'vitest';
 
-import { AnalysisModePanel } from '@/options/AnalysisModePanel';
+import { AnalysisModePanel, ServerProcessingPanel } from '@/options/AnalysisModePanel';
 import { AppearancePanel } from '@/options/AppearancePanel';
 import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
@@ -20,9 +20,11 @@ import {
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
 import { ModelSelectionPanel } from '@/options/ModelSelectionPanel';
-import { shouldShowByokSettings } from '@/options/options';
+import { applyOptionsMetadata, shouldShowByokSettings } from '@/options/options';
 import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import { ANALYSIS_MODE, THEME_PREFERENCE } from '@/shared/constants';
+import { i18n } from '@/shared/i18n/i18n';
+import { translator } from '@/shared/i18n/translator';
 import { topskipTheme } from '@/shared/theme';
 
 vi.mock('@/shared/browser', () => {
@@ -265,4 +267,27 @@ it.each([
         onThemeChange: () => {},
     }));
     expect(html).toContain(`role="status">${message}</p>`);
+});
+
+it.each([
+    ['en', 'en', 'TopSkip settings'],
+    ['ru', 'ru', 'Настройки TopSkip'],
+    ['pt_br', 'pt-BR', 'Configurações do TopSkip'],
+])('sets the translated tab title and reading language for %s', (locale, lang, title) => {
+    const doc = { title: '', documentElement: { lang: '' } };
+    vi.spyOn(i18n, 'getUILanguage').mockReturnValue(locale);
+    vi.spyOn(translator, 'getMessage').mockImplementation((key) => (key === 'options_page_title' ? title : ''));
+    try {
+        applyOptionsMetadata(doc);
+        expect(doc).toEqual({ title, documentElement: { lang } });
+    } finally {
+        vi.restoreAllMocks();
+    }
+});
+
+it('identifies the caption data sent for server analysis', () => {
+    const html = render(createElement(ServerProcessingPanel));
+    expect(html).toContain('Timed captions');
+    expect(html).toContain('video ID');
+    expect(html).toContain('caption language');
 });

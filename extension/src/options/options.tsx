@@ -997,6 +997,20 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
 }
 
 /**
+ * Match the browser tab and assistive reading language to the resolved catalog.
+ *
+ * @param doc - Settings document after translation initialization.
+ * @param doc.title - Browser tab caption.
+ * @param doc.documentElement - Root of the translated page.
+ * @param doc.documentElement.lang - Language tag used by screen readers.
+ */
+export function applyOptionsMetadata(doc: { title: string; documentElement: { lang: string } }): void {
+    Object.assign(doc, { title: translator.getMessage('options_page_title') });
+    const tag = i18n.getUILanguage().replace('_', '-');
+    Object.assign(doc.documentElement, { lang: Intl.getCanonicalLocales(tag)[0] ?? tag });
+}
+
+/**
  * Options page root; not instantiable.
  */
 export class Options {
@@ -1007,6 +1021,7 @@ export class Options {
      */
     static async init(): Promise<void> {
         const [, prefs] = await Promise.all([i18n.init(), readPreferences()]);
+        applyOptionsMetadata(document);
         const rootEl = document.getElementById('root');
         if (!rootEl) {
             throw new Error('Missing #root');

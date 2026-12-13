@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "Server TopSkip",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "Siap digunakan. Tanpa kunci API.",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Subtitel dari video saat ini",
-        "description": "Value: only the current video's captions are sent."
+        "message": "Teks dengan penanda waktu, ID video, dan bahasa teks",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "Kunci API",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "Tutup",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "Setelan TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

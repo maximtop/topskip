@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip サーバー",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "すぐに使えます。API キーは不要です。",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "再生中の動画の字幕",
-        "description": "Value: only the current video's captions are sent."
+        "message": "タイムスタンプ付き字幕、動画 ID、字幕の言語",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API キー",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "閉じる",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip の設定",
+        "description": "Browser tab title for the settings page."
     }
 }

@@ -641,7 +641,7 @@
     },
     "options_analysis_mode_server_name": {
         "message": "TopSkip 서버",
-        "description": "Analysis mode choice: TopSkip's own server analyzes captions. Must match popup_route_server."
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
     },
     "options_analysis_mode_server_hint": {
         "message": "바로 사용할 수 있습니다. API 키가 필요 없습니다.",
@@ -680,8 +680,8 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "현재 동영상의 자막",
-        "description": "Value: only the current video's captions are sent."
+        "message": "시간 정보가 포함된 자막, 동영상 ID 및 자막 언어",
+        "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {
         "message": "API 키",
@@ -866,5 +866,9 @@
     "options_close_button": {
         "message": "닫기",
         "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip 설정",
+        "description": "Browser tab title for the settings page."
     }
 }

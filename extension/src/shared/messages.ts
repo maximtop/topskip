@@ -487,6 +487,11 @@ type TerminalServerDetectionState = PromoDetectionStateBase & {
 export type LocalDetectionState = PromoDetectionStateBase & {
     status: PromoDetectionStatus;
     source?: typeof PROMO_DETECTION_SOURCE.LocalProvider;
+
+    /**
+     * Local capture failures need a safe reason without a Server session or raw page error.
+     */
+    captureFailureReason?: CaptionCaptureFailureReason;
     sessionId?: never;
     serverAnalysisPhase?: never;
 };

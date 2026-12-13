@@ -511,6 +511,10 @@
         "message": "Không thể phân tích video này",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
     },
+    "popup_no_captions_sub": {
+        "message": "Video này không có phụ đề.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
     "popup_video_unsupported_sub": {
         "message": "Cài đặt của bạn vẫn hoạt động. Video vẫn phát bình thường.",
         "description": "Popup secondary line when the video cannot be analyzed."

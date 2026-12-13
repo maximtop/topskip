@@ -408,6 +408,31 @@ describe('buildPopupViewModel', () => {
         expect(JSON.stringify(vm)).not.toContain('raw backend text');
     });
 
+    it('distinguishes missing captions from capture errors and later BYOK results', () => {
+        const args = { ...baseArgs, analysisMode: ANALYSIS_MODE.Byok, playback: playbackAt(5) };
+        const failure = { videoId: VIDEO_ID, source: 'local_provider', status: 'error' } as const;
+        const missing = buildPopupViewModel({
+            ...args,
+            detectionState: { ...failure, captureFailureReason: 'captions-unavailable' },
+        });
+        expect(missing.state).toBe(POPUP_STATE.VideoUnsupported);
+        expect(missing.sub).toMatch(/no captions/i);
+        expect(missing.actions).toEqual([]);
+
+        const timeout = buildPopupViewModel({
+            ...args,
+            detectionState: { ...failure, captureFailureReason: 'capture-timeout' },
+        });
+        expect(timeout.state).toBe(POPUP_STATE.CaptureError);
+        expect(timeout.actions.map((action) => action.kind)).toEqual([POPUP_ACTION.Reload]);
+
+        const recovered = buildPopupViewModel({
+            ...args,
+            detectionState: { ...failure, status: 'no_promo' },
+        });
+        expect(recovered.state).toBe(POPUP_STATE.NoSegments);
+    });
+
     it('asks for a missing BYOK key even before a video is open', () => {
         const vm = buildPopupViewModel({
             ...baseArgs,

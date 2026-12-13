@@ -511,6 +511,10 @@
         "message": "この動画は解析できません",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
     },
+    "popup_no_captions_sub": {
+        "message": "この動画には字幕がありません。",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
     "popup_video_unsupported_sub": {
         "message": "設定に問題はありません。再生は通常どおり続きます。",
         "description": "Popup secondary line when the video cannot be analyzed."

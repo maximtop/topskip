@@ -511,6 +511,10 @@
         "message": "Bu video analiz edilemiyor",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
     },
+    "popup_no_captions_sub": {
+        "message": "Bu videoda altyazı yok.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
     "popup_video_unsupported_sub": {
         "message": "Ayarlarınız çalışıyor. Oynatma normal şekilde devam eder.",
         "description": "Popup secondary line when the video cannot be analyzed."

@@ -12,6 +12,7 @@ import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import { ANALYSIS_MODE, type AnalysisMode } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
 import {
+    CAPTION_CAPTURE_FAILURE_REASON,
     CONNECTION_STATUS,
     PROMO_DETECTION_SOURCE,
     SERVER_ANALYSIS_PHASE,
@@ -712,6 +713,11 @@ function classifyDetection(
     const fromServer = isServerSource(state);
     if (fromServer && state.serverFailure !== undefined) {
         return classifyServerFailureState(state);
+    }
+    if (state.source === PROMO_DETECTION_SOURCE.LocalProvider && state.captureFailureReason !== undefined) {
+        return state.captureFailureReason === CAPTION_CAPTURE_FAILURE_REASON.CaptionsUnavailable
+            ? { state: POPUP_STATE.VideoUnsupported, subKey: 'popup_no_captions_sub' }
+            : { state: POPUP_STATE.CaptureError };
     }
     switch (state.status) {
         case PROMO_DETECTION_STATUS.Analyzing:

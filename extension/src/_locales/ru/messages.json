@@ -511,6 +511,10 @@
         "message": "Это видео нельзя проанализировать",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
     },
+    "popup_no_captions_sub": {
+        "message": "У этого видео нет субтитров.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
     "popup_video_unsupported_sub": {
         "message": "С вашими настройками всё в порядке. Воспроизведение идёт как обычно.",
         "description": "Popup secondary line when the video cannot be analyzed."

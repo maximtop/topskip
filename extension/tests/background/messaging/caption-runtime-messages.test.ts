@@ -9,9 +9,20 @@ import {
 } from 'vitest';
 
 import { CaptionRuntimeMessages } from '@/background/messaging/caption-runtime-messages';
+import { PromoDetectionStore } from '@/background/promo-detection-store';
 import { DEBUG_LOG_EVENT } from '@/shared/debug-log-events';
 
 import type { CaptionsFromContentPayload } from '@/shared/messages';
+
+const notify = vi.hoisted(() => vi.fn());
+
+vi.mock('@/background/messaging/broadcast-promo-detection-updated', () => ({
+    PromoDetectionBroadcast: { notify },
+}));
+
+vi.mock('@/shared/browser', () => ({
+    default: { storage: { session: { get: async () => ({}), set: vi.fn().mockResolvedValue(undefined) } } },
+}));
 
 const prefsMocks = vi.hoisted(() => ({
     ready: vi.fn().mockResolvedValue(undefined),
@@ -47,8 +58,10 @@ const payload: CaptionsFromContentPayload = {
 };
 
 describe('CaptionRuntimeMessages analysis mode guard', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+        await PromoDetectionStore.clear(42);
         vi.clearAllMocks();
+        prefsMocks.load.mockResolvedValue({ enabled: true, analysisMode: 'byok' });
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
@@ -88,25 +101,58 @@ describe('CaptionRuntimeMessages analysis mode guard', () => {
     });
 
     it.each(['capture-timeout', 'captions-unavailable'] as const)(
-        'keeps failed %s payloads diagnostic-only',
+        'publishes a safe BYOK failure for %s without starting analysis',
         async (reason) => {
-            await CaptionRuntimeMessages.handle(
+            const reply = await CaptionRuntimeMessages.handle(
                 {
                     ok: false,
                     videoId: 'dQw4w9WgXcQ',
-                    error: reason,
+                    error: 'private failure detail',
                     reason,
                 },
                 { tab: { id: 42 } } as never,
             );
 
-            expect(prefsMocks.load).not.toHaveBeenCalled();
+            const failure = {
+                status: 'error',
+                source: 'local_provider',
+                videoId: payload.videoId,
+                captureFailureReason: reason,
+            };
+            expect(reply).toEqual({ ok: true });
+            expect(PromoDetectionStore.get(42)).toEqual(failure);
+            expect(notify).toHaveBeenCalledExactlyOnceWith(42, failure);
             expect(promoMocks.onCaptionsReady).not.toHaveBeenCalled();
             expect(console.warn).toHaveBeenCalledWith(
                 '[TopSkip captions]',
                 reason,
             );
             expect(console.error).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each([
+        [true, 'server', 42, 'captions-unavailable'],
+        [false, 'byok', 42, 'captions-unavailable'],
+        [true, 'byok', undefined, 'captions-unavailable'],
+        [true, 'byok', 42, 'stale-video'],
+    ] as const)(
+        'ignores non-current failures for enabled=%s mode=%s tab=%s reason=%s',
+        async (enabled, analysisMode, id, reason) => {
+            prefsMocks.load.mockResolvedValue({ enabled, analysisMode });
+            const reply = await CaptionRuntimeMessages.handle(
+                {
+
+                    ok: false,
+                    videoId: payload.videoId,
+                    reason,
+                    error: 'failure',
+                },
+                { tab: { id } } as never,
+            );
+            expect(reply).toEqual({ ok: true });
+            expect(notify).not.toHaveBeenCalled();
+            expect(promoMocks.onCaptionsReady).not.toHaveBeenCalled();
         },
     );
 

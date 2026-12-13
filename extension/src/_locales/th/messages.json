@@ -511,6 +511,10 @@
         "message": "วิเคราะห์วิดีโอนี้ไม่ได้",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
     },
+    "popup_no_captions_sub": {
+        "message": "วิดีโอนี้ไม่มีคำบรรยาย",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
     "popup_video_unsupported_sub": {
         "message": "การตั้งค่าของคุณใช้งานได้ วิดีโอยังเล่นได้ตามปกติ",
         "description": "Popup secondary line when the video cannot be analyzed."

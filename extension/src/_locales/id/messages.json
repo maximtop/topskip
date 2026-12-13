@@ -511,6 +511,10 @@
         "message": "Video ini tidak dapat dianalisis",
         "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
     },
+    "popup_no_captions_sub": {
+        "message": "Video ini tidak memiliki subtitel.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
     "popup_video_unsupported_sub": {
         "message": "Pengaturan Anda berfungsi. Pemutaran tetap berjalan normal.",
         "description": "Popup secondary line when the video cannot be analyzed."

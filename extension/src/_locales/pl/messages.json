@@ -817,7 +817,7 @@
     },
     "options_remove_model": {
         "message": "Usuń ten model",
-        "description": "Button that removes the selected custom OpenRouter model from the list."
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
     },
     "options_add_model_title": {
         "message": "Dodaj własny model",

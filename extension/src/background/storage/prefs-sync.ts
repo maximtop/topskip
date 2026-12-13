@@ -19,6 +19,7 @@ import {
     type UserPreferences,
 } from '@/shared/constants';
 import {
+    buildOpenRouterModelId,
     CHROME_BUILTIN_MODEL_ID,
     DEFAULT_DETECTION_MODEL_ID,
     isPresetModelId,
@@ -187,6 +188,29 @@ export class PrefsSyncStorage {
             await PrefsBroadcast.sendUpdatedToAllTabs(prefs).catch(() => undefined);
         }
         return prefs;
+    }
+
+    /**
+     * Check the persisted selection before normal catalog fallback hides the
+     * deleted ID and prevents notification of open tabs and settings pages.
+     *
+     * @param slug Custom entry already removed from the provider catalog.
+     */
+    static async repairRemovedModel(slug: string): Promise<void> {
+        await PrefsSyncStorage.ready();
+        const result = await browser.storage.local.get(STORAGE_KEY_PREFS);
+        const row = v.safeParse(userPreferencesSchema, result[STORAGE_KEY_PREFS]);
+        if (!row.success || row.output.activeModelId !== buildOpenRouterModelId(slug)) {
+            return;
+        }
+        const prefs = {
+            ...row.output,
+            providerId: PROVIDER_ID.OpenRouter,
+            activeModelId: DEFAULT_DETECTION_MODEL_ID,
+        };
+        await PrefsSyncStorage.save(prefs);
+        PrefsPortHub.broadcastPrefsUpdate(prefs);
+        await PrefsBroadcast.sendUpdatedToAllTabs(prefs);
     }
 
     /**

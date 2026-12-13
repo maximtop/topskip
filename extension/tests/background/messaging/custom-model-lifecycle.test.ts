@@ -83,4 +83,24 @@ describe('provider settings across storage reads', () => {
         delete local.data[STORAGE_KEY_OPENROUTER];
         expect((await PrefsSyncStorage.load()).activeModelId).toBe(DEFAULT_DETECTION_MODEL_ID);
     });
+
+    it('only resets and publishes when removing the selected slug', async () => {
+        await PrefsSyncStorage.save({ ...await PrefsSyncStorage.load(), analysisMode: 'byok', theme: 'dark' });
+        const other = 'vendor/other';
+        await OpenRouterRuntimeMessages.handleAddCustomModel(other);
+        await selectCustom();
+        tabs.mockClear();
+        ports.mockClear();
+        expect((await OpenRouterRuntimeMessages.handleRemoveCustomModel(other)).ok).toBe(true);
+        expect((await PrefsSyncStorage.load()).activeModelId).toBe(activeModelId);
+        expect((await OpenRouterStorage.load()).model).toBe(slug);
+        expect(tabs).not.toHaveBeenCalled();
+        expect(ports).not.toHaveBeenCalled();
+        expect((await OpenRouterRuntimeMessages.handleRemoveCustomModel(slug)).ok).toBe(true);
+        const next = await PrefsSyncStorage.load();
+        expect(next).toMatchObject({ activeModelId: DEFAULT_DETECTION_MODEL_ID, analysisMode: 'byok', theme: 'dark' });
+        expect((await OpenRouterStorage.load()).model).toBe(OPENROUTER_DEFAULT_MODEL_SLUG);
+        expect(tabs).toHaveBeenCalledExactlyOnceWith(next);
+        expect(ports).toHaveBeenCalledExactlyOnceWith(next);
+    });
 });

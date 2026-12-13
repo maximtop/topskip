@@ -8,7 +8,6 @@ import {
 } from 'vitest';
 
 import { OpenRouterRuntimeMessages } from '@/background/messaging/openrouter-runtime-messages';
-import { DEFAULT_DETECTION_MODEL_ID } from '@/shared/detection-models';
 import { OPENROUTER_DEFAULT_MODEL_SLUG } from '@/shared/openrouter-model-presets';
 
 import type { OpenRouterConfig } from '@/background/storage/openrouter-storage';
@@ -17,10 +16,7 @@ const loadMock = vi.fn();
 const saveMock = vi.fn();
 const maskMock = vi.fn();
 const fetchModelsMock = vi.fn();
-const prefsLoadMock = vi.fn();
-const prefsSaveMock = vi.fn();
-const prefsBroadcastMock = vi.fn();
-const prefsPortBroadcastMock = vi.fn();
+const repair = vi.fn();
 const providerHostAccessIsGrantedMock = vi.fn();
 
 vi.mock('@/background/storage/openrouter-storage', () => ({
@@ -54,31 +50,7 @@ vi.mock('@/background/storage/openrouter-storage', () => ({
 }));
 
 vi.mock('@/background/storage/prefs-sync', () => ({
-    PrefsSyncStorage: {
-        ready: async (): Promise<void> => {},
-        load: async (): Promise<unknown> => {
-            return await prefsLoadMock();
-        },
-        save: async (prefs: unknown): Promise<void> => {
-            await Promise.resolve(prefsSaveMock(prefs));
-        },
-    },
-}));
-
-vi.mock('@/background/messaging/broadcast-prefs-updated', () => ({
-    PrefsBroadcast: {
-        sendUpdatedToAllTabs: async (prefs: unknown): Promise<void> => {
-            await Promise.resolve(prefsBroadcastMock(prefs));
-        },
-    },
-}));
-
-vi.mock('@/background/messaging/prefs-port-hub', () => ({
-    PrefsPortHub: {
-        broadcastPrefsUpdate: (prefs: unknown): void => {
-            prefsPortBroadcastMock(prefs);
-        },
-    },
+    PrefsSyncStorage: { repairRemovedModel: (slug: string) => repair(slug) },
 }));
 
 vi.mock('@/background/openrouter/openrouter-models-api', () => ({
@@ -102,16 +74,8 @@ describe('OpenRouterRuntimeMessages', () => {
         saveMock.mockReset();
         maskMock.mockReset();
         fetchModelsMock.mockReset();
-        prefsLoadMock.mockReset();
-        prefsSaveMock.mockReset();
-        prefsBroadcastMock.mockReset();
-        prefsPortBroadcastMock.mockReset();
+        repair.mockReset();
         providerHostAccessIsGrantedMock.mockReset().mockResolvedValue(true);
-        prefsLoadMock.mockResolvedValue({
-            enabled: true,
-            providerId: 'openrouter',
-            activeModelId: DEFAULT_DETECTION_MODEL_ID,
-        });
     });
 
     it('handleGet returns customModels', async () => {
@@ -202,43 +166,8 @@ describe('OpenRouterRuntimeMessages', () => {
                 customModels: [],
             }),
         );
-    });
-
-    it('handleRemoveCustomModel repairs active model prefs when removed', async () => {
-        loadMock.mockResolvedValue({
-            apiKey: '',
-            model: 'vendor/foo',
-            customModels: ['vendor/foo'],
-        });
-        prefsLoadMock.mockResolvedValue({
-            enabled: true,
-            providerId: 'openrouter',
-            activeModelId: 'openrouter:vendor/foo',
-        });
-        saveMock.mockResolvedValue(undefined);
-        prefsSaveMock.mockResolvedValue(undefined);
-        prefsBroadcastMock.mockResolvedValue(undefined);
-
-        const r = await OpenRouterRuntimeMessages.handleRemoveCustomModel(
-            'vendor/foo',
-        );
-
-        expect(r).toEqual({ ok: true, customModels: [] });
-        expect(prefsSaveMock).toHaveBeenCalledWith({
-            enabled: true,
-            providerId: 'openrouter',
-            activeModelId: DEFAULT_DETECTION_MODEL_ID,
-        });
-        expect(prefsBroadcastMock).toHaveBeenCalledWith(
-            expect.objectContaining({
-                activeModelId: DEFAULT_DETECTION_MODEL_ID,
-            }),
-        );
-        expect(prefsPortBroadcastMock).toHaveBeenCalledWith(
-            expect.objectContaining({
-                activeModelId: DEFAULT_DETECTION_MODEL_ID,
-            }),
-        );
+        expect(repair).toHaveBeenCalledExactlyOnceWith('vendor/foo');
+        expect(saveMock).toHaveBeenCalledBefore(repair);
     });
 
     it('handleValidateModelSlug rejects invalid format slug', async () => {

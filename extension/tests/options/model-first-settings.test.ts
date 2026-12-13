@@ -133,14 +133,15 @@ describe('model-first settings panels', () => {
         expect(html).not.toContain('>vendor/custom<');
         // Custom models belong to OpenRouter, so OpenAI has no add link.
         expect(html).not.toContain('Add model');
+        expect(html).not.toContain('Remove this model');
     });
 
     it('offers adding and removing custom OpenRouter models', () => {
         const html = render(
             createElement(ModelSelectionPanel, {
-                activeModelId: 'openrouter:vendor/custom',
-                models: [...models],
-                customOpenRouterModels: ['vendor/custom'],
+                activeModelId: 'openrouter:vendor/preset',
+                models: [...models, { ...models[1], id: 'openrouter:vendor/preset', modelName: 'vendor/preset' }],
+                customOpenRouterModels: ['vendor/custom', 'vendor/other'],
                 removeBusySlug: null,
                 onModelChange: () => {},
                 onAddModel: () => {},
@@ -148,7 +149,9 @@ describe('model-first settings panels', () => {
             }),
         );
         expect(html).toContain('+ Add model');
-        expect(html).toContain('Remove this model');
+        expect(html).toContain('aria-label="Remove this model vendor/custom"');
+        expect(html).toContain('aria-label="Remove this model vendor/other"');
+        expect(html).not.toContain('aria-label="Remove this model vendor/preset"');
     });
 
     it('renders the key and host access of the selected provider', () => {

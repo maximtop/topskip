@@ -493,6 +493,10 @@ select.ts-input {
     margin-top: 8px;
 }
 
+.ts-custom-slug {
+    overflow-wrap: anywhere;
+}
+
 .ts-key-row {
     display: flex;
     align-items: flex-end;

@@ -1374,6 +1374,18 @@ async function copyDebugLog(optionsPage: Page): Promise<string> {
     return text;
 }
 
+function expectRedactedLog(copied: string): void {
+    expect(copied).not.toContain(E2E_CAPTION_SEGMENTS[0].text);
+    expect(copied).not.toContain(E2E_BACKEND_HOST_SENTINEL);
+    expect(copied).not.toContain(E2E_INSTALLATION_TOKEN);
+    expect(copied).not.toContain(E2E_TRANSCRIPT_HASH);
+    expect(copied).not.toMatch(/https?:\/\//u);
+    expect(copied).not.toMatch(/[?&][A-Za-z_]+=/u);
+    for (const match of copied.matchAll(/urlParams=(\S*)/gu)) {
+        expect(match[1] ?? '').not.toContain('=');
+    }
+}
+
 interface DownloadedDebugLog {
     fileName: string;
     text: string;
@@ -2648,7 +2660,7 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('Private BYOK remains isolated', async () => {
+    test('Private BYOK remains isolated and reveals settings only when selected', async () => {
         const backendRequests: string[] = [];
         const backend = createServer((req, res) => {
             backendRequests.push(`${req.method ?? 'UNKNOWN'} ${req.url ?? ''}`);
@@ -2668,42 +2680,67 @@ test.describe('TopSkip extension', () => {
         try {
             trackServiceWorkerConsoleErrors(context, errors);
             const extensionId = await getExtensionId(context);
-            const optionsPage = await context.newPage();
-            trackPageErrors(optionsPage, 'options-byok-route-smoke', errors);
-            await optionsPage.goto(
-                `chrome-extension://${extensionId}/options.html`,
-                { waitUntil: 'domcontentloaded' },
-            );
-            const serverMode = optionsPage.getByRole('radio', {
-                name: 'TopSkip Server',
-            });
-            const byokMode = optionsPage.getByRole('radio', {
-                name: 'Private BYOK',
-            });
-            await expect(serverMode).toBeChecked({ timeout: 30_000 });
-            await optionsPage
-                .getByText('Private BYOK', { exact: true })
-                .click();
-            await expect(byokMode).toBeChecked();
+            await test.step('Server defaults hide provider settings until BYOK is selected', async () => {
+                const optionsPage = await context.newPage();
+                trackPageErrors(optionsPage, 'options-byok-route-smoke', errors);
+                await optionsPage.goto(
+                    `chrome-extension://${extensionId}/options.html`,
+                    { waitUntil: 'domcontentloaded' },
+                );
+                await optionsPage
+                    .getByTestId('options-shell')
+                    .waitFor({ state: 'visible' });
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Analysis mode' }),
+                ).toBeVisible();
+                const serverMode = optionsPage.getByRole('radio', {
+                    name: 'TopSkip Server',
+                });
+                const byokMode = optionsPage.getByRole('radio', {
+                    name: 'Private BYOK',
+                });
+                await expect(serverMode).toBeChecked({ timeout: 30_000 });
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Detection model' }),
+                ).toBeHidden();
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Connections' }),
+                ).toBeHidden();
 
-            const byokWatchPage = await context.newPage();
-            trackPageErrors(byokWatchPage, 'fixture-byok-route-smoke', errors);
-            await byokWatchPage.goto('/video.html', {
-                waitUntil: 'domcontentloaded',
+                await optionsPage.getByText('Private BYOK', { exact: true }).click();
+                await expect(byokMode).toBeChecked();
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Detection model' }),
+                ).toBeVisible();
+                await expect(
+                    optionsPage.getByRole('heading', { name: 'Connections' }),
+                ).toBeVisible();
+                await expect(optionsPage.getByText('OpenAI').first()).toBeVisible();
+                await expect(optionsPage.getByText('OpenRouter').first()).toBeVisible();
+
+                expectNoCollectedErrors(errors);
             });
-            const popupPage = await openPopupAndWaitForUi(
-                context,
-                extensionId,
-                errors,
-                byokWatchPage,
-            );
-            await expect(
-                popupPage.getByText('Private BYOK setup required'),
-            ).toBeVisible({ timeout: 10_000 });
-            await popupPage.close();
-            await byokWatchPage.waitForTimeout(1_200);
-            expect(backendRequests).toEqual([]);
-            expectNoCollectedErrors(errors);
+
+            await test.step('BYOK watch shows setup without contacting the backend', async () => {
+                const byokWatchPage = await context.newPage();
+                trackPageErrors(byokWatchPage, 'fixture-byok-route-smoke', errors);
+                await byokWatchPage.goto('/video.html', {
+                    waitUntil: 'domcontentloaded',
+                });
+                const popupPage = await openPopupAndWaitForUi(
+                    context,
+                    extensionId,
+                    errors,
+                    byokWatchPage,
+                );
+                await expect(
+                    popupPage.getByText('Private BYOK setup required'),
+                ).toBeVisible({ timeout: 10_000 });
+                await popupPage.close();
+                await byokWatchPage.waitForTimeout(1_200);
+                expect(backendRequests).toEqual([]);
+                expectNoCollectedErrors(errors);
+            });
         } finally {
             await context.close();
             await new Promise<void>((resolve) => {
@@ -3175,60 +3212,6 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('options page defaults to Server and reveals Private BYOK settings intentionally', async () => {
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
-        );
-
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-
-            const page = await context.newPage();
-            trackPageErrors(page, 'options', errors);
-            await page.goto(`chrome-extension://${extensionId}/options.html`, {
-                waitUntil: 'domcontentloaded',
-            });
-
-            await page
-                .getByTestId('options-shell')
-                .waitFor({ state: 'visible' });
-            await expect(
-                page.getByRole('heading', { name: 'Analysis mode' }),
-            ).toBeVisible();
-            const serverMode = page.getByRole('radio', {
-                name: 'TopSkip Server',
-            });
-            const byokMode = page.getByRole('radio', {
-                name: 'Private BYOK',
-            });
-            await expect(serverMode).toBeChecked();
-            await expect(
-                page.getByRole('heading', { name: 'Detection model' }),
-            ).toBeHidden();
-            await expect(
-                page.getByRole('heading', { name: 'Connections' }),
-            ).toBeHidden();
-
-            await page.getByText('Private BYOK', { exact: true }).click();
-            await expect(byokMode).toBeChecked();
-            await expect(
-                page.getByRole('heading', { name: 'Detection model' }),
-            ).toBeVisible();
-            await expect(
-                page.getByRole('heading', { name: 'Connections' }),
-            ).toBeVisible();
-            await expect(page.getByText('OpenAI').first()).toBeVisible();
-            await expect(page.getByText('OpenRouter').first()).toBeVisible();
-
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
-        }
-    });
-
     test('popup and options pages pass axe accessibility audit', async () => {
         const errors: string[] = [];
         const context = await chromium.launchPersistentContext(
@@ -3422,7 +3405,7 @@ test.describe('TopSkip extension', () => {
         }
     });
 
-    test('debug logging records a server-mode fixture flow and exports it', async () => {
+    test('debug logging records a server-mode fixture flow and exports a redacted log', async () => {
         const backend = await startPollingBackend(
             POLLING_BACKEND_PROCESSING_POLLS,
         );
@@ -3441,156 +3424,171 @@ test.describe('TopSkip extension', () => {
                 errors,
                 (page) => installClipboardCapture(page, 'capture'),
             );
-            // Dev builds start with the switch on; off → on proves that "on"
-            // starts a fresh log, so the flow below is the whole log.
-            await setDebugLoggingSwitch(optionsPage, false);
-            await setDebugLoggingSwitch(optionsPage, true);
+            await test.step('Default-on startup log excludes sensitive data', async () => {
+                await expectDiagnosticsReady(optionsPage);
+                expectRedactedLog(await copyDebugLog(optionsPage));
+            });
 
-            const fixturePage = await runServerPollingFlow(
-                context,
-                errors,
-                backend,
-            );
-            await optionsPage.bringToFront();
+            const { fixturePage, copied } = await test.step('Record and copy a fresh server run', async () => {
+                // Cycling the switch isolates this flow from startup events.
+                await setDebugLoggingSwitch(optionsPage, false);
+                await setDebugLoggingSwitch(optionsPage, true);
+                const fixture = await runServerPollingFlow(context, errors, backend);
+                await optionsPage.bringToFront();
+                return { fixturePage: fixture, copied: await copyDebugLog(optionsPage) };
+            });
 
-            const copied = await copyDebugLog(optionsPage);
             const bundle = splitDebugLogBundle(copied);
-            expect(bundle.header.length).toBeGreaterThan(0);
-            expect(
-                requireBundleHeaderValue(
-                    bundle.header,
-                    DEBUG_LOG_HEADER_EXPORTED_AT,
-                ),
-            ).toMatch(ISO_TIMESTAMP_PATTERN);
-            expect(
-                Number(
+            await test.step('Live copy includes the skip but excludes private data', async () => {
+                expect(copied).toContain(`v=${E2E_VIDEO_ID}`);
+                expect(
+                    findEventLineIndex(bundle.events, DEBUG_LOG_EVENT.SkipApplied),
+                ).toBeGreaterThan(-1);
+                expectRedactedLog(copied);
+            });
+
+            await test.step('Server polling, block delivery and skip are logged in order', async () => {
+                expect(bundle.header.length).toBeGreaterThan(0);
+                expect(
                     requireBundleHeaderValue(
                         bundle.header,
-                        DEBUG_LOG_HEADER_EVENTS,
+                        DEBUG_LOG_HEADER_EXPORTED_AT,
                     ),
-                ),
-            ).toBe(bundle.events.length);
+                ).toMatch(ISO_TIMESTAMP_PATTERN);
+                expect(
+                    Number(
+                        requireBundleHeaderValue(
+                            bundle.header,
+                            DEBUG_LOG_HEADER_EVENTS,
+                        ),
+                    ),
+                ).toBe(bundle.events.length);
 
-            const ordered = sortEventLinesByTimestamp(bundle.events);
-            expect(ordered[0] ?? '').toMatch(
-                eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
-            );
-            expectEventsInOrder(ordered, [
-                [DEBUG_LOG_EVENT.RouteDecision, `v=${E2E_VIDEO_ID}`],
-                [DEBUG_LOG_EVENT.AnalysisRequested],
-                [DEBUG_LOG_EVENT.HttpStart, 'operation=analysis'],
-                [
-                    DEBUG_LOG_EVENT.HttpResponse,
-                    'operation=analysis',
-                    'status=202',
-                ],
-                [DEBUG_LOG_EVENT.PollSummary, 'terminal=true'],
-                [DEBUG_LOG_EVENT.SkipApplied, `v=${E2E_VIDEO_ID}`],
-            ]);
-            // The background records blocks-delivered only after the content
-            // ack round-trip (plus a route re-check and store write), so the
-            // back-dated content blocks-received line legitimately sorts a few
-            // milliseconds BEFORE it; assert two timestamp-safe chains instead
-            // of one delivered→received chain.
-            expectEventsInOrder(ordered, [
-                [
-                    DEBUG_LOG_EVENT.HttpResponse,
-                    'operation=analysis',
-                    'status=202',
-                ],
-                [DEBUG_LOG_EVENT.BlocksDelivered],
-            ]);
-            expectEventsInOrder(ordered, [
-                [
-                    DEBUG_LOG_EVENT.HttpResponse,
-                    'operation=analysis',
-                    'status=202',
-                ],
-                [DEBUG_LOG_EVENT.BlocksReceived],
-                [DEBUG_LOG_EVENT.SkipApplied, 'block=', 'toSec='],
-            ]);
-            // SC-005: bounded volume for a fresh analysis with polls + one skip.
-            expect(bundle.events.length).toBeLessThanOrEqual(
-                DEBUG_LOG_FRESH_ANALYSIS_MAX_EVENTS,
-            );
-            // SC-003 (Server success checklist): route-decision,
-            // analysis-requested, http-start/http-response, one terminal
-            // poll-summary, blocks-delivered, blocks-received, skip-applied are
-            // all asserted in order above. The missed-skip checklist
-            // (skip-suppressed once per block/reason, seek-summary) is covered
-            // by Task D3's unit tests; the Server-failure checklist
-            // (terminal-event with failureCode + support id, poll-summary
-            // terminal=true) by Task C2's and Task D5's unit tests — no E2E
-            // fixture drives a real backend failure.
-            const terminalSummaries = ordered.filter(
-                (line) => eventLinePattern(DEBUG_LOG_EVENT.PollSummary).test(line)
-                    && line.includes('terminal=true'),
-            );
-            expect(terminalSummaries).toHaveLength(1);
-            const polls = /polls=(\d+)/u.exec(terminalSummaries[0] ?? '')?.[1];
-            expect(Number(polls)).toBeGreaterThanOrEqual(
-                POLLING_BACKEND_PROCESSING_POLLS + 1,
-            );
-            const pollHttpLines = ordered.filter(
-                (line) => line.includes('operation=poll')
-                    && (eventLinePattern(DEBUG_LOG_EVENT.HttpStart).test(line)
-                        || eventLinePattern(DEBUG_LOG_EVENT.HttpResponse).test(
-                            line,
-                        )),
-            );
-            expect(pollHttpLines).toEqual([]);
-            const skipIndex = findEventLineIndex(
-                ordered,
-                DEBUG_LOG_EVENT.SkipApplied,
-            );
-            // Tab attribution token (`t<id>`) on a content-sourced line.
-            expect(ordered[skipIndex] ?? '').toMatch(/\st\d+\s/u);
+                const ordered = sortEventLinesByTimestamp(bundle.events);
+                expect(ordered[0] ?? '').toMatch(
+                    eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
+                );
+                expectEventsInOrder(ordered, [
+                    [DEBUG_LOG_EVENT.RouteDecision, `v=${E2E_VIDEO_ID}`],
+                    [DEBUG_LOG_EVENT.AnalysisRequested],
+                    [DEBUG_LOG_EVENT.HttpStart, 'operation=analysis'],
+                    [
+                        DEBUG_LOG_EVENT.HttpResponse,
+                        'operation=analysis',
+                        'status=202',
+                    ],
+                    [DEBUG_LOG_EVENT.PollSummary, 'terminal=true'],
+                    [DEBUG_LOG_EVENT.SkipApplied, `v=${E2E_VIDEO_ID}`],
+                ]);
+                // The background records blocks-delivered only after the content
+                // ack round-trip (plus a route re-check and store write), so the
+                // back-dated content blocks-received line legitimately sorts a few
+                // milliseconds BEFORE it; assert two timestamp-safe chains instead
+                // of one delivered→received chain.
+                expectEventsInOrder(ordered, [
+                    [
+                        DEBUG_LOG_EVENT.HttpResponse,
+                        'operation=analysis',
+                        'status=202',
+                    ],
+                    [DEBUG_LOG_EVENT.BlocksDelivered],
+                ]);
+                expectEventsInOrder(ordered, [
+                    [
+                        DEBUG_LOG_EVENT.HttpResponse,
+                        'operation=analysis',
+                        'status=202',
+                    ],
+                    [DEBUG_LOG_EVENT.BlocksReceived],
+                    [DEBUG_LOG_EVENT.SkipApplied, 'block=', 'toSec='],
+                ]);
+                // SC-005: bounded volume for a fresh analysis with polls + one skip.
+                expect(bundle.events.length).toBeLessThanOrEqual(
+                    DEBUG_LOG_FRESH_ANALYSIS_MAX_EVENTS,
+                );
+                // SC-003 (Server success checklist): route-decision,
+                // analysis-requested, http-start/http-response, one terminal
+                // poll-summary, blocks-delivered, blocks-received, skip-applied are
+                // all asserted in order above. The missed-skip checklist
+                // (skip-suppressed once per block/reason, seek-summary) is covered
+                // by Task D3's unit tests; the Server-failure checklist
+                // (terminal-event with failureCode + support id, poll-summary
+                // terminal=true) by Task C2's and Task D5's unit tests — no E2E
+                // fixture drives a real backend failure.
+                const terminalSummaries = ordered.filter(
+                    (line) => eventLinePattern(DEBUG_LOG_EVENT.PollSummary).test(line)
+                        && line.includes('terminal=true'),
+                );
+                expect(terminalSummaries).toHaveLength(1);
+                const polls = /polls=(\d+)/u.exec(terminalSummaries[0] ?? '')?.[1];
+                expect(Number(polls)).toBeGreaterThanOrEqual(
+                    POLLING_BACKEND_PROCESSING_POLLS + 1,
+                );
+                const pollHttpLines = ordered.filter(
+                    (line) => line.includes('operation=poll')
+                        && (eventLinePattern(DEBUG_LOG_EVENT.HttpStart).test(line)
+                            || eventLinePattern(DEBUG_LOG_EVENT.HttpResponse).test(
+                                line,
+                            )),
+                );
+                expect(pollHttpLines).toEqual([]);
+                const skipIndex = findEventLineIndex(
+                    ordered,
+                    DEBUG_LOG_EVENT.SkipApplied,
+                );
+                // Tab attribution token (`t<id>`) on a content-sourced line.
+                expect(ordered[skipIndex] ?? '').toMatch(/\st\d+\s/u);
+            });
 
-            // Off keeps the log; Copy and Download export the same snapshot
-            // apart from the exportedAt header, and the file name is that
-            // header's timestamp.
-            await setDebugLoggingSwitch(optionsPage, false);
-            await expect(
-                optionsPage.getByTestId('options-debug-log-status'),
-            ).toHaveText(DEBUG_LOG_OFF_STORED_PATTERN);
-            await expect(
-                optionsPage.getByRole('button', { name: DEBUG_LOG_COPY_LABEL }),
-            ).toBeEnabled();
-            const copiedWhileOff = await copyDebugLog(optionsPage);
-            const offBundle = splitDebugLogBundle(copiedWhileOff);
-            expect(offBundle.events.length).toBeGreaterThanOrEqual(
-                bundle.events.length,
-            );
-            expect(offBundle.events.at(-1) ?? '').toMatch(
-                eventLinePattern(DEBUG_LOG_EVENT.LoggingDisabled),
-            );
-            const downloaded = await downloadDebugLog(optionsPage);
-            expect(downloaded.fileName).toMatch(DEBUG_LOG_FILE_NAME_PATTERN);
-            const downloadedExportedAt = requireBundleHeaderValue(
-                splitDebugLogBundle(downloaded.text).header,
-                DEBUG_LOG_HEADER_EXPORTED_AT,
-            );
-            expect(downloadedExportedAt).toMatch(ISO_TIMESTAMP_PATTERN);
-            expect(downloaded.fileName).toBe(
-                buildDebugLogFileName(new Date(downloadedExportedAt)),
-            );
-            expect(stripExportedAtLine(downloaded.text)).toBe(
-                stripExportedAtLine(copiedWhileOff),
-            );
+            await test.step('Stored copy matches download and re-enabling clears the log', async () => {
+                // Off keeps the log; Copy and Download export the same snapshot
+                // apart from the exportedAt header, and the file name is that
+                // header's timestamp.
+                await setDebugLoggingSwitch(optionsPage, false);
+                await expect(
+                    optionsPage.getByTestId('options-debug-log-status'),
+                ).toHaveText(DEBUG_LOG_OFF_STORED_PATTERN);
+                await expect(
+                    optionsPage.getByRole('button', { name: DEBUG_LOG_COPY_LABEL }),
+                ).toBeEnabled();
+                const copiedWhileOff = await copyDebugLog(optionsPage);
+                const offBundle = splitDebugLogBundle(copiedWhileOff);
+                expect(offBundle.events.length).toBeGreaterThanOrEqual(
+                    bundle.events.length,
+                );
+                expect(offBundle.events.at(-1) ?? '').toMatch(
+                    eventLinePattern(DEBUG_LOG_EVENT.LoggingDisabled),
+                );
+                const downloaded = await downloadDebugLog(optionsPage);
+                expect(downloaded.fileName).toMatch(DEBUG_LOG_FILE_NAME_PATTERN);
+                const downloadedExportedAt = requireBundleHeaderValue(
+                    splitDebugLogBundle(downloaded.text).header,
+                    DEBUG_LOG_HEADER_EXPORTED_AT,
+                );
+                expect(downloadedExportedAt).toMatch(ISO_TIMESTAMP_PATTERN);
+                expect(downloaded.fileName).toBe(
+                    buildDebugLogFileName(new Date(downloadedExportedAt)),
+                );
+                expect(stripExportedAtLine(downloaded.text)).toBe(
+                    stripExportedAtLine(copiedWhileOff),
+                );
 
-            // On discards the stored log and starts a fresh one.
-            await setDebugLoggingSwitch(optionsPage, true);
-            const fresh = splitDebugLogBundle(await copyDebugLog(optionsPage));
-            expect(fresh.events.length).toBeLessThan(bundle.events.length);
-            expect(fresh.events[0] ?? '').toMatch(
-                eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
-            );
-            expect(
-                findEventLineIndex(fresh.events, DEBUG_LOG_EVENT.SkipApplied),
-            ).toBe(-1);
+                // On discards the stored log and starts a fresh one.
+                await setDebugLoggingSwitch(optionsPage, true);
+                const fresh = splitDebugLogBundle(await copyDebugLog(optionsPage));
+                expect(fresh.events.length).toBeLessThan(bundle.events.length);
+                expect(fresh.events[0] ?? '').toMatch(
+                    eventLinePattern(DEBUG_LOG_EVENT.LoggingEnabled),
+                );
+                expect(
+                    findEventLineIndex(fresh.events, DEBUG_LOG_EVENT.SkipApplied),
+                ).toBe(-1);
+            });
 
-            await fixturePage.close();
-            expectNoCollectedErrors(errors);
+            await test.step('Fixture and extension finish without console errors', async () => {
+                await fixturePage.close();
+                expectNoCollectedErrors(errors);
+            });
         } finally {
             await context.close();
             await closeBackend(backend.server);
@@ -3895,59 +3893,6 @@ test.describe('TopSkip extension', () => {
             expectNoCollectedErrors(errors);
         } finally {
             await context.close();
-        }
-    });
-
-    test('exported debug log contains no fixture caption text, backend origin, or parameter values', async () => {
-        const backend = await startPollingBackend(
-            POLLING_BACKEND_PROCESSING_POLLS,
-        );
-        const errors: string[] = [];
-        const context = await chromium.launchPersistentContext(
-            '',
-            extensionContextOptions(),
-        );
-
-        try {
-            trackServiceWorkerConsoleErrors(context, errors);
-            const extensionId = await getExtensionId(context);
-            const optionsPage = await openOptionsDiagnostics(
-                context,
-                extensionId,
-                errors,
-                (page) => installClipboardCapture(page, 'capture'),
-            );
-            await setDebugLoggingSwitch(optionsPage, true);
-            const fixturePage = await runServerPollingFlow(
-                context,
-                errors,
-                backend,
-            );
-            await optionsPage.bringToFront();
-
-            const copied = await copyDebugLog(optionsPage);
-            const bundle = splitDebugLogBundle(copied);
-            // The flow ran and the bundle legitimately names the video id …
-            expect(copied).toContain(`v=${E2E_VIDEO_ID}`);
-            expect(
-                findEventLineIndex(bundle.events, DEBUG_LOG_EVENT.SkipApplied),
-            ).toBeGreaterThan(-1);
-            // … but none of the free-form inputs that passed through it.
-            expect(copied).not.toContain(E2E_CAPTION_SEGMENTS[0].text);
-            expect(copied).not.toContain(E2E_BACKEND_HOST_SENTINEL);
-            expect(copied).not.toContain(E2E_INSTALLATION_TOKEN);
-            expect(copied).not.toContain(E2E_TRANSCRIPT_HASH);
-            expect(copied).not.toMatch(/https?:\/\//u);
-            expect(copied).not.toMatch(/[?&][A-Za-z_]+=/u);
-            for (const match of copied.matchAll(/urlParams=(\S*)/gu)) {
-                expect(match[1] ?? '').not.toContain('=');
-            }
-
-            await fixturePage.close();
-            expectNoCollectedErrors(errors);
-        } finally {
-            await context.close();
-            await closeBackend(backend.server);
         }
     });
 });

@@ -107,10 +107,6 @@
         "message": "“保存”会应用检测开关、API 密钥（如有更改）和所选模型。使用“添加”可将其他模型 ID 保存到列表中。",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "扩展程序后台未响应。请点击“重新加载”，或前往 chrome://extensions 重新加载扩展程序。",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "加载设置失败",
         "description": "Generic error when loading settings fails"

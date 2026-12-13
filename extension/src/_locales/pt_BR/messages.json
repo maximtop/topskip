@@ -107,10 +107,6 @@
         "message": "Salvar aplica a opção de detecção, a chave de API (se alterada) e o modelo selecionado. Use Adicionar para manter outros IDs de modelo na sua lista.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "O processo em segundo plano da extensão não respondeu. Clique em Recarregar ou recarregue a extensão em chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Falha ao carregar as configurações",
         "description": "Generic error when loading settings fails"

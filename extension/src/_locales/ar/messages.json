@@ -107,10 +107,6 @@
         "message": "يطبّق زر «حفظ» إعداد الاكتشاف ومفتاح API إذا تغيّر والنموذج المحدد. استخدم «إضافة» لحفظ معرّفات نماذج أخرى في قائمتك.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "لم تستجب عملية الإضافة في الخلفية. اختر «إعادة تحميل» أو أعد تحميل الإضافة من صفحة chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "فشل تحميل الإعدادات",
         "description": "Generic error when loading settings fails"

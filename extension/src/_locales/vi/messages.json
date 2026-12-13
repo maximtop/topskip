@@ -107,10 +107,6 @@
         "message": "Nút Lưu áp dụng công tắc phát hiện, khóa API (nếu đã thay đổi) và mô hình được chọn. Dùng Thêm để lưu các ID mô hình khác vào danh sách.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Tiến trình nền của tiện ích không phản hồi. Nhấp vào Tải lại hoặc tải lại tiện ích tại chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Không thể tải cài đặt",
         "description": "Generic error when loading settings fails"

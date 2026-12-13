@@ -41,6 +41,7 @@ import {
     type PopupViewModel,
 } from '@/popup/popup-view-model';
 import { PromoTimeline } from '@/popup/PromoTimeline';
+import { BrandMark } from '@/shared/BrandMark';
 import browser from '@/shared/browser';
 import { OPTIONS_SECTION } from '@/shared/constants';
 import { getErrorMessage } from '@/shared/error';
@@ -54,11 +55,6 @@ import {
 import { toMantineColorScheme } from '@/shared/theme';
 
 import type { PreferencesStore } from '@/popup/preferences-store';
-
-/**
- * Toolbar icon reused as the popup brand mark.
- */
-const BRAND_ICON_PATH = 'icons/icon128.png';
 
 /**
  * Rendered brand mark size in CSS pixels.
@@ -529,14 +525,7 @@ export const PopupApp = observer(({ store }: { store: PreferencesStore }) => {
         >
             <header className="ts-top" data-testid="popup-current-video">
                 <span className="ts-brand">
-                    <img
-                        className="ts-brand-mark"
-                        src={BRAND_ICON_PATH}
-                        width={BRAND_ICON_SIZE_PX}
-                        height={BRAND_ICON_SIZE_PX}
-                        alt=""
-                    />
-                    <span>{translator.getMessage('popup_heading')}</span>
+                    <BrandMark size={BRAND_ICON_SIZE_PX} />
                 </span>
                 <span className="ts-auto" data-testid="popup-auto-skip">
                     <button

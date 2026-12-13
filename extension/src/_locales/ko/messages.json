@@ -107,10 +107,6 @@
         "message": "[저장]을 누르면 감지 설정, API 키(변경한 경우), 선택한 모델이 적용됩니다. 목록에 모델 ID를 추가하려면 [추가]를 사용하세요.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "확장 프로그램 백그라운드가 응답하지 않았습니다. [새로고침]을 클릭하거나 chrome://extensions에서 확장 프로그램을 새로고침하세요.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "설정을 불러오지 못했습니다",
         "description": "Generic error when loading settings fails"

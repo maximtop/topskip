@@ -107,10 +107,6 @@
         "message": "Simpan menerapkan sakelar deteksi, kunci API (jika diubah), dan model yang dipilih. Gunakan Tambahkan untuk menyimpan ID model tambahan ke daftar Anda.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Proses latar belakang ekstensi tidak merespons. Klik Muat ulang atau muat ulang ekstensi di chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Gagal memuat pengaturan",
         "description": "Generic error when loading settings fails"

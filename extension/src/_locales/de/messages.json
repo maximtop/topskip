@@ -107,10 +107,6 @@
         "message": "Mit „Speichern“ werden die Erkennungseinstellung, der API-Schlüssel (falls geändert) und das ausgewählte Modell übernommen. Mit „Hinzufügen“ kannst du weitere Modell-IDs dauerhaft in deiner Liste speichern.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Der Hintergrunddienst der Erweiterung hat nicht geantwortet. Klicke auf „Neu laden“ oder lade die Erweiterung unter chrome://extensions neu.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Einstellungen konnten nicht geladen werden",
         "description": "Generic error when loading settings fails"

@@ -107,10 +107,6 @@
         "message": "［保存］を押すと、検出のオン/オフ、API キー（変更した場合）、選択したモデルが適用されます。モデル ID をリストに追加するには［追加］を使用してください。",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "拡張機能のバックグラウンドから応答がありませんでした。［再読み込み］をクリックするか、chrome://extensions で拡張機能を再読み込みしてください。",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "設定を読み込めませんでした",
         "description": "Generic error when loading settings fails"

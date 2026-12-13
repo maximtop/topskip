@@ -107,10 +107,6 @@
         "message": "Salva applica l’opzione di rilevamento, la chiave API (se modificata) e il modello selezionato. Usa Aggiungi per conservare altri ID modello nel tuo elenco.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Il processo in background dell’estensione non ha risposto. Seleziona Ricarica oppure ricarica l’estensione da chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Impossibile caricare le impostazioni",
         "description": "Generic error when loading settings fails"

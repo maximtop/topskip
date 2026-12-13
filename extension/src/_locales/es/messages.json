@@ -107,10 +107,6 @@
         "message": "Guardar aplica la opción de detección, la clave de API (si ha cambiado) y el modelo seleccionado. Usa Añadir para conservar otros identificadores de modelo en tu lista.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "El proceso en segundo plano de la extensión no respondió. Haz clic en Volver a cargar o vuelve a cargar la extensión en chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "No se pudo cargar la configuración",
         "description": "Generic error when loading settings fails"

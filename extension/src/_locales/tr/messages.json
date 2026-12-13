@@ -107,10 +107,6 @@
         "message": "“Kaydet”; algılama ayarını, değiştirilen API anahtarını ve seçilen modeli uygular. Listenize ek model kimlikleri kaydetmek için “Ekle”yi kullanın.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Uzantının arka plan işlemi yanıt vermedi. “Yeniden yükle”yi seçin veya chrome://extensions sayfasından uzantıyı yeniden yükleyin.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Ayarlar yüklenemedi",
         "description": "Generic error when loading settings fails"

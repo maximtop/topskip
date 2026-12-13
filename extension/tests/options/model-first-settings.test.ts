@@ -13,12 +13,14 @@ import {
 } from 'vitest';
 
 import { AnalysisModePanel } from '@/options/AnalysisModePanel';
+import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
     ConnectionPanel,
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
 import { ModelSelectionPanel } from '@/options/ModelSelectionPanel';
 import { shouldShowByokSettings } from '@/options/options';
+import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import { ANALYSIS_MODE } from '@/shared/constants';
 import { topskipTheme } from '@/shared/theme';
 
@@ -46,6 +48,18 @@ function render(element: ReturnType<typeof createElement>): string {
 }
 
 describe('model-first settings panels', () => {
+    it('offers download only while the local provider needs it', () => {
+        const panel = (availability: typeof PROVIDER_AVAILABILITY[keyof typeof PROVIDER_AVAILABILITY]): string => {
+            return render(createElement(ChromeModelPanel, {
+                availability,
+                downloadBusy: false,
+                onDownload: vi.fn(),
+            }));
+        };
+        expect(panel(PROVIDER_AVAILABILITY.DOWNLOADABLE)).toContain('Download model');
+        expect(panel(PROVIDER_AVAILABILITY.AVAILABLE)).not.toContain('Download model');
+    });
+
     it.each([
         [ANALYSIS_MODE.Server, 'TopSkip server'],
         [ANALYSIS_MODE.Byok, 'Your API key or local model'],

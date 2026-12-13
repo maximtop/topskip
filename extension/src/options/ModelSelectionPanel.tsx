@@ -62,7 +62,7 @@ interface ProviderOption {
  *
  * @returns Distinct providers.
  */
-export function getProviderOptions(
+function getProviderOptions(
     models: readonly DetectionModelMessage[],
 ): ProviderOption[] {
     const seen = new Map<string, ProviderOption>();

@@ -107,10 +107,6 @@
         "message": "Przycisk „Zapisz” stosuje ustawienie wykrywania, zmieniony klucz API i wybrany model. Aby zachować na liście dodatkowe identyfikatory modeli, użyj przycisku „Dodaj”.",
         "description": "Help text below the Save/Reload buttons"
     },
-    "options_error_bg_no_response": {
-        "message": "Proces rozszerzenia w tle nie odpowiedział. Kliknij „Załaduj ponownie” lub załaduj ponownie rozszerzenie na stronie chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
-    },
     "options_error_load_failed": {
         "message": "Nie udało się załadować ustawień",
         "description": "Generic error when loading settings fails"

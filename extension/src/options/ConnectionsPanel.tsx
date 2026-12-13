@@ -17,6 +17,7 @@ import type { ConnectionEntryMessage } from '@/shared/messages';
  * Last visible validation state for a cloud provider key test.
  */
 export type ConnectionTestState = | { kind: 'idle' }
+    | { kind: 'save_failed' }
     | { kind: 'valid' }
     | { kind: 'invalid' }
     | { kind: 'key_required' }
@@ -37,6 +38,8 @@ function getConnectionFeedback(
     state: ConnectionTestState | undefined,
 ): { message: string; error: boolean } | null {
     switch (state?.kind) {
+        case 'save_failed':
+            return { message: translator.getMessage('options_error_save_failed'), error: true };
         case 'valid':
             return {
                 message: translator.getMessage(
@@ -128,6 +131,7 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
     const { connection } = props;
     const feedback = getConnectionFeedback(props.testState);
     const { hostLabel } = PROVIDER_HOST_PERMISSION[connection.providerId];
+    const canSave = !props.busy && props.draft.trim().length > 0;
     const hasKey = connection.status === CONNECTION_STATUS.Saved;
     const hasHostAccess = connection.hostAccessStatus === PROVIDER_HOST_ACCESS_STATUS.Granted;
 
@@ -154,7 +158,9 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
                 noValidate
                 onSubmit={(event) => {
                     event.preventDefault();
-                    props.onSave();
+                    if (canSave) {
+                        props.onSave();
+                    }
                 }}
             >
                 <div className="ts-field">
@@ -166,6 +172,7 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
                     <input
                         id={`${idPrefix}-key`}
                         type="password"
+                        disabled={props.busy}
                         className="ts-input"
                         autoComplete="off"
                         value={props.draft}
@@ -184,7 +191,7 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
                 <button
                     type="submit"
                     className="ts-btn ts-btn-primary"
-                    disabled={props.busy}
+                    disabled={!canSave}
                 >
                     {translator.getMessage('options_save_button')}
                 </button>
@@ -239,6 +246,7 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
                     <button
                         type="button"
                         className="ts-btn ts-btn-secondary"
+                        disabled={props.busy}
                         onClick={() => {
                             props.onGrantHostAccess();
                         }}

@@ -353,7 +353,7 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
     const [connectionDrafts, setConnectionDrafts] = useState<
         Record<ConnectionProviderId, string>
     >({ openrouter: '', openai: '' });
-    const [busyProviderId, setBusyProviderId] = useState<ConnectionProviderId | null>(null);
+    const [pending, setPending] = useState<Partial<Record<ConnectionProviderId, boolean>>>({});
     const [testStates, setTestStates] = useState<
         Partial<Record<ConnectionProviderId, ConnectionTestState>>
     >({});
@@ -429,6 +429,10 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
     // Only the selected model's provider needs a key, so settings show that
     // one connection instead of every provider's.
     const activeConnection = connections.find((entry) => entry.requiredForActiveModel);
+
+    const showsKeyCard = activeSection === OPTIONS_SECTION.Analysis
+        && shouldShowByokSettings(analysisMode)
+        && activeConnection !== undefined;
 
     const loadSettings = useCallback(async (initial = false): Promise<boolean> => {
         loadRevision.current += 1;
@@ -598,10 +602,29 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
         }
     };
 
+    // A provider switch must not release another row's unfinished request.
+    const withConnectionLock = async (
+        providerId: ConnectionProviderId,
+        action: (id: ConnectionProviderId) => Promise<void>,
+    ): Promise<void> => {
+        if (pending[providerId]) {
+            return;
+        }
+        setPending((current) => ({ ...current, [providerId]: true }));
+        try {
+            await action(providerId);
+        } finally {
+            setPending((current) => ({ ...current, [providerId]: false }));
+        }
+    };
+
     const onConnectionDraftChange = (
         providerId: ConnectionProviderId,
         value: string,
     ): void => {
+        if (pending[providerId]) {
+            return;
+        }
         setConnectionDrafts((current) => ({ ...current, [providerId]: value }));
         setTestStates((current) => ({
             ...current,
@@ -612,33 +635,22 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
     const onSaveConnection = async (
         providerId: ConnectionProviderId,
     ): Promise<void> => {
-        setError(null);
-        setBusyProviderId(providerId);
+        setTestStates((current) => ({ ...current, [providerId]: { kind: 'idle' } }));
+        if (!connectionDrafts[providerId].trim()) {
+            return;
+        }
         try {
             const res: unknown = await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.SAVE_CONNECTION_KEY,
                 providerId,
                 apiKey: connectionDrafts[providerId],
             });
-            if (
-                typeof res !== 'object'
-                || res === null
-                || Reflect.get(res, 'ok') !== true
-            ) {
-                const rawError: unknown = typeof res === 'object' && res !== null
-                    ? Reflect.get(res, 'error')
-                    : null;
-                setError(
-                    typeof rawError === 'string'
-                        ? rawError
-                        : translator.getMessage('options_error_save_failed'),
-                );
+            // The worker supplies the saved mask, never the key.
+            const saved = res as SaveConnectionKeyResponse | undefined;
+            if (!saved?.ok) {
+                setTestStates((current) => ({ ...current, [providerId]: { kind: 'save_failed' } }));
                 return;
             }
-            const saved = res as Extract<
-                SaveConnectionKeyResponse,
-                { ok: true }
-            >;
             setConnectionDrafts((current) => ({
                 ...current,
                 [providerId]: '',
@@ -653,10 +665,8 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
                 }
                 : entry)));
             await reloadSettings();
-        } catch (e) {
-            setError(getErrorMessage(e));
-        } finally {
-            setBusyProviderId(null);
+        } catch {
+            setTestStates((current) => ({ ...current, [providerId]: { kind: 'save_failed' } }));
         }
     };
 
@@ -754,8 +764,8 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
         );
     };
 
-    const onTestConnection = (providerId: ConnectionProviderId): void => {
-        void ProviderHostAccessActions.test(
+    const onTestConnection = (providerId: ConnectionProviderId): Promise<void> => {
+        return ProviderHostAccessActions.test(
             createHostAccessActionInput(providerId),
             createHostAccessActionEffects(),
         );
@@ -845,10 +855,12 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
             <main className="ts-settings-content">
                 <div className="ts-settings-topline">
                     <span>{translator.getMessage('options_topline')}</span>
-                    <span className="ts-autosave">
-                        <CheckIcon size={12} color="currentColor" />
-                        {translator.getMessage('options_autosave')}
-                    </span>
+                    {!showsKeyCard && (
+                        <span className="ts-autosave">
+                            <CheckIcon size={12} color="currentColor" />
+                            {translator.getMessage('options_autosave')}
+                        </span>
+                    )}
                 </div>
                 <SectionHeading sectionId={activeSection} />
                 {loadFailed ? (
@@ -905,10 +917,7 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
                                                 activeConnection.providerId
                                             ]
                                         }
-                                        busy={
-                                            busyProviderId
-                                            === activeConnection.providerId
-                                        }
+                                        busy={pending[activeConnection.providerId] === true}
                                         testState={
                                             testStates[
                                                 activeConnection.providerId
@@ -921,13 +930,15 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
                                             );
                                         }}
                                         onSave={() => {
-                                            void onSaveConnection(
+                                            void withConnectionLock(
                                                 activeConnection.providerId,
+                                                onSaveConnection,
                                             );
                                         }}
                                         onTest={() => {
-                                            onTestConnection(
+                                            void withConnectionLock(
                                                 activeConnection.providerId,
+                                                onTestConnection,
                                             );
                                         }}
                                         onGrantHostAccess={() => {

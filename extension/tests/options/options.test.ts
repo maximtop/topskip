@@ -145,3 +145,55 @@ it('keeps an unverified submission locked through add and selects it on success'
     });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
 });
+
+const keyInput = 'input[type="password"]';
+const saveKey = 'options_save_button';
+const testKey = 'options_connection_test_button';
+
+it('protects a stored key from empty submissions and still allows testing it', async () => {
+    expect(document.body.textContent).not.toContain('options_autosave');
+    expect(button(saveKey).disabled).toBe(true);
+    expect(button(testKey).disabled).toBe(false);
+    await typeDraft(keyInput, '   ');
+    expect(button(saveKey).disabled).toBe(true);
+    sendMessage.mockClear();
+    await act(async () => {
+        button(saveKey).form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(sendMessage).not.toHaveBeenCalled();
+    await act(async () => button(testKey).click());
+    expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: TOPSKIP_MESSAGE.TEST_CONNECTION_KEY }));
+});
+
+it.each([testKey, saveKey])('locks only the pending row during %s and releases it on completion', async (action) => {
+    await typeDraft(keyInput, 'first');
+    let finish = (): void => {};
+    sendMessage.mockImplementationOnce(() => new Promise((resolve) => {
+        finish = () => resolve({ ok: true, valid: true, apiKeyMasked: '****irst' });
+    }));
+    await act(async () => button(action).click());
+    const field = document.querySelector<HTMLInputElement>(keyInput)!;
+    expect(field.disabled).toBe(true);
+    expect(button(saveKey).disabled).toBe(true);
+    expect(button(testKey).disabled).toBe(true);
+    await act(async () => finish());
+    expect(field.disabled).toBe(false);
+    expect(button(testKey).disabled).toBe(false);
+    if (action === testKey) {
+        expect(document.body.textContent).toContain('options_connection_key_valid');
+    } else {
+        expect(field.value).toBe('');
+    }
+    await typeDraft(keyInput, 'second');
+    expect(button(saveKey).disabled).toBe(false);
+    expect(document.body.textContent).not.toContain('options_connection_key_valid');
+    sendMessage.mockRejectedValueOnce(new Error('failed'));
+    await act(async () => button(action).click());
+    expect(field.disabled).toBe(false);
+    expect(field.value).toBe('second');
+    const error = action === testKey ? 'options_connection_test_failed' : 'options_error_save_failed';
+    expect(document.body.textContent).toContain(error);
+    await typeDraft(keyInput, 'third');
+    expect(document.body.textContent).not.toContain(error);
+    expect(button(saveKey).disabled).toBe(false);
+});

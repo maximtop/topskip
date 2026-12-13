@@ -29,6 +29,8 @@ import {
     CAPTION_PAGE_BRIDGE_SOURCE,
 } from '../../src/content/captions/caption-page-bridge-contract';
 import { MAX_PLAYBACK_DELTA_SEC } from '../../src/content/skip-logic';
+import { OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS } from '../../src/options/constants';
+import { POPUP_DETECTION_REQUEST_TIMEOUT_MS, POPUP_STATE_FAILURE_RETRY_MS } from '../../src/popup/constants';
 import {
     BYTES_PER_KIB,
     MS_PER_SECOND,
@@ -637,6 +639,63 @@ async function seedPopupState(
             throw new Error('Failed to seed popup state');
         }
     }, state);
+}
+
+const UI_TIMER_KEY = '__topskipRunUiTimer';
+
+// Playwright's clock affects every page in the persistent context. Only
+// control the selected UI deadlines, leaving the watch tab and worker real.
+async function installUiTimers(page: Page, delays: number[]): Promise<void> {
+    await page.addInitScript(({ key, controlled }) => {
+        const remaining = new Set(controlled);
+        const schedule = window.setTimeout.bind(window);
+        const cancel = window.clearTimeout.bind(window);
+        const pending = new Map<number, { delay: number; run: () => void }>();
+        // Browser timer handles are positive, so cancellation stays unambiguous.
+        let nextId = -1;
+        Reflect.set(window, 'setTimeout', (callback: TimerHandler, delay = 0, ...args: unknown[]) => {
+            if (typeof callback !== 'function' || !remaining.has(delay)) {
+                return schedule(callback, delay, ...args);
+            }
+            const id = nextId;
+            nextId -= 1;
+            pending.set(id, { delay, run: () => Reflect.apply(callback, window, args) });
+            return id;
+        });
+        Reflect.set(window, 'clearTimeout', (id: number) => {
+            if (!pending.delete(id)) {
+                cancel(id);
+            }
+        });
+        Reflect.set(window, key, (delay: number) => {
+            // StrictMode can start more than one held request. Run the
+            // current batch only, leaving any newly scheduled retries alone.
+            const matches = [...pending].filter(([, timer]) => timer.delay === delay);
+            if (!matches.length) {
+                return false;
+            }
+            // Subsequent requests, including the fresh Copy, use real timers.
+            remaining.delete(delay);
+            for (const [id, timer] of matches) {
+                if (pending.delete(id)) {
+                    timer.run();
+                }
+            }
+            return true;
+        });
+    }, { key: UI_TIMER_KEY, controlled: delays });
+}
+
+async function runUiTimers(page: Page, delay: number): Promise<void> {
+    await expect.poll(() => page.evaluate(({ key, ms }) => {
+        const run: unknown = Reflect.get(window, key);
+        if (typeof run !== 'function') {
+            throw new Error('Missing UI timer controls');
+        }
+        return run(ms) === true;
+    }, { key: UI_TIMER_KEY, ms: delay }), {
+        message: `Expected pending UI timers at ${delay} ms`,
+    }).toBe(true);
 }
 
 /**
@@ -2155,6 +2214,10 @@ test.describe('TopSkip extension', () => {
 
             const statusPopup = await context.newPage();
             trackPageErrors(statusPopup, 'popup-status-recovery', errors);
+            await installUiTimers(statusPopup, [
+                POPUP_DETECTION_REQUEST_TIMEOUT_MS,
+                POPUP_STATE_FAILURE_RETRY_MS,
+            ]);
             await installRuntimeMessageGate(
                 statusPopup,
                 GET_DETECTION_STATUS_MESSAGE_TYPE,
@@ -2166,6 +2229,7 @@ test.describe('TopSkip extension', () => {
             await waitForPopupUi(statusPopup);
             await waitForHeldRuntimeMessage(statusPopup);
             await page.bringToFront();
+            await runUiTimers(statusPopup, POPUP_DETECTION_REQUEST_TIMEOUT_MS);
             await expect(
                 statusPopup.getByText(
                     'TopSkip status could not be loaded.',
@@ -2173,6 +2237,7 @@ test.describe('TopSkip extension', () => {
                 ),
             ).toBeVisible({ timeout: 10_000 });
             await releaseHeldRuntimeMessage(statusPopup);
+            await runUiTimers(statusPopup, POPUP_STATE_FAILURE_RETRY_MS);
             await expect(
                 statusPopup.getByText('Getting captions'),
             ).toBeVisible({ timeout: 10_000 });
@@ -3593,6 +3658,7 @@ test.describe('TopSkip extension', () => {
                 errors,
                 async (page) => {
                     await installClipboardCapture(page, 'capture');
+                    await installUiTimers(page, [OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS]);
                     await installRuntimeMessageGate(
                         page,
                         TOPSKIP_MESSAGE.GET_DEBUG_LOG_BUNDLE,
@@ -3604,6 +3670,7 @@ test.describe('TopSkip extension', () => {
                 .getByRole('button', { name: DEBUG_LOG_COPY_LABEL })
                 .click();
             await waitForHeldRuntimeMessage(delayedPage);
+            await runUiTimers(delayedPage, OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS);
             await expect(
                 delayedPage.getByTestId('options-debug-log-feedback'),
             ).toHaveText(DEBUG_LOG_EXPORT_FAILED_TEXT, {

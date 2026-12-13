@@ -7,7 +7,6 @@ import { observer } from 'mobx-react-lite';
 import {
 
     useEffect,
-    useMemo,
     useRef,
     useState,
     type ReactElement,
@@ -41,7 +40,6 @@ import {
     type PopupAction,
     type PopupViewModel,
 } from '@/popup/popup-view-model';
-import { PreferencesStore } from '@/popup/preferences-store';
 import { PromoTimeline } from '@/popup/PromoTimeline';
 import browser from '@/shared/browser';
 import { OPTIONS_SECTION } from '@/shared/constants';
@@ -54,6 +52,8 @@ import {
     type PlaybackPositionResponse,
 } from '@/shared/messages';
 import { toMantineColorScheme } from '@/shared/theme';
+
+import type { PreferencesStore } from '@/popup/preferences-store';
 
 /**
  * Toolbar icon reused as the popup brand mark.
@@ -229,8 +229,7 @@ function PopupStatus(props: {
     );
 }
 
-export const PopupApp = observer(() => {
-    const store = useMemo(() => new PreferencesStore(), []);
+export const PopupApp = observer(({ store }: { store: PreferencesStore }) => {
     const { setColorScheme } = useMantineColorScheme();
     const [prefsError, setPrefsError] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -277,7 +276,9 @@ export const PopupApp = observer(() => {
             }
         };
 
-        void loadPrefs();
+        if (!store.loaded) {
+            void loadPrefs();
+        }
         store.connectPort();
         return () => {
             cancelled = true;

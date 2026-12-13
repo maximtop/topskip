@@ -3264,11 +3264,31 @@ test.describe('TopSkip extension', () => {
         }
     });
 
+    test('a settings load error remains visible across all sections', async () => {
+        const context = await chromium.launchPersistentContext('', extensionContextOptions());
+        try {
+            const extensionId = await getExtensionId(context);
+            const page = await context.newPage();
+            await installRuntimeMessageGate(page, GET_MODEL_SETTINGS_MESSAGE_TYPE);
+            await page.goto(`chrome-extension://${extensionId}/options.html`);
+            await waitForHeldRuntimeMessage(page);
+            const error = page.getByText('Failed to load settings');
+            await expect(error).toBeVisible({ timeout: DEBUG_LOG_UI_TIMEOUT_MS });
+            for (const name of ['Appearance', 'Diagnostics', 'About', 'Analysis']) {
+                await page.getByTestId('options-sidebar').getByRole('button', { name }).click();
+                await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+                await expect(error).toBeVisible();
+            }
+        } finally {
+            await context.close();
+        }
+    });
+
     test('theme chosen in settings applies to settings and popup', async () => {
         const errors: string[] = [];
         const context = await chromium.launchPersistentContext(
             '',
-            extensionContextOptions(),
+            { ...extensionContextOptions(), colorScheme: 'light' },
         );
 
         try {
@@ -3288,6 +3308,23 @@ test.describe('TopSkip extension', () => {
                 'dark',
             );
 
+            await expect(optionsPage.getByText('Theme applied')).toBeVisible();
+
+            // Capture the scheme at the first React commit, before later
+            // preference updates can mask an initial system-theme flash.
+            await context.addInitScript(() => {
+                const observer = new MutationObserver(() => {
+                    if (!document.querySelector('#root > *')) {
+                        return;
+                    }
+                    observer.disconnect();
+                    const { dataset } = document.documentElement;
+                    dataset.initialScheme = dataset.mantineColorScheme ?? 'missing';
+                });
+                observer.observe(document, { childList: true, subtree: true });
+            });
+            await optionsPage.reload();
+            await expect(optionsPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
             const popupPage = await openPopupAndWaitForUi(
                 context,
                 extensionId,
@@ -3297,6 +3334,8 @@ test.describe('TopSkip extension', () => {
                 'data-mantine-color-scheme',
                 'dark',
             );
+
+            await expect(popupPage.locator('html')).toHaveAttribute('data-initial-scheme', 'dark');
 
             // A live change from settings reaches the open popup too.
             await optionsPage.bringToFront();

@@ -19,6 +19,7 @@ import {
 import {
     type ReactElement,
     StrictMode,
+    useRef,
     useCallback,
     useEffect,
     useState,
@@ -35,12 +36,13 @@ import {
     ConnectionPanel,
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
-import { OPTIONS_SECTION_HASH_PREFIX } from '@/options/constants';
+import { OPTIONS_DIAGNOSTICS_REQUEST_TIMEOUT_MS, OPTIONS_SECTION_HASH_PREFIX } from '@/options/constants';
 import { DiagnosticsSection } from '@/options/DiagnosticsSection';
 import {
     AddModelDialog,
     ModelSelectionPanel,
 } from '@/options/ModelSelectionPanel';
+import { requestOptionsRuntimeMessage } from '@/options/options-runtime-request';
 import {
     ProviderHostAccessActions,
     type ProviderHostAccessActionEffects,
@@ -56,6 +58,7 @@ import {
     type AnalysisMode,
     type OptionsSection,
     type ThemePreference,
+    type UserPreferences,
 } from '@/shared/constants';
 import { buildOpenRouterModelId } from '@/shared/detection-models';
 import { getErrorMessage } from '@/shared/error';
@@ -640,28 +643,48 @@ async function readChromeAvailability(): Promise<ProviderAvailabilityMessage | n
 }
 
 /**
- * Read both settings sources together so a partial reply cannot refresh the form.
- *
- * @returns The catalog and preference replies, pending validation.
+ * Keep preference reads independent of catalog availability, including
+ * during startup when the page cannot yet display an error.
  */
-async function requestSettings(): Promise<[unknown, unknown]> {
-    return Promise.all([
-        browser.runtime.sendMessage({ type: TOPSKIP_MESSAGE.GET_MODEL_SETTINGS }),
-        browser.runtime.sendMessage({ type: TOPSKIP_MESSAGE.GET_PREFS }),
-    ]);
+async function readPreferences(): Promise<UserPreferences | null> {
+    const raw = await requestOptionsRuntimeMessage(
+        { type: TOPSKIP_MESSAGE.GET_PREFS },
+        OPTIONS_DIAGNOSTICS_REQUEST_TIMEOUT_MS,
+    ).catch(() => null);
+    // The worker supplies the preference contract.
+    const reply = raw as GetPrefsResponse | null | undefined;
+    return reply?.ok ? reply.prefs : null;
+}
+
+/**
+ * A lost catalog reply must leave the other settings sections usable.
+ */
+async function readModels(): Promise<GetModelSettingsResponse | null> {
+    const raw = await requestOptionsRuntimeMessage(
+        { type: TOPSKIP_MESSAGE.GET_MODEL_SETTINGS },
+        OPTIONS_DIAGNOSTICS_REQUEST_TIMEOUT_MS,
+    ).catch(() => null);
+    // The worker supplies the catalog contract.
+    return (raw as GetModelSettingsResponse | undefined) ?? null;
 }
 
 /**
  * Settings page: analysis route and provider setup, appearance,
  * diagnostics and version details.
  *
+ * @param props - Preferences available before first paint.
+ * @param props.initialPrefs - Null when the worker did not answer.
+ *
  * @returns Options page React tree
  */
-function OptionsApp(): ReactElement {
+function OptionsApp(props: { initialPrefs: UserPreferences | null }): ReactElement {
+    const { initialPrefs } = props;
+    const loadRevision = useRef(0);
+    const [loadFailed, setLoadFailed] = useState(initialPrefs === null);
     const extensionVersion = browser.runtime.getManifest().version;
     const { setColorScheme } = useMantineColorScheme();
     const [theme, setTheme] = useState<ThemePreference>(
-        THEME_PREFERENCE.System,
+        initialPrefs?.theme ?? THEME_PREFERENCE.System,
     );
     const [themeSaving, setThemeSaving] = useState(false);
     const [themeFeedback, setThemeFeedback] = useState<
@@ -671,7 +694,7 @@ function OptionsApp(): ReactElement {
     const [chromeDownloadBusy, setChromeDownloadBusy] = useState(false);
     const [activeModelId, setActiveModelId] = useState('');
     const [analysisMode, setAnalysisMode] = useState<AnalysisMode>(
-        ANALYSIS_MODE.Server,
+        initialPrefs?.analysisMode ?? ANALYSIS_MODE.Server,
     );
     const [analysisModeSaving, setAnalysisModeSaving] = useState(false);
     const [models, setModels] = useState<DetectionModelMessage[]>([]);
@@ -716,30 +739,41 @@ function OptionsApp(): ReactElement {
     // one connection instead of every provider's.
     const activeConnection = connections.find((entry) => entry.requiredForActiveModel);
 
-    const loadSettings = useCallback((): Promise<boolean> => {
-        const onFailure = (): false => {
-            setError(translator.getMessage('options_error_load_failed'));
-            return false;
-        };
-        return requestSettings().then(([res, prefsRes]) => {
-            // Both replies come from our worker.
-            const data = res as GetModelSettingsResponse | undefined;
-            const prefsData = prefsRes as GetPrefsResponse | undefined;
-            if (!data?.ok || !prefsData?.ok) {
-                return onFailure();
-            }
-            setActiveModelId(data.activeModelId);
-            setAnalysisMode(prefsData.prefs.analysisMode);
-            setTheme(prefsData.prefs.theme);
-            setModels(data.models);
-            setConnections(data.connections);
-            setCustomModels(data.customOpenRouterModels);
-            return true;
-        }).catch(onFailure);
-    }, []);
+    const loadSettings = useCallback(async (initial = false): Promise<boolean> => {
+        loadRevision.current += 1;
+        const revision = loadRevision.current;
+        const prefsRequest = initial ? Promise.resolve(initialPrefs) : readPreferences();
+        const [prefsOk, modelsOk] = await Promise.all([
+            prefsRequest.then((prefs) => {
+                if (revision !== loadRevision.current || !prefs) {
+                    return false;
+                }
+                if (!initial) {
+                    setAnalysisMode(prefs.analysisMode);
+                    setTheme(prefs.theme);
+                }
+                return true;
+            }),
+            readModels().then((data) => {
+                if (revision !== loadRevision.current || !data?.ok) {
+                    return false;
+                }
+                setActiveModelId(data.activeModelId);
+                setModels(data.models);
+                setConnections(data.connections);
+                setCustomModels(data.customOpenRouterModels);
+                return true;
+            }),
+        ]);
+        const success = prefsOk && modelsOk;
+        if (revision === loadRevision.current) {
+            setLoadFailed(!success);
+        }
+        return success;
+    }, [initialPrefs]);
 
     useEffect(() => {
-        void loadSettings();
+        void loadSettings(true);
     }, [loadSettings]);
 
     const reloadSettings = useCallback((): Promise<boolean> => {
@@ -1125,6 +1159,11 @@ function OptionsApp(): ReactElement {
                     </span>
                 </div>
                 <SectionHeading sectionId={activeSection} />
+                {loadFailed ? (
+                    <Alert color="error" role="alert" mb="md">
+                        {translator.getMessage('options_error_load_failed')}
+                    </Alert>
+                ) : null}
                 {error && activeSection === OPTIONS_SECTION.Analysis ? (
                     <Alert color="error" role="alert" mb="md">
                         {error}
@@ -1266,7 +1305,7 @@ export class Options {
      * @returns Promise resolving after i18n init and render
      */
     static async init(): Promise<void> {
-        await i18n.init();
+        const [, prefs] = await Promise.all([i18n.init(), readPreferences()]);
         const rootEl = document.getElementById('root');
         if (!rootEl) {
             throw new Error('Missing #root');
@@ -1276,11 +1315,11 @@ export class Options {
             <StrictMode>
                 <MantineProvider
                     theme={topskipTheme}
-                    defaultColorScheme="auto"
+                    defaultColorScheme={prefs ? toMantineColorScheme(prefs.theme) : 'auto'}
                     colorSchemeManager={topskipColorSchemeManager}
                 >
                     <ErrorBoundary>
-                        <OptionsApp />
+                        <OptionsApp initialPrefs={prefs} />
                     </ErrorBoundary>
                 </MantineProvider>
             </StrictMode>,

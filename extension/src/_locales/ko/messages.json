@@ -369,7 +369,7 @@
     },
     "popup_debug_logging_on": {
         "message": "디버그 로깅 켜짐",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
     },
     "popup_auto_skip_save_error": {
         "message": "자동 건너뛰기 설정을 저장하지 못했습니다. 다시 시도하세요.",

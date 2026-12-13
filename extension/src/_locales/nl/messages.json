@@ -369,7 +369,7 @@
     },
     "popup_debug_logging_on": {
         "message": "Foutopsporing aan",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
     },
     "popup_auto_skip_save_error": {
         "message": "Kan de instelling voor automatisch overslaan niet opslaan. Probeer het opnieuw.",

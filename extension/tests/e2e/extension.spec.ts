@@ -118,7 +118,7 @@ const PAGE_BRIDGE_IDENTITY_MARKER_KEY = '__topskipE2eBridgeIdentity';
 const DEBUG_LOG_SWITCH_LABEL = 'Debug logging';
 const DEBUG_LOG_ON_PATTERN = /^Debug logging on since /u;
 const DEBUG_LOG_OFF_PATTERN = /^Debug logging off — /u;
-const POPUP_DEBUG_LOGGING_TEXT = 'Debug logging on';
+const POPUP_DEBUG_LOGGING_TEXT = 'Log · Debug logging on';
 const POPUP_FOOTER_LOG_TEXT = 'Log';
 // Bounds Diagnostics/popup status expectations; covers two 5 s status polls.
 const DEBUG_LOG_UI_TIMEOUT_MS = 10_000;

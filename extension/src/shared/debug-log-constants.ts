@@ -130,11 +130,6 @@ export const DEBUG_LOG_FILE_NAME_PREFIX = 'topskip-debug-log-';
 export const DEBUG_LOG_FILE_EXTENSION = '.txt';
 
 /**
- * Character budget for the popup indicator text in every locale.
- */
-export const DEBUG_LOG_POPUP_INDICATOR_MAX_CHARS = 24;
-
-/**
  * Persisted store layout version; a mismatch discards the stored log.
  */
 export const DEBUG_LOG_STORE_VERSION = 1;

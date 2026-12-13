@@ -369,7 +369,7 @@
     },
     "popup_debug_logging_on": {
         "message": "บันทึกการดีบักเปิดอยู่",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
     },
     "popup_auto_skip_save_error": {
         "message": "บันทึกการตั้งค่าการข้ามอัตโนมัติไม่สำเร็จ โปรดลองอีกครั้ง",

@@ -369,7 +369,7 @@
     },
     "popup_debug_logging_on": {
         "message": "Depuración activada",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
     },
     "popup_auto_skip_save_error": {
         "message": "No se pudo guardar la omisión automática. Inténtalo de nuevo.",

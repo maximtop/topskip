@@ -634,7 +634,7 @@ describe('buildPopupViewModel', () => {
         expect(
             buildPopupViewModel({ ...baseArgs, debugLoggingEnabled: true })
                 .debugLoggingLabel,
-        ).toBe('Debug logging on');
+        ).toBe('Log · Debug logging on');
     });
 
     it('keeps the last state visible and flags a delayed update', () => {

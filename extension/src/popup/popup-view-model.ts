@@ -1014,7 +1014,7 @@ export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
         routeTitle: route.title,
         debugLoggingLabel:
             args.debugLoggingEnabled === true
-                ? translator.getMessage('popup_debug_logging_on')
+                ? `${translator.getMessage('popup_footer_log')} · ${translator.getMessage('popup_debug_logging_on')}`
                 : null,
     };
 }

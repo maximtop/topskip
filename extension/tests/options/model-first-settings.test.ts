@@ -13,6 +13,7 @@ import {
 } from 'vitest';
 
 import { AnalysisModePanel } from '@/options/AnalysisModePanel';
+import { AppearancePanel } from '@/options/AppearancePanel';
 import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
     ConnectionPanel,
@@ -21,7 +22,7 @@ import {
 import { ModelSelectionPanel } from '@/options/ModelSelectionPanel';
 import { shouldShowByokSettings } from '@/options/options';
 import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
-import { ANALYSIS_MODE } from '@/shared/constants';
+import { ANALYSIS_MODE, THEME_PREFERENCE } from '@/shared/constants';
 import { topskipTheme } from '@/shared/theme';
 
 vi.mock('@/shared/browser', () => {
@@ -247,4 +248,19 @@ describe('model-first settings panels', () => {
             expect(html).not.toContain('raw provider failure');
         },
     );
+});
+
+it.each([
+    [null, ''],
+    ['saved', 'Theme applied'],
+    ['error', 'Could not save the theme. Try again.'],
+] as const)('announces the theme result for %s', (feedback, message) => {
+    const html = render(createElement(AppearancePanel, {
+        theme: THEME_PREFERENCE.Light,
+        saving: false,
+        feedback,
+        locale: 'en',
+        onThemeChange: () => {},
+    }));
+    expect(html).toContain(`role="status">${message}</p>`);
 });

@@ -25,7 +25,7 @@ import {
     AnalysisModePanel,
     ServerProcessingPanel,
 } from '@/options/AnalysisModePanel';
-import { AppearancePanel } from '@/options/AppearancePanel';
+import { AppearancePanel, type ThemeFeedback } from '@/options/AppearancePanel';
 import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
     ConnectionPanel,
@@ -334,9 +334,7 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
         initialPrefs?.theme ?? THEME_PREFERENCE.System,
     );
     const [themeSaving, setThemeSaving] = useState(false);
-    const [themeFeedback, setThemeFeedback] = useState<
-        'saved' | 'error' | null
-    >(null);
+    const [themeFeedback, setThemeFeedback] = useState<ThemeFeedback>(null);
     const [chromeAvailability, setChromeAvailability] = useState<ProviderAvailabilityMessage | null>(null);
     const [chromeDownloadBusy, setChromeDownloadBusy] = useState(false);
     const [activeModelId, setActiveModelId] = useState('');

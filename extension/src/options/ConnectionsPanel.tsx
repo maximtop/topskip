@@ -4,6 +4,7 @@
 
 import { useId, type ReactElement } from 'react';
 
+import { FeedbackLine } from '@/options/FeedbackLine';
 import { translator } from '@/shared/i18n/translator';
 import { CONNECTION_STATUS } from '@/shared/messages';
 import {
@@ -26,67 +27,17 @@ export type ConnectionTestState = | { kind: 'idle' }
     | { kind: 'host_access_required' }
     | { kind: 'error' };
 
-/**
- * Safe state-to-copy mapping prevents runtime and provider error text from
- * entering the rendered options page.
- *
- * @param state - Last classified test or access outcome.
- *
- * @returns Localized feedback, or `null` while idle.
- */
-function getConnectionFeedback(
-    state: ConnectionTestState | undefined,
-): { message: string; error: boolean } | null {
-    switch (state?.kind) {
-        case 'save_failed':
-            return { message: translator.getMessage('options_error_save_failed'), error: true };
-        case 'valid':
-            return {
-                message: translator.getMessage(
-                    'options_connection_key_valid',
-                ),
-                error: false,
-            };
-        case 'key_required':
-            return {
-                message: translator.getMessage(
-                    'options_connection_key_missing',
-                ),
-                error: true,
-            };
-        case 'access_denied':
-            return {
-                message: translator.getMessage(
-                    'options_connection_host_access_denied',
-                ),
-                error: true,
-            };
-        case 'access_request_failed':
-            return {
-                message: translator.getMessage(
-                    'options_connection_host_access_request_failed',
-                ),
-                error: true,
-            };
-        case 'host_access_required':
-            return {
-                message: translator.getMessage(
-                    'options_connection_host_access_required_for_test',
-                ),
-                error: true,
-            };
-        case 'invalid':
-        case 'error':
-            return {
-                message: translator.getMessage(
-                    'options_connection_test_failed',
-                ),
-                error: true,
-            };
-        default:
-            return null;
-    }
-}
+const CONNECTION_FEEDBACK = {
+    idle: null,
+    valid: { key: 'options_connection_key_valid', error: false },
+    key_required: { key: 'options_connection_key_missing', error: true },
+    access_denied: { key: 'options_connection_host_access_denied', error: true },
+    access_request_failed: { key: 'options_connection_host_access_request_failed', error: true },
+    host_access_required: { key: 'options_connection_host_access_required_for_test', error: true },
+    invalid: { key: 'options_connection_test_failed', error: true },
+    error: { key: 'options_connection_test_failed', error: true },
+    save_failed: { key: 'options_error_save_failed', error: true },
+} as const satisfies Record<ConnectionTestState['kind'], { key: string; error: boolean } | null>;
 
 /**
  * The selected provider's connection plus key and access actions.
@@ -129,7 +80,7 @@ interface ConnectionPanelProps {
 export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
     const idPrefix = useId();
     const { connection } = props;
-    const feedback = getConnectionFeedback(props.testState);
+    const feedback = CONNECTION_FEEDBACK[props.testState?.kind ?? 'idle'];
     const { hostLabel } = PROVIDER_HOST_PERMISSION[connection.providerId];
     const canSave = !props.busy && props.draft.trim().length > 0;
     const hasKey = connection.status === CONNECTION_STATUS.Saved;
@@ -196,17 +147,11 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
                     {translator.getMessage('options_save_button')}
                 </button>
             </form>
-            <p
-                className={
-                    feedback?.error === true
-                        ? 'ts-feedback ts-feedback-error'
-                        : 'ts-feedback'
-                }
+            <FeedbackLine
                 id={`${idPrefix}-feedback`}
-                role="status"
-            >
-                {feedback?.message}
-            </p>
+                error={feedback?.error ?? false}
+                message={feedback === null ? null : translator.getMessage(feedback.key)}
+            />
             <div className="ts-access-row">
                 <div>
                     <strong>

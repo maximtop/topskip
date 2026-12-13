@@ -166,6 +166,10 @@ it('protects a stored key from empty submissions and still allows testing it', a
 });
 
 it.each([testKey, saveKey])('locks only the pending row during %s and releases it on completion', async (action) => {
+    const input = document.querySelector<HTMLInputElement>(keyInput)!;
+    const feedback = document.getElementById(input.getAttribute('aria-describedby')!);
+    expect(feedback?.getAttribute('role')).toBe('status');
+    expect(feedback?.textContent).toBe('');
     await typeDraft(keyInput, 'first');
     let finish = (): void => {};
     sendMessage.mockImplementationOnce(() => new Promise((resolve) => {
@@ -180,7 +184,7 @@ it.each([testKey, saveKey])('locks only the pending row during %s and releases i
     expect(field.disabled).toBe(false);
     expect(button(testKey).disabled).toBe(false);
     if (action === testKey) {
-        expect(document.body.textContent).toContain('options_connection_key_valid');
+        expect(feedback?.textContent).toBe('options_connection_key_valid');
     } else {
         expect(field.value).toBe('');
     }

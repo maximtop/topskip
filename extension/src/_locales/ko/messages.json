@@ -383,10 +383,6 @@
         "message": "상태를 불러오는 중…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip이 현재 탭을 확인하고 있습니다.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "자동 건너뛰기 일시중지됨",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "스폰서 구간을 다시 건너뛰려면 자동 건너뛰기를 켜세요.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "다시 켤 때까지 아무것도 건너뛰지 않습니다.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "YouTube 동영상을 여세요",

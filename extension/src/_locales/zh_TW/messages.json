@@ -383,10 +383,6 @@
         "message": "正在載入狀態…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip 正在讀取目前的分頁。",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "自動略過已暫停",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "重新開啟自動略過，即可再次略過贊助片段。",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "重新開啟前，不會略過任何內容。",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "開啟一部 YouTube 影片",

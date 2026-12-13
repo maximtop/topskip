@@ -137,6 +137,7 @@ describe('buildPopupViewModel', () => {
         ).toBe(POPUP_STATE.Loading);
         const vm = buildPopupViewModel({ ...baseArgs, detectionLoaded: false });
         expect(vm.state).toBe(POPUP_STATE.Loading);
+        expect(vm.sub).toBeNull();
         expect(vm.track).toBeNull();
         expect(vm.staleNote).toBeNull();
     });
@@ -217,6 +218,7 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.Found);
         expect(vm.headline).toBe('2 sponsor segments on this timeline');
+        expect(vm.note).toBeNull();
         expect(vm.track).toEqual({
             mode: POPUP_TRACK_MODE.Static,
             durationSec: 1471,
@@ -241,6 +243,7 @@ describe('buildPopupViewModel', () => {
             detectionState: { ...detected, durationSec: 307, promoBlocks: [{ startSec: 300 }] },
         });
         expect(vm.track?.segments).toEqual([{ startSec: 300, endSec: 307, approximate: true }]);
+        expect(vm.headline).toBe('1 sponsor segment on this timeline');
         expect(vm.segments[0]?.rangeLabel).toBe('5:00–~5:07');
         expect(vm.segments[0]?.durationLabel).toBe('~7s');
         expect(vm.sub).toBe('0:07 in total, skipped automatically');
@@ -357,7 +360,24 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.NoSegments);
         expect(vm.headline).toBe('No sponsor segments');
+        expect(vm.sub).toBe('This video has been checked. There is nothing to skip.');
+        expect(vm.note).toBeNull();
         expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Static);
+    });
+
+    it('qualifies an empty partial result without promising a complete check', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            detectionState: {
+                videoId: VIDEO_ID,
+                status: 'no_promo',
+                source: 'local_provider',
+                partialCoverage: true,
+            },
+        });
+        expect(vm.state).toBe(POPUP_STATE.NoSegments);
+        expect(vm.sub).toBeNull();
+        expect(vm.note).toBe('Part of this video could not be checked.');
     });
 
     it('notes partial coverage on found results', () => {
@@ -376,7 +396,8 @@ describe('buildPopupViewModel', () => {
         });
         expect(vm.state).toBe(POPUP_STATE.Paused);
         expect(vm.headline).toBe('Auto-skip is paused');
-        expect(vm.sub).not.toMatch(/tap a segment/iu);
+        expect(vm.sub).toBe('Turn auto-skip back on to skip sponsor segments again.');
+        expect(vm.note).toBeNull();
         expect(vm.track?.mode).toBe(POPUP_TRACK_MODE.Static);
         expect(vm.track?.segments).toHaveLength(2);
         expect(vm.segments).toEqual([]);
@@ -485,6 +506,21 @@ describe('buildPopupViewModel', () => {
         expect(vm.actions.map((action) => action.kind)).toEqual([
             POPUP_ACTION.Settings,
         ]);
+    });
+
+    it('shares the route fallback with setup when the provider label is blank', () => {
+        const vm = buildPopupViewModel({
+            ...baseArgs,
+            analysisMode: ANALYSIS_MODE.Byok,
+            providerDisplayName: ' ',
+            activeConnection: {
+                status: 'missing',
+                hostAccessStatus: 'missing',
+                hostLabel: 'openrouter.ai',
+            },
+        });
+        expect(vm.routeLabel).toBe('Your API key or local model');
+        expect(vm.sub).toBe(`${vm.routeLabel} needs an API key before analysis can run.`);
     });
 
     it('asks for host access once the key is saved', () => {

@@ -20,6 +20,7 @@ import {
     type PlaybackPositionResponse,
     type PromoDetectionStatePayload,
     type ProviderAvailabilityMessage,
+    type ServerAnalysisFailureContext,
 } from '@/shared/messages';
 import { formatSecondsAsTimecode } from '@/shared/promo-range-format';
 import {
@@ -202,7 +203,7 @@ export interface PopupViewModel {
     /**
      * Explanation beneath the headline.
      */
-    sub: string;
+    sub: string | null;
 
     /**
      * Additional guidance such as a partial coverage warning.
@@ -360,7 +361,7 @@ interface PopupStateLayout {
     /**
      * Catalog key for the explanation.
      */
-    subKey: string;
+    subKey: string | null;
 
     /**
      * Optional guidance for this screen.
@@ -381,7 +382,7 @@ interface PopupStateLayout {
 const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
     [POPUP_STATE.Loading]: {
         headlineKey: 'popup_loading_title',
-        subKey: 'popup_loading_sub',
+        subKey: null,
         noteKey: null,
         track: null,
         actions: [],
@@ -396,7 +397,7 @@ const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
     [POPUP_STATE.Paused]: {
         headlineKey: 'popup_paused_title',
         subKey: 'popup_paused_sub',
-        noteKey: 'popup_paused_note',
+        noteKey: null,
         track: POPUP_TRACK_MODE.Static,
         actions: [],
     },
@@ -619,17 +620,17 @@ function currentDetection(
  * They are shown even without a video so the user can fix them up front.
  *
  * @param args - Current preferences and provider readiness.
+ * @param provider - Same localized provider label as in the footer.
  *
  * @returns Setup state, or `null` when BYOK is ready or not selected.
  */
 function classifyByokSetup(
     args: PopupViewModelArgs,
+    provider: string,
 ): PopupClassification | null {
     if (args.analysisMode !== ANALYSIS_MODE.Byok) {
         return null;
     }
-    const provider = args.providerDisplayName.trim()
-        || translator.getMessage('popup_route_byok');
     if (
         args.providerId === PROVIDER_ID.ChromePromptApi
         && args.chromeModelAvailability !== null
@@ -656,17 +657,13 @@ function classifyByokSetup(
 /**
  * Maps a typed Server failure to its screen and report link.
  *
- * @param state - Snapshot carrying `serverFailure`.
+ * @param failure - Stable failure details for the current server request.
  *
  * @returns Classified failure screen.
  */
 function classifyServerFailureState(
-    state: PromoDetectionStatePayload,
+    failure: ServerAnalysisFailureContext,
 ): PopupClassification {
-    const failure = state.serverFailure;
-    if (failure === undefined) {
-        return { state: POPUP_STATE.ServerError };
-    }
     const category = classifyServerFailure(failure.code);
     const popupState = SERVER_FAILURE_STATE[category];
     const reportAction = getServerFailureReportAction(failure.code);
@@ -702,7 +699,7 @@ function classifyDetection(
 ): PopupClassification {
     const fromServer = isServerSource(state);
     if (fromServer && state.serverFailure !== undefined) {
-        return classifyServerFailureState(state);
+        return classifyServerFailureState(state.serverFailure);
     }
     if (state.source === PROMO_DETECTION_SOURCE.LocalProvider && state.captureFailureReason !== undefined) {
         return state.captureFailureReason === CAPTION_CAPTURE_FAILURE_REASON.CaptionsUnavailable
@@ -755,12 +752,14 @@ function classifyDetection(
  *
  * @param args - Current preferences, readiness and detection state.
  * @param detection - Snapshot for the current video, if any.
+ * @param routeLabel - Footer label for provider-specific guidance.
  *
  * @returns Classified screen.
  */
 function classifyPopupState(
     args: PopupViewModelArgs,
     detection: PromoDetectionStatePayload | null,
+    routeLabel: string,
 ): PopupClassification {
     if (args.prefsError !== null || args.detectionError !== null) {
         return { state: POPUP_STATE.StatusUnavailable };
@@ -771,7 +770,7 @@ function classifyPopupState(
     if (!args.enabled) {
         return { state: POPUP_STATE.Paused };
     }
-    const byokSetup = classifyByokSetup(args);
+    const byokSetup = classifyByokSetup(args, routeLabel);
     const setupBlocksResult = detection === null
         || detection.status === PROMO_DETECTION_STATUS.NotConfigured;
     if (byokSetup !== null && setupBlocksResult) {
@@ -995,7 +994,8 @@ function buildActions(
  */
 export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
     const detection = currentDetection(args);
-    const classification = classifyPopupState(args, detection);
+    const route = buildRoute(args);
+    const classification = classifyPopupState(args, detection, route.label);
     const layout = POPUP_STATE_LAYOUT[classification.state];
     const track = layout.track === null
         ? null
@@ -1007,12 +1007,14 @@ export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
         ...classification.params,
         total: formatSecondsAsTimecode(getTotalSegmentSeconds(segments)),
     };
-    const partialCoverage = classification.state === POPUP_STATE.Found
-        && detection?.partialCoverage === true;
+    const noSegments = classification.state === POPUP_STATE.NoSegments;
+    const partialCoverage = detection?.partialCoverage === true
+        && (classification.state === POPUP_STATE.Found || noSegments);
+    // The usual empty-result subtitle promises that the whole video was checked.
+    const subKey = partialCoverage && noSegments ? null : classification.subKey ?? layout.subKey;
     const noteKey = partialCoverage
         ? 'popup_partial_coverage_note'
         : layout.noteKey;
-    const route = buildRoute(args);
     const showStale = args.detectionStale
         && args.prefsError === null
         && classification.state !== POPUP_STATE.Loading;
@@ -1021,14 +1023,9 @@ export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
         state: classification.state,
         headline: segments.length > 0
             // The found headline counts segments, so it needs plural forms.
-            ? translator.getPlural(layout.headlineKey, segments.length, {
-                count: String(segments.length),
-            })
+            ? translator.getPlural(layout.headlineKey, segments.length)
             : translator.getMessage(layout.headlineKey),
-        sub: translator.getMessage(
-            classification.subKey ?? layout.subKey,
-            params,
-        ),
+        sub: subKey === null ? null : translator.getMessage(subKey, params),
         note: noteKey === null ? null : translator.getMessage(noteKey),
         staleNote: showStale
             ? translator.getMessage('popup_status_stale_activity')

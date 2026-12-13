@@ -383,10 +383,6 @@
         "message": "Status laden…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip leest het huidige tabblad.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Automatisch overslaan is gepauzeerd",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "Zet automatisch overslaan weer aan om sponsorsegmenten over te slaan.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Er wordt niets overgeslagen tot je het weer aanzet.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Open een YouTube-video",

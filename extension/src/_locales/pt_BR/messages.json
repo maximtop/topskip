@@ -383,10 +383,6 @@
         "message": "Carregando status…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "O TopSkip está lendo a guia atual.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "O pulo automático está pausado",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "Ative o pulo automático de novo para voltar a pular os trechos patrocinados.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Nada será pulado até você ativá-lo de novo.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Abra um vídeo do YouTube",

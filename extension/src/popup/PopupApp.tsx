@@ -158,7 +158,6 @@ function PopupStatus(props: {
             {loading ? (
                 <div
                     data-testid="popup-detection-loading"
-                    className="ts-loading"
                     role="status"
                     aria-busy="true"
                 >
@@ -168,9 +167,9 @@ function PopupStatus(props: {
                     <Skeleton height={8} radius="xl" mt={16} />
                 </div>
             ) : (
-                <div role="status" aria-live="polite" className="ts-status">
+                <div role="status" aria-live="polite">
                     <h1 className="ts-headline">{view.headline}</h1>
-                    <p className="ts-sub">{view.sub}</p>
+                    {view.sub === null ? null : <p className="ts-sub">{view.sub}</p>}
                 </div>
             )}
             {view.track === null ? null : <PromoTimeline track={view.track} />}
@@ -205,9 +204,7 @@ function PopupStatus(props: {
                         </p>
                     )}
                     {view.note === null ? null : <p>{view.note}</p>}
-                    {view.staleNote === null ? null : (
-                        <p className="ts-stale">{view.staleNote}</p>
-                    )}
+                    {view.staleNote === null ? null : <p>{view.staleNote}</p>}
                     {view.actions.length > 0 ? (
                         <div className="ts-actions">
                             {view.actions.map((action) => (

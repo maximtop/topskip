@@ -383,10 +383,6 @@
         "message": "กำลังโหลดสถานะ…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip กำลังอ่านแท็บปัจจุบัน",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "หยุดการข้ามอัตโนมัติชั่วคราว",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "เปิดการข้ามอัตโนมัติอีกครั้งเพื่อข้ามช่วงสปอนเซอร์",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "จะไม่มีการข้ามใดๆ จนกว่าคุณจะเปิดอีกครั้ง",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "เปิดวิดีโอ YouTube",

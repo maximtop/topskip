@@ -383,10 +383,6 @@
         "message": "ステータスを読み込み中…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip が現在のタブを確認しています。",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "自動スキップは一時停止中です",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "スポンサー区間を再びスキップするには、自動スキップをオンにしてください。",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "オンに戻すまで何もスキップされません。",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "YouTube の動画を開いてください",

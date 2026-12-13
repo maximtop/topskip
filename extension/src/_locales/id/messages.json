@@ -383,10 +383,6 @@
         "message": "Memuat status…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip sedang membaca tab saat ini.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "Lewati otomatis dijeda",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "Aktifkan lagi lewati otomatis untuk melewati segmen sponsor.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "Tidak ada yang dilewati sampai Anda mengaktifkannya lagi.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Buka video YouTube",

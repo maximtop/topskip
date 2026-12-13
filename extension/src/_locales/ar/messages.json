@@ -383,10 +383,6 @@
         "message": "جارٍ تحميل الحالة…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "يقرأ TopSkip علامة التبويب الحالية.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "التخطي التلقائي متوقف مؤقتًا",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "شغّل التخطي التلقائي مجددًا لتخطي مقاطع الرعاية.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "لن يُتخطى أي شيء حتى تشغّله مجددًا.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "افتح فيديو على YouTube",

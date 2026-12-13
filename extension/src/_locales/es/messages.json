@@ -383,10 +383,6 @@
         "message": "Cargando estado…",
         "description": "Screen-reader text while the popup loads its state."
     },
-    "popup_loading_sub": {
-        "message": "TopSkip está leyendo la pestaña actual.",
-        "description": "Secondary line while the popup loads its state."
-    },
     "popup_paused_title": {
         "message": "La omisión automática está en pausa",
         "description": "Popup headline when the user turned auto-skip off."
@@ -394,10 +390,6 @@
     "popup_paused_sub": {
         "message": "Vuelve a activar la omisión automática para omitir los segmentos patrocinados.",
         "description": "Popup secondary line when auto-skip is off."
-    },
-    "popup_paused_note": {
-        "message": "No se omitirá nada hasta que la vuelvas a activar.",
-        "description": "Popup note under the timeline when auto-skip is off."
     },
     "popup_no_video_title": {
         "message": "Abre un vídeo de YouTube",

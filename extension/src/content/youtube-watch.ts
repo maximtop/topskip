@@ -78,6 +78,8 @@ import {
     type RequestServerAnalysisResponse,
     type ContentRouteStatusResponse,
     type ContentScriptReadyResponse,
+    type PlaybackPositionResponse,
+    type RetryAnalysisResponse,
     type PromoDetectionSource,
     type ServerAnalysisSessionEventPayload,
     type TopSkipRuntimeMessage,
@@ -136,6 +138,7 @@ const WATCH_CAPTION_CANCEL_REASON = {
     AnalysisModeChanged: 'analysis-mode-changed',
     Disabled: 'disabled',
     Navigation: 'navigation',
+    UserRetry: 'user-retry',
 } as const;
 
 /**
@@ -942,11 +945,20 @@ export class YoutubeWatch {
             WatchCaptions.cancel(WATCH_CAPTION_CANCEL_REASON.Navigation);
         }
         YoutubeWatch.currentVideoId = videoId;
+        YoutubeWatch.serverAnalysisRouteLogKey = null;
+        YoutubeWatch.lastTime = 0;
+        YoutubeWatch.clearAnalysisState();
+    }
+
+    /**
+     * A new analysis must not inherit pending work or fired skips. Disabled
+     * pages also clear this state on every poll, so only a route restart or
+     * navigation invalidates the last logged decision.
+     */
+    private static clearAnalysisState(): void {
         YoutubeWatch.analysisModeForCurrentVideo = null;
         YoutubeWatch.byokPreflightVideoId = null;
-        YoutubeWatch.serverAnalysisRouteLogKey = null;
         YoutubeWatch.captionScheduledVideoId = null;
-        YoutubeWatch.lastTime = 0;
         YoutubeWatch.promoBlocks = [];
         YoutubeWatch.firedPromoBlockStartKeys.clear();
         YoutubeWatch.lastSkipSuppressionKey = null;
@@ -968,14 +980,9 @@ export class YoutubeWatch {
             WatchCaptions.cancel(WATCH_CAPTION_CANCEL_REASON.Disabled);
         }
         YoutubeWatch.unbindVideo();
-        YoutubeWatch.analysisModeForCurrentVideo = null;
-        YoutubeWatch.byokPreflightVideoId = null;
-        YoutubeWatch.captionScheduledVideoId = null;
         YoutubeWatch.lastTime = 0;
         YoutubeWatch.isSeeking = false;
-        YoutubeWatch.promoBlocks = [];
-        YoutubeWatch.firedPromoBlockStartKeys.clear();
-        YoutubeWatch.lastSkipSuppressionKey = null;
+        YoutubeWatch.clearAnalysisState();
     }
 
     /**
@@ -2644,22 +2651,76 @@ export class YoutubeWatch {
         const replacesActiveAnalysisMode = previousPrefs?.enabled === true
             && previousPrefs.analysisMode !== m.prefs.analysisMode;
         if (replacesActiveAnalysisMode) {
-            YoutubeWatch.cancelServerAnalysisSession(
+            YoutubeWatch.releaseAnalysisRoute(
                 WATCH_CAPTION_CANCEL_REASON.AnalysisModeChanged,
             );
-            WatchCaptions.cancel(
-                WATCH_CAPTION_CANCEL_REASON.AnalysisModeChanged,
-            );
-            YoutubeWatch.analysisModeForCurrentVideo = null;
-            YoutubeWatch.byokPreflightVideoId = null;
-            YoutubeWatch.captionScheduledVideoId = null;
-            YoutubeWatch.lastTime = YoutubeWatch.boundVideo?.currentTime ?? 0;
-            YoutubeWatch.isSeeking = false;
-            YoutubeWatch.promoBlocks = [];
-            YoutubeWatch.firedPromoBlockStartKeys.clear();
-            YoutubeWatch.lastSkipSuppressionKey = null;
         }
         YoutubeWatch.syncVideoBinding();
+    }
+
+    /**
+     * Drops the current video's analysis ownership while keeping the player
+     * bound, so the next binding pass starts a fresh route for the same video.
+     *
+     * @param reason - Why the route is released, for capture diagnostics.
+     */
+    private static releaseAnalysisRoute(reason: string): void {
+        YoutubeWatch.cancelServerAnalysisSession(reason);
+        WatchCaptions.cancel(reason);
+        YoutubeWatch.serverAnalysisRouteLogKey = null;
+        YoutubeWatch.lastTime = YoutubeWatch.boundVideo?.currentTime ?? 0;
+        YoutubeWatch.isSeeking = false;
+        YoutubeWatch.clearAnalysisState();
+    }
+
+    /**
+     * Restarts analysis for the bound video after the user asked the popup to
+     * retry. A disabled or inactive page has no route to restart, so it stays
+     * inert instead of binding the player on the popup's behalf.
+     *
+     * @returns Whether a new analysis route was started.
+     */
+    private static retryAnalysis(): RetryAnalysisResponse {
+        const canRestart = YoutubeWatch.prefs?.enabled === true
+            && YoutubeWatch.currentVideoId !== null
+            && YoutubeWatch.shouldActivateForPage();
+        if (!canRestart) {
+            return { ok: true, restarted: false };
+        }
+        YoutubeWatch.releaseAnalysisRoute(WATCH_CAPTION_CANCEL_REASON.UserRetry);
+        YoutubeWatch.syncVideoBinding();
+        return { ok: true, restarted: true };
+    }
+
+    /**
+     * Reads the player position for the popup timeline. Reading the clock is
+     * not a player binding, but ads report their own clock, so the position
+     * is withheld while one plays.
+     *
+     * @returns Current watch video id with its position and duration.
+     */
+    private static getPlaybackPosition(): PlaybackPositionResponse {
+        const videoId = YoutubeWatch.shouldActivateForPage()
+            ? YoutubeWatch.getWatchVideoId()
+            : null;
+        const video = videoId === null ? null : YoutubeWatch.getMainVideo();
+        if (video === null || YoutubeWatch.isLikelyAdPlaying()) {
+            return {
+                ok: true,
+                videoId,
+                currentTimeSec: null,
+                durationSec: null,
+            };
+        }
+        const hasDuration = Number.isFinite(video.duration) && video.duration > 0;
+        return {
+            ok: true,
+            videoId,
+            currentTimeSec: Number.isFinite(video.currentTime)
+                ? Math.max(0, video.currentTime)
+                : null,
+            durationSec: hasDuration ? video.duration : null,
+        };
     }
 
     /**
@@ -2710,6 +2771,10 @@ export class YoutubeWatch {
                     };
                     return Promise.resolve(ack);
                 }
+                case TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION:
+                    return Promise.resolve(YoutubeWatch.getPlaybackPosition());
+                case TOPSKIP_MESSAGE.RETRY_ANALYSIS:
+                    return Promise.resolve(YoutubeWatch.retryAnalysis());
                 case TOPSKIP_MESSAGE.DEBUG_LOG_STATE_UPDATED:
                     // Acknowledged with a Promise so the broadcaster's
                     // `tabs.sendMessage` settles cleanly on every tab.

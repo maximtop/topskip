@@ -141,6 +141,29 @@ export const analysisModeSchema = v.picklist([
 ] as const);
 
 /**
+ * Interface themes shared by the popup and the options page.
+ */
+export const THEME_PREFERENCE = {
+    Light: 'light',
+    Dark: 'dark',
+    System: 'system',
+} as const;
+
+/**
+ * User-selected interface theme; `system` follows the device setting.
+ */
+export type ThemePreference = (typeof THEME_PREFERENCE)[keyof typeof THEME_PREFERENCE];
+
+/**
+ * Validates the persisted interface theme.
+ */
+export const themePreferenceSchema = v.picklist([
+    THEME_PREFERENCE.Light,
+    THEME_PREFERENCE.Dark,
+    THEME_PREFERENCE.System,
+] as const);
+
+/**
  * Validates persisted preference objects from storage.
  */
 export const userPreferencesSchema = v.object({
@@ -148,6 +171,8 @@ export const userPreferencesSchema = v.object({
     providerId: v.string(),
     activeModelId: v.fallback(v.string(), DEFAULT_DETECTION_MODEL_ID),
     analysisMode: v.fallback(analysisModeSchema, ANALYSIS_MODE.Server),
+    // Rows written before the theme existed keep following the device.
+    theme: v.fallback(themePreferenceSchema, THEME_PREFERENCE.System),
 });
 
 /**
@@ -167,6 +192,21 @@ export const CAPTION_TRANSCRIPT_DEV_ENABLED = true;
  */
 export const CAPTION_CAPTURE_VERBOSE_LOGS = typeof TOPSKIP_CAPTION_CAPTURE_VERBOSE_LOGS !== 'undefined'
     && TOPSKIP_CAPTION_CAPTURE_VERBOSE_LOGS;
+
+/**
+ * Navigation targets shared by the popup and options page.
+ */
+export const OPTIONS_SECTION = {
+    Analysis: 'analysis',
+    Appearance: 'appearance',
+    Diagnostics: 'diagnostics',
+    About: 'about',
+} as const;
+
+/**
+ * Options page section id.
+ */
+export type OptionsSection = (typeof OPTIONS_SECTION)[keyof typeof OPTIONS_SECTION];
 
 /**
  * Well-known port name for long-lived preference-sync connections

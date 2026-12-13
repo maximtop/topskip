@@ -14,6 +14,7 @@ import { PrefsRuntimeMessages } from '@/background/messaging/runtime-messages';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
 import {
     ANALYSIS_MODE,
+    THEME_PREFERENCE,
     STORAGE_KEY_PREFS,
     STORAGE_KEY_OPENROUTER,
 } from '@/shared/constants';
@@ -158,6 +159,7 @@ describe('SET_ANALYSIS_MODE', () => {
         providerId: 'openai',
         activeModelId: 'openai:gpt-5.2',
         analysisMode: ANALYSIS_MODE.Server,
+        theme: THEME_PREFERENCE.System,
     };
 
     beforeEach(() => {
@@ -201,12 +203,52 @@ describe('SET_ANALYSIS_MODE', () => {
     });
 });
 
+describe('SET_THEME', () => {
+    const currentPrefs = {
+        enabled: true,
+        providerId: 'openai',
+        activeModelId: 'openai:gpt-5.2',
+        analysisMode: ANALYSIS_MODE.Byok,
+        theme: THEME_PREFERENCE.System,
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        storageGet.mockResolvedValue({
+            [STORAGE_KEY_PREFS]: currentPrefs,
+        });
+        storageSet.mockResolvedValue(undefined);
+        tabsQuery.mockResolvedValue([{ id: 21 }]);
+        tabsSendMessage.mockResolvedValue(undefined);
+    });
+
+    it('persists the theme next to the other prefs and fans it out', async () => {
+        const portBroadcast = vi
+            .spyOn(PrefsPortHub, 'broadcastPrefsUpdate')
+            .mockImplementation(() => {});
+
+        const response = await PrefsRuntimeMessages.handleSetTheme(
+            THEME_PREFERENCE.Dark,
+        );
+        const prefs = { ...currentPrefs, theme: THEME_PREFERENCE.Dark };
+
+        expect(storageSet).toHaveBeenCalledWith({ [STORAGE_KEY_PREFS]: prefs });
+        expect(portBroadcast).toHaveBeenCalledWith(prefs);
+        expect(tabsSendMessage).toHaveBeenCalledWith(21, {
+            type: 'TOPSKIP_PREFS_UPDATED',
+            prefs,
+        });
+        expect(response).toEqual({ ok: true, prefs });
+    });
+});
+
 describe('BYOK preference transition ownership', () => {
     const currentByokPrefs = {
         enabled: true,
         providerId: 'openrouter',
         activeModelId: 'openrouter:test',
         analysisMode: ANALYSIS_MODE.Byok,
+        theme: THEME_PREFERENCE.System,
     };
 
     beforeEach(async () => {

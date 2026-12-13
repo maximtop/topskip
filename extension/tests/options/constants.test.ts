@@ -5,7 +5,6 @@ import {
     OPTIONS_DIAGNOSTICS_REFRESH_MS,
     OPTIONS_DIAGNOSTICS_REQUEST_TIMEOUT_MS,
     OPTIONS_DOWNLOAD_URL_REVOKE_DELAY_MS,
-    OPTIONS_SECTION_HASH_PREFIX,
 } from '@/options/constants';
 
 const DIAGNOSTICS_REFRESH_UPPER_BOUND_MS = 5_000;
@@ -31,6 +30,5 @@ describe('options constants', () => {
         expect(OPTIONS_DOWNLOAD_URL_REVOKE_DELAY_MS).toBeGreaterThanOrEqual(
             OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS,
         );
-        expect(OPTIONS_SECTION_HASH_PREFIX).toBe('#');
     });
 });

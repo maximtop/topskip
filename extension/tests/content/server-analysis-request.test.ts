@@ -5,7 +5,7 @@ import {
     buildRequestServerAnalysisMessage,
     shouldUseServerAnalysis,
 } from '@/content/server-analysis-request';
-import { ANALYSIS_MODE } from '@/shared/constants';
+import { ANALYSIS_MODE, THEME_PREFERENCE } from '@/shared/constants';
 import { TOPSKIP_MESSAGE } from '@/shared/messages';
 
 const SESSION_ID = '00000000-0000-4000-8000-000000000001';
@@ -29,6 +29,7 @@ describe('server analysis content request helper', () => {
                 providerId: 'openrouter',
                 activeModelId: 'openrouter:test',
                 analysisMode: ANALYSIS_MODE.Server,
+                theme: THEME_PREFERENCE.System,
             }),
         ).toBe(true);
 
@@ -38,6 +39,7 @@ describe('server analysis content request helper', () => {
                 providerId: 'openrouter',
                 activeModelId: 'openrouter:test',
                 analysisMode: ANALYSIS_MODE.Byok,
+                theme: THEME_PREFERENCE.System,
             }),
         ).toBe(false);
     });

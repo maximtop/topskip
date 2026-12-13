@@ -28,9 +28,3 @@ export const OPTIONS_DIAGNOSTICS_BUNDLE_TIMEOUT_MS = 3_000;
  * download they back.
  */
 export const OPTIONS_DOWNLOAD_URL_REVOKE_DELAY_MS = 60_000;
-
-/**
- * `options.html#<section>` deep links carry the section id after this prefix;
- * the page reads the hash once on load and never writes it.
- */
-export const OPTIONS_SECTION_HASH_PREFIX = '#';

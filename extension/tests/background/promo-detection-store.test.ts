@@ -98,6 +98,23 @@ describe('PromoDetectionStore Server sessions', () => {
         vi.clearAllMocks();
     });
 
+    it('publishes a changed local capture reason once', async () => {
+        const failure = {
+            status: 'error',
+            source: 'local_provider',
+            videoId: VIDEO_ID,
+            captureFailureReason: 'capture-timeout',
+        } as const;
+        const unavailable = { ...failure, captureFailureReason: 'captions-unavailable' } as const;
+        await PromoDetectionStore.set(TAB_ID, failure);
+        await PromoDetectionStore.set(TAB_ID, unavailable);
+        await PromoDetectionStore.set(TAB_ID, unavailable);
+
+        expect(notify).toHaveBeenCalledTimes(2);
+        expect(notify).toHaveBeenLastCalledWith(TAB_ID, unavailable);
+        expect(PromoDetectionStore.get(TAB_ID)).toEqual(unavailable);
+    });
+
     it('never broadcasts a backward phase or a stale session', async () => {
         const acquisitionA = {
             videoId: VIDEO_ID,

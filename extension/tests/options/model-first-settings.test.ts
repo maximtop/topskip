@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { MantineProvider } from '@mantine/core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -9,68 +12,37 @@ import {
     vi,
 } from 'vitest';
 
-import { AnalysisModePanel } from '@/options/AnalysisModePanel';
+import { AnalysisModePanel, ServerProcessingPanel } from '@/options/AnalysisModePanel';
+import { AppearancePanel } from '@/options/AppearancePanel';
+import { ChromeModelPanel } from '@/options/ChromeModelPanel';
 import {
-    ConnectionsPanel,
+    ConnectionPanel,
     type ConnectionTestState,
 } from '@/options/ConnectionsPanel';
 import { ModelSelectionPanel } from '@/options/ModelSelectionPanel';
-import { shouldShowByokSettings } from '@/options/options';
-import { ANALYSIS_MODE } from '@/shared/constants';
+import { applyOptionsMetadata, shouldShowByokSettings } from '@/options/options';
+import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
+import { ANALYSIS_MODE, THEME_PREFERENCE } from '@/shared/constants';
+import { i18n } from '@/shared/i18n/i18n';
+import { translator } from '@/shared/i18n/translator';
 import { topskipTheme } from '@/shared/theme';
 
-vi.mock('@/shared/browser', () => ({
-    default: {
-        i18n: {
-            getMessage: vi.fn(
-                (key: string, substitutions?: Record<string, string>) => {
-                    const messages: Record<string, string> = {
-                        options_analysis_mode_heading: 'Analysis mode',
-                        options_analysis_mode_server_label: 'TopSkip Server',
-                        options_analysis_mode_server_description:
-                        'Uses TopSkip analysis and shared cached results.',
-                        options_analysis_mode_byok_label: 'Private BYOK',
-                        options_analysis_mode_byok_description:
-                        'Uses your configured provider in this extension.',
-                        options_analysis_mode_byok_privacy:
-                        'TopSkip Server is never used as a fallback in this mode.',
-                        options_connections_heading: 'Connections',
-                        options_connections_description:
-                        'Save and test API keys for cloud models.',
-                        options_connection_required_badge:
-                        'Required for selected model',
-                        options_connection_key_saved: 'Key saved',
-                        options_connection_key_missing: 'Key missing',
-                        options_connection_key_placeholder: 'Enter API key',
-                        options_connection_test_button: 'Test',
-                        options_connection_key_valid: 'Key is valid.',
-                        options_connection_host_access_required_badge:
-                        'Access required',
-                        options_connection_host_access_granted_badge:
-                        'Access granted',
-                        options_connection_host_access_description:
-                        '%provider% needs access to %host% only for Private BYOK requests.',
-                        options_connection_host_access_allow_button:
-                        'Allow access',
-                        options_connection_host_access_denied:
-                        'Access was not allowed.',
-                        options_connection_host_access_request_failed:
-                        'Could not request access.',
-                        options_connection_host_access_required_for_test:
-                        'Allow provider access before testing.',
-                        options_connection_test_failed:
-                        'Connection test failed.',
-                    };
-                    const message = messages[key] ?? key;
-                    return Object.entries(substitutions ?? {}).reduce(
-                        (translated, [name, value]) => translated.replaceAll(`%${name}%`, value),
-                        message,
-                    );
-                },
-            ),
+vi.mock('@/shared/browser', () => {
+    // The real English catalog keeps these assertions on shipped copy.
+    const catalog = JSON.parse(
+        readFileSync(
+            path.resolve(__dirname, '../../src/_locales/en/messages.json'),
+            'utf8',
+        ),
+    ) as Record<string, { message: string }>;
+    return {
+        default: {
+            i18n: {
+                getMessage: vi.fn((key: string) => catalog[key]?.message ?? ''),
+            },
         },
-    },
-}));
+    };
+});
 
 function render(element: ReturnType<typeof createElement>): string {
     return renderToStaticMarkup(
@@ -79,9 +51,21 @@ function render(element: ReturnType<typeof createElement>): string {
 }
 
 describe('model-first settings panels', () => {
+    it('offers download only while the local provider needs it', () => {
+        const panel = (availability: typeof PROVIDER_AVAILABILITY[keyof typeof PROVIDER_AVAILABILITY]): string => {
+            return render(createElement(ChromeModelPanel, {
+                availability,
+                downloadBusy: false,
+                onDownload: vi.fn(),
+            }));
+        };
+        expect(panel(PROVIDER_AVAILABILITY.DOWNLOADABLE)).toContain('Download model');
+        expect(panel(PROVIDER_AVAILABILITY.AVAILABLE)).not.toContain('Download model');
+    });
+
     it.each([
-        [ANALYSIS_MODE.Server, 'TopSkip Server'],
-        [ANALYSIS_MODE.Byok, 'Private BYOK'],
+        [ANALYSIS_MODE.Server, 'TopSkip server'],
+        [ANALYSIS_MODE.Byok, 'Your API key or local model'],
     ] as const)('renders the explicit %s mode selector', (value, label) => {
         const html = render(
             createElement(AnalysisModePanel, {
@@ -92,10 +76,15 @@ describe('model-first settings panels', () => {
         );
 
         expect(html).toContain('Analysis mode');
-        expect(html).toContain('TopSkip Server');
-        expect(html).toContain('Private BYOK');
+        expect(html).toContain('TopSkip server');
+        expect(html).toContain('Your API key or local model');
         expect(html).toContain(label);
         expect(html).toContain('role="radiogroup"');
+        const radios = html.match(/<button\b[^>]*role="radio"[^>]*>.*?<\/button>/gu) ?? [];
+        expect(radios).toHaveLength(2);
+        for (const radio of radios) {
+            expect(radio).toContain(`aria-checked="${radio.includes(label)}"`);
+        }
         expect(html).toContain(
             value === ANALYSIS_MODE.Byok
                 ? 'Uses your configured provider in this extension.'
@@ -108,73 +97,124 @@ describe('model-first settings panels', () => {
         expect(shouldShowByokSettings(ANALYSIS_MODE.Byok)).toBe(true);
     });
 
-    it('renders model choice without provider cards', () => {
+    const models = [
+        {
+            id: 'openai:gpt-5.2',
+            label: 'GPT-5.2',
+            providerId: 'openai',
+            providerLabel: 'OpenAI',
+            modelName: 'gpt-5.2',
+            requiresConnection: true,
+            availability: 'available',
+        },
+        {
+            id: 'openrouter:vendor/custom',
+            label: 'vendor/custom',
+            providerId: 'openrouter',
+            providerLabel: 'OpenRouter',
+            modelName: 'vendor/custom',
+            requiresConnection: true,
+            availability: 'available',
+        },
+    ] as const;
+
+    it('picks a provider and one of its models in one Model card', () => {
         const html = render(
             createElement(ModelSelectionPanel, {
                 activeModelId: 'openai:gpt-5.2',
-                models: [
-                    {
-                        id: 'openai:gpt-5.2',
-                        label: 'GPT-5.2',
-                        providerId: 'openai',
-                        providerLabel: 'OpenAI',
-                        modelName: 'gpt-5.2',
-                        requiresConnection: true,
-                        availability: 'available',
-                    },
-                ],
-                missingConnectionProviderId: null,
+                models: [...models],
+                customOpenRouterModels: ['vendor/custom'],
+                removeBusySlug: null,
                 onModelChange: () => {},
-                onOpenConnection: () => {},
+                onAddModel: () => {},
+                onRemoveCustomModel: () => {},
             }),
         );
-        expect(html).toContain('Detection model');
-        expect(html).toContain('GPT-5.2');
-        expect(html).not.toContain('Promo-detection provider');
+        expect(html).toContain('>Model<');
+        expect(html).toContain('>Provider<');
+        expect(html).toContain('>Analysis model<');
+        expect(html).toContain('>GPT-5.2<');
+        // Only the selected provider's models are offered.
+        expect(html).not.toContain('>vendor/custom<');
+        // Custom models belong to OpenRouter, so OpenAI has no add link.
+        expect(html).not.toContain('Add model');
+        expect(html).not.toContain('Remove this model');
     });
 
-    it('renders API-key and host-access state independently', () => {
+    it('offers adding and removing custom OpenRouter models', () => {
         const html = render(
-            createElement(ConnectionsPanel, {
-                connections: [
-                    {
-                        providerId: 'openrouter',
-                        providerLabel: 'OpenRouter',
-                        requiredForActiveModel: false,
-                        apiKeyMasked: '****4321',
-                        status: 'saved',
-                        hostAccessStatus: 'missing',
-                    },
-                    {
-                        providerId: 'openai',
-                        providerLabel: 'OpenAI',
-                        requiredForActiveModel: true,
-                        apiKeyMasked: null,
-                        status: 'missing',
-                        hostAccessStatus: 'granted',
-                    },
-                ],
-                drafts: { openrouter: '', openai: '' },
-                busyProviderId: null,
-                testStates: {},
+            createElement(ModelSelectionPanel, {
+                activeModelId: 'openrouter:vendor/preset',
+                models: [...models, { ...models[1], id: 'openrouter:vendor/preset', modelName: 'vendor/preset' }],
+                customOpenRouterModels: ['vendor/custom', 'vendor/other'],
+                removeBusySlug: null,
+                onModelChange: () => {},
+                onAddModel: () => {},
+                onRemoveCustomModel: () => {},
+            }),
+        );
+        expect(html).toContain('+ Add model');
+        expect(html).toContain('aria-label="Remove this model vendor/custom"');
+        expect(html).toContain('aria-label="Remove this model vendor/other"');
+        expect(html).not.toContain('aria-label="Remove this model vendor/preset"');
+    });
+
+    it('renders the key and host access of the selected provider', () => {
+        const html = render(
+            createElement(ConnectionPanel, {
+                connection: {
+                    providerId: 'openrouter',
+                    providerLabel: 'OpenRouter',
+                    requiredForActiveModel: true,
+                    apiKeyMasked: '****4321',
+                    status: 'saved',
+                    hostAccessStatus: 'missing',
+                },
+                draft: '',
+                busy: false,
+                testState: undefined,
                 onDraftChange: () => {},
                 onSave: () => {},
                 onTest: () => {},
                 onGrantHostAccess: () => {},
             }),
         );
-        expect(html).toContain('Connections');
-        expect(html).toContain('OpenAI');
-        expect(html).toContain('Test');
-        expect(html).toContain('Required for selected model');
+        expect(html).toContain('>Connection<');
         expect(html).toContain('Key saved');
-        expect(html).toContain('Key missing');
+        expect(html).toContain('OpenRouter API key');
+        expect(html).toContain('placeholder="****4321"');
         expect(html).toContain('Access required');
-        expect(html).toContain('Access granted');
         expect(html).toContain(
             'OpenRouter needs access to openrouter.ai only for Private BYOK requests.',
         );
-        expect(html.match(/Allow access/g)).toHaveLength(1);
+        expect(html).toContain('Allow access');
+        expect(html).not.toContain('Test connection');
+    });
+
+    it('offers a connection test once access is granted', () => {
+        const html = render(
+            createElement(ConnectionPanel, {
+                connection: {
+                    providerId: 'openai',
+                    providerLabel: 'OpenAI',
+                    requiredForActiveModel: true,
+                    apiKeyMasked: null,
+                    status: 'missing',
+                    hostAccessStatus: 'granted',
+                },
+                draft: '',
+                busy: false,
+                testState: undefined,
+                onDraftChange: () => {},
+                onSave: () => {},
+                onTest: () => {},
+                onGrantHostAccess: () => {},
+            }),
+        );
+        expect(html).toContain('Key missing');
+        expect(html).toContain('Access granted');
+        expect(html).toContain('Test connection');
+        expect(html).not.toContain('Allow access');
     });
 
     it.each([
@@ -182,27 +222,25 @@ describe('model-first settings panels', () => {
         [{ kind: 'access_request_failed' }, 'Could not request access.'],
         [
             { kind: 'host_access_required' },
-            'Allow provider access before testing.',
+            'Allow provider access before testing this connection.',
         ],
         [{ kind: 'error' }, 'Connection test failed.'],
     ] satisfies [ConnectionTestState, string][])(
         'renders safe localized connection feedback for $kind',
         (testState, expected) => {
             const html = render(
-                createElement(ConnectionsPanel, {
-                    connections: [
-                        {
-                            providerId: 'openrouter',
-                            providerLabel: 'OpenRouter',
-                            requiredForActiveModel: true,
-                            apiKeyMasked: '****4321',
-                            status: 'saved',
-                            hostAccessStatus: 'missing',
-                        },
-                    ],
-                    drafts: { openrouter: '', openai: '' },
-                    busyProviderId: null,
-                    testStates: { openrouter: testState },
+                createElement(ConnectionPanel, {
+                    connection: {
+                        providerId: 'openrouter',
+                        providerLabel: 'OpenRouter',
+                        requiredForActiveModel: true,
+                        apiKeyMasked: '****4321',
+                        status: 'saved',
+                        hostAccessStatus: 'missing',
+                    },
+                    draft: '',
+                    busy: false,
+                    testState,
                     onDraftChange: () => {},
                     onSave: () => {},
                     onTest: () => {},
@@ -214,4 +252,42 @@ describe('model-first settings panels', () => {
             expect(html).not.toContain('raw provider failure');
         },
     );
+});
+
+it.each([
+    [null, ''],
+    ['saved', 'Theme applied'],
+    ['error', 'Could not save the theme. Try again.'],
+] as const)('announces the theme result for %s', (feedback, message) => {
+    const html = render(createElement(AppearancePanel, {
+        theme: THEME_PREFERENCE.Light,
+        saving: false,
+        feedback,
+        locale: 'en',
+        onThemeChange: () => {},
+    }));
+    expect(html).toContain(`role="status">${message}</p>`);
+});
+
+it.each([
+    ['en', 'en', 'TopSkip settings'],
+    ['ru', 'ru', 'Настройки TopSkip'],
+    ['pt_br', 'pt-BR', 'Configurações do TopSkip'],
+])('sets the translated tab title and reading language for %s', (locale, lang, title) => {
+    const doc = { title: '', documentElement: { lang: '' } };
+    vi.spyOn(i18n, 'getUILanguage').mockReturnValue(locale);
+    vi.spyOn(translator, 'getMessage').mockImplementation((key) => (key === 'options_page_title' ? title : ''));
+    try {
+        applyOptionsMetadata(doc);
+        expect(doc).toEqual({ title, documentElement: { lang } });
+    } finally {
+        vi.restoreAllMocks();
+    }
+});
+
+it('identifies the caption data sent for server analysis', () => {
+    const html = render(createElement(ServerProcessingPanel));
+    expect(html).toContain('Timed captions');
+    expect(html).toContain('video ID');
+    expect(html).toContain('caption language');
 });

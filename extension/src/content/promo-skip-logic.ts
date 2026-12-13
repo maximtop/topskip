@@ -3,7 +3,7 @@
  * promo block, tracks already-fired blocks, and explains suppressed skips.
  */
 
-import { DEFAULT_PROMO_BLOCK_DURATION_SEC } from '@topskip/common/promo-block';
+import { resolvePromoBlockEnd } from '@topskip/common/promo-block';
 
 import { MAX_PLAYBACK_DELTA_SEC } from '@/content/skip-logic';
 
@@ -63,13 +63,7 @@ export function computePromoBlockTargetTime(
     block: PromoBlock,
     duration: number,
 ): number {
-    let target: number;
-    if (block.endSec !== undefined && block.endSec > block.startSec) {
-        target = block.endSec;
-    } else {
-        target = block.startSec + DEFAULT_PROMO_BLOCK_DURATION_SEC;
-    }
-    return Math.min(target, duration);
+    return Math.min(resolvePromoBlockEnd(block).endSec, duration);
 }
 
 /**

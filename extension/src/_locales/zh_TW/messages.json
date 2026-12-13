@@ -15,217 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "啟用略過推廣內容（YouTube）",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "啟用自動略過",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "目前分頁： ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_open_settings": {
-        "message": "開啟設定（OpenRouter）",
-        "description": "Button in the popup that opens the options page"
-    },
-    "popup_reliability_notice_title": {
-        "message": "可靠性提醒",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip 可能會依賴 YouTube 網站中未記載為公開 API 的部分，也就是 YouTube 網頁版用戶端所使用的相關區域。如果 YouTube 變更頁面的運作方式，無法保證自動略過功能仍能正常運作。",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "如果功能停止運作，請前往安裝此擴充功能的平台回報問題（例如，若從 Chrome Web Store 安裝，可使用其中的支援選項）。",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "尚未設定 LLM",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "無法使用",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "分析中…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "已偵測到推廣片段",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "找不到推廣內容",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "偵測錯誤",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "字幕",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "正在取得字幕",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip 正在讀取此影片中含時間資訊的字幕。",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "正在取得影片字幕…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "字幕準備完成後，將立即開始分析推廣內容。",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "伺服器",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "正在等待伺服器分析",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip 已要求伺服器分析此影片。",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "伺服器正在分析。",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "當 TopSkip 後端取得未來播放位置的推廣片段後，將開始自動略過。",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "伺服器",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "無法使用伺服器分析",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip 無法為此影片使用伺服器。",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "伺服器分析失敗。",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "TopSkip 伺服器未傳回可用的回應。影片會繼續播放，但不會略過伺服器偵測到的片段。",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "伺服器快取",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "伺服器偵測到的片段已就緒",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip 已從伺服器收到快取的推廣片段。",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "已找到伺服器快取。",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "伺服器",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "伺服器分析完成",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip 已檢查此影片的伺服器分析結果。",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "伺服器未偵測到推廣片段。",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "除非後續伺服器結果新增片段，否則影片會繼續正常播放。",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "伺服器",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "無法使用伺服器分析",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "TopSkip 伺服器無法產生此影片的結果。",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "無法使用伺服器分析。",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "影片會繼續播放，但不會略過伺服器偵測到的片段。",
-        "description": "Popup body shown when server analysis is unavailable."
-    },
-    "options_heading": {
-        "message": "TopSkip — LLM 推廣內容偵測",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "設定 OpenRouter 以分析轉錄文字。API 金鑰只會儲存在此瀏覽器設定檔中（擴充功能的本機儲存空間）。",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "啟用 LLM 推廣內容偵測",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "OpenRouter API 金鑰",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "已儲存的金鑰：%mask% - 保持空白即可繼續使用。",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "尚未儲存金鑰。",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
-        "message": "模型",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "內建預設和您在下方新增的模型。",
-        "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "新增模型",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "輸入 OpenRouter 模型 ID（例如 vendor/model），然後按一下「新增」以供後續工作階段使用。這與下方的「儲存」不同。",
-        "description": "Help text for the custom model input section"
+        "message": "分析模型",
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "自訂模型 ID",
@@ -239,33 +35,9 @@
         "message": "新增",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "您新增的模型",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "移除",
-        "description": "Button to remove a custom model from the list"
-    },
-    "options_saved": {
-        "message": "已儲存。",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "儲存",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "重新載入",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "「儲存」會套用偵測開關、API 金鑰（若有變更）和所選模型。使用「新增」可將其他模型 ID 儲存到清單中。",
-        "description": "Help text below the Save/Reload buttons"
-    },
-    "options_error_bg_no_response": {
-        "message": "擴充功能背景程序沒有回應。請按一下「重新載入」，或前往 chrome://extensions 重新載入擴充功能。",
-        "description": "Error shown when the background service worker is unreachable"
     },
     "options_error_load_failed": {
         "message": "無法載入設定",
@@ -295,21 +67,9 @@
         "message": "無法儲存偏好設定",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "尚未儲存自訂模型。",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
         "message": "連線",
-        "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "儲存並測試雲端模型的 API 金鑰。",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "所選模型需要此項目",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "金鑰已儲存",
@@ -324,8 +84,8 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "測試",
-        "description": "Button that validates a provider API key in the connections section."
+        "message": "測試連線",
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "金鑰有效。",
@@ -367,17 +127,9 @@
         "message": "分析模式",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "TopSkip 伺服器",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "使用 TopSkip 分析和共用的快取結果。",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "私密 BYOK",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "使用您在此擴充功能中設定的服務供應商。",
@@ -387,153 +139,13 @@
         "message": "您觀看的影片 ID 和分析結果不會傳送至 TopSkip 伺服器。在此模式下，絕不會使用 TopSkip 伺服器作為備援。",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "需要設定：使用私密 BYOK 前，請選擇服務供應商並設定所選模型。",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "無法變更分析模式。",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "分析模式",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "TopSkip 伺服器",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "私密 BYOK",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "需要設定",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "需要設定私密 BYOK",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "請先在設定中完成 %provider% 的設定，才能分析推廣內容。",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "分析只會由您設定的服務供應商處理，不會與 TopSkip 共用。",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "無法分析此影片",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "您的 TopSkip 設定運作正常。",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip 無法處理此影片。",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "影片會繼續播放，但不會略過伺服器偵測到的片段。",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "TopSkip 伺服器暫時忙碌",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "您的設定運作正常，請稍後再試。",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "伺服器暫時沒有可用容量。",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "請稍後再試此影片。",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "請在 %seconds% 秒後再試。",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "TopSkip 伺服器錯誤",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "問題出在 TopSkip 伺服器，而不是您的設定。",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "伺服器無法分析此影片。",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "影片會繼續正常播放。您可以在 GitHub 回報此錯誤。",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "更新 TopSkip",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "此伺服器版本需要較新的擴充功能。",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "需要更新擴充功能。",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "請更新 TopSkip，然後再試此影片。",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "字幕",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "無法讀取字幕",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip 無法從此影片取得可用的含時間資訊字幕。",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "字幕擷取失敗。",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "請重新載入影片，然後再試一次。",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "已中斷",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "無法繼續分析",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip 無法完成此影片的分析。",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "請重新載入影片或頁面，然後再試一次。",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "影片會繼續正常播放，但不會略過伺服器偵測到的片段。",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "無法使用",
-        "description": "Popup badge when current extension status cannot be read."
+        "message": "完成設定",
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "無法取得狀態",
@@ -542,14 +154,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip 無法重新整理目前的狀態。",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "無法載入 TopSkip 狀態。",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "無法取得狀態",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "狀態更新延遲",
@@ -563,164 +167,636 @@
         "message": "如果您認為結果有誤，請回報",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "外觀",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "診斷",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "關於",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "設定區段",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "關於 TopSkip",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "自動略過 YouTube 上偵測到的贊助和宣傳片段。",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
-        "message": "Version",
+        "message": "版本",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "偵錯記錄",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "記錄您觀看了哪些 YouTube 影片及觀看時間（影片 ID、時間、分頁編號），以及擴充功能和瀏覽器版本、作業系統、語言、分析模式和模型。絕不記錄字幕、轉錄文字、金鑰、權杖、Cookie 或網址。無痕式視窗不會被記錄。",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "在本機最多儲存 %cap%（最舊的項目會被取代），並保留到再次開啟偵錯記錄為止。如要捨棄，請開啟偵錯記錄後再關閉。",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "複製記錄並貼到您的 GitHub issue 或支援訊息中。不會自動傳送任何內容。",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "開啟偵錯記錄會捨棄已儲存的記錄並開始新的記錄。",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "正在載入診斷資訊…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "偵錯記錄自 %since% 起已開啟",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "偵錯記錄已關閉 — 已儲存 %count% 個事件，%size%，關閉於 %time%",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "偵錯記錄已關閉 — 未儲存記錄",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "目前無法使用診斷資訊。",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "重試",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "無法變更偵錯記錄設定，請再試一次",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "事件：%count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "大小：%size% / %cap%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "已取代：%count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "已捨棄：%count%（無痕式 %incognito%，合併 %coalesced%，超出上限 %ceiling%，無法傳送 %unreachable%，遺失 %lost%）",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "最近的記錄",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "偵錯記錄預覽",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "顯示 %total% 中的最後 %shown%",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "複製記錄",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "下載記錄",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "已將記錄複製到剪貼簿",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "無法複製記錄，請再試一次或使用「下載記錄」",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "無法讀取記錄，請再試一次",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "已開始下載",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "message": "偵錯記錄已開啟",
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
+    },
+    "popup_auto_skip_save_error": {
+        "message": "無法儲存自動略過設定。請再試一次。",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "正在載入狀態…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "自動略過已暫停",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "重新開啟自動略過，即可再次略過贊助片段。",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "開啟一部 YouTube 影片",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip 會在影片頁面上執行。結果將顯示在這裡。",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "正在取得字幕",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "第 1 步，共 3 步。影片可以繼續播放。",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "字幕準備好後，時間軸就會填滿。",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "正在尋找贊助片段",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "第 2 步，共 3 步。分析完成後就會開始自動略過。",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "已取得字幕，正在與時間軸比對。",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "此時間軸上沒有贊助片段|時間軸上有 %count% 個贊助片段",
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
+    },
+    "popup_found_sub": {
+        "message": "共 %total%，自動略過",
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
+    },
+    "popup_no_segments_title": {
+        "message": "沒有贊助片段",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "這部影片已檢查完畢，沒有需要略過的內容。",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "這部影片有部分內容無法檢查。",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "贊助片段 %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% 秒",
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "無法讀取字幕",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "重新載入影片頁面，再次嘗試取得字幕。",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "沒有字幕，時間軸就無法填滿。",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "分析已中斷",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "重新載入影片頁面即可再次執行。播放不受影響。",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "無法檢查贊助內容",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "問題出在 TopSkip 伺服器。播放不受影響。",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "TopSkip 伺服器忙碌中",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "您的設定沒有問題。請稍後再試。",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "您的設定沒有問題。請在 %seconds% 秒後再試。",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "更新 TopSkip",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "此伺服器版本需要較新版本的擴充功能。",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "無法分析這部影片",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "這部影片沒有字幕。",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "您的設定沒有問題。播放不受影響。",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "新增您的 API 金鑰",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "%provider% 需要 API 金鑰才能進行分析。",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "允許存取服務供應商",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "在設定中允許存取 %host% 之前，無法連線至 %provider%。",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "請在設定中選擇並連線一個模型。",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "分析只在您的服務供應商處進行，不會傳送至 TopSkip。",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "下載 Chrome 模型",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "這部裝置上還沒有 Gemini Nano。請在設定中開始下載。",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "正在下載 Chrome 模型",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "正在下載 Gemini Nano。準備就緒後就會開始分析。",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "無法使用 Chrome 模型",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "這部裝置不符合 Chrome 的需求。請在設定中選擇其他模型。",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "分析失敗",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "您的服務供應商無法分析這部影片。請在設定中檢查模型和金鑰。",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "無法取得分析結果",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "這部影片目前沒有可用的結果。",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "重新載入影片頁面",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "重新分析",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "開啟分析設定",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "伺服器",
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
+    },
+    "popup_route_byok": {
+        "message": "您的 API 金鑰或本機模型",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "設定",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "記錄",
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "影片長度 %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "播放位置 %position% / %duration%",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "擴充功能設定",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "設定",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "變更會自動儲存",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "分析",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "選擇 TopSkip 在哪裡尋找贊助片段。",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "彈出式視窗和設定頁面使用同一個主題。",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "用於調查問題的本機記錄。",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "版本和平台資訊。",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "TopSkip 伺服器",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "立即可用，不需要 API 金鑰。",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "您的 API 金鑰或本機模型",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "您的服務供應商或 Chrome 中的模型",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "字幕處理",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "處理位置",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "TopSkip 伺服器 → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "模型",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "由 TopSkip 服務管理",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "傳送的資料",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "含時間戳記的字幕、影片 ID 和字幕語言",
+        "description": "Data sent for analysis in Server mode."
+    },
+    "options_processing_key": {
+        "message": "API 金鑰",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "不需要",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "字幕會用來尋找贊助片段。分析結果會加以快取。",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "模型",
+        "description": "Heading of the settings card where the provider and model are chosen."
+    },
+    "options_model_uses_key": {
+        "message": "使用「連線」中儲存的 API 金鑰。",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "不需要 API 金鑰。",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "%provider% API 金鑰",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "無法切換模型。",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "無法檢查模型 ID。",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "瀏覽器模型",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in 會在這部裝置上分析字幕，不需要 API 金鑰。",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "已可在這部裝置上使用",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "需要下載",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "正在下載…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "這部裝置不支援",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "下載模型",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "介面主題",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "主題會套用到彈出式視窗和設定頁面。",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "淺色",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "明亮的介面",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "深色",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "適合較暗的環境",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "跟隨系統",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "與裝置設定一致",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "文字",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "已套用主題",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "無法儲存主題。請再試一次。",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "介面語言",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "跟隨瀏覽器語言。",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "平台",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Chrome 擴充功能",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "供應商",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "新增模型",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "移除此模型",
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
+    },
+    "options_add_model_title": {
+        "message": "新增自訂模型",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "請使用 vendor/model 格式的 OpenRouter 模型 ID。新增前會先進行檢查。",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "取消",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "金鑰和供應商存取權需分別設定。",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "供應商存取權",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "擴充功能上限：%cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "尚無記錄項目",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "請開啟記錄功能，然後重複導致問題的操作。",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "開啟彈出式視窗",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "格式無效。請使用 vendor/model。",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "在 OpenRouter 上找不到該模型。",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "關閉",
+        "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip 設定",
+        "description": "Browser tab title for the settings page."
     }
 }

@@ -15,217 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Bật bỏ qua nội dung quảng bá (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Bật tự động bỏ qua",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Thẻ đang hoạt động: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_open_settings": {
-        "message": "Mở cài đặt (OpenRouter)",
-        "description": "Button in the popup that opens the options page"
-    },
-    "popup_reliability_notice_title": {
-        "message": "Lưu ý về độ tin cậy",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip có thể phụ thuộc vào một số phần của trang YouTube không được công bố dưới dạng API công khai—cùng khu vực mà ứng dụng web YouTube sử dụng. Không có gì đảm bảo tính năng tự động bỏ qua sẽ tiếp tục hoạt động nếu YouTube thay đổi cách trang vận hành.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "Nếu tính năng ngừng hoạt động, vui lòng báo cáo tại nơi bạn đã cài đặt tiện ích này (ví dụ: các tùy chọn hỗ trợ của Chrome Web Store nếu bạn cài đặt từ đó).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "Chưa cấu hình LLM",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "Không khả dụng",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "Đang phân tích…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "Đã phát hiện các đoạn quảng bá",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "Không tìm thấy nội dung quảng bá",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "Lỗi phát hiện",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "Phụ đề",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "Đang lấy phụ đề",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip đang đọc phụ đề có mốc thời gian từ video này.",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "Đang lấy phụ đề video…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "Quá trình phân tích nội dung quảng bá sẽ bắt đầu ngay khi phụ đề sẵn sàng.",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "Máy chủ",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "Đang chờ máy chủ phân tích",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip đã yêu cầu máy chủ phân tích video này.",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "Máy chủ đang phân tích.",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "Việc bỏ qua sẽ bắt đầu khi hệ thống máy chủ TopSkip có các đoạn quảng bá ở vị trí phát sắp tới.",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "Máy chủ",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "Không thể phân tích bằng máy chủ",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip không thể sử dụng máy chủ cho video này.",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "Phân tích bằng máy chủ không thành công.",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "Máy chủ TopSkip không trả về phản hồi có thể sử dụng. Video vẫn tiếp tục phát nhưng không bỏ qua các đoạn do máy chủ phát hiện.",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "Bộ nhớ đệm máy chủ",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "Các đoạn do máy chủ phát hiện đã sẵn sàng",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip đã nhận các đoạn quảng bá được lưu trong bộ nhớ đệm từ máy chủ.",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "Đã tìm thấy kết quả trong bộ nhớ đệm máy chủ.",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "Máy chủ",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "Phân tích bằng máy chủ đã hoàn tất",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip đã kiểm tra kết quả máy chủ cho video này.",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "Máy chủ không phát hiện đoạn quảng bá nào.",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "Video tiếp tục phát bình thường trừ khi kết quả máy chủ sau đó bổ sung thêm đoạn.",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "Máy chủ",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "Không thể phân tích bằng máy chủ",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "Máy chủ TopSkip không thể tạo kết quả cho video này.",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "Không thể phân tích bằng máy chủ.",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "Video vẫn tiếp tục phát nhưng không bỏ qua các đoạn do máy chủ phát hiện.",
-        "description": "Popup body shown when server analysis is unavailable."
-    },
-    "options_heading": {
-        "message": "TopSkip — Phát hiện nội dung quảng bá bằng LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Cấu hình OpenRouter để phân tích bản chép lời. Khóa API chỉ được lưu trong hồ sơ trình duyệt này (bộ nhớ cục bộ của tiện ích).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "Bật phát hiện nội dung quảng bá bằng LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "Khóa API OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Khóa đã lưu: %mask% - để trống nếu muốn giữ nguyên.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "Chưa có khóa nào được lưu.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
-        "message": "Mô hình",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "Các cấu hình cài sẵn và mô hình bạn thêm bên dưới.",
-        "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "Thêm mô hình",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "Nhập ID mô hình OpenRouter (ví dụ: vendor/model), rồi chọn Thêm để lưu cho các phiên sau. Thao tác này khác với nút Lưu bên dưới.",
-        "description": "Help text for the custom model input section"
+        "message": "Mô hình phân tích",
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "ID mô hình tùy chỉnh",
@@ -239,33 +35,9 @@
         "message": "Thêm",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Mô hình bạn đã thêm",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "Xóa",
-        "description": "Button to remove a custom model from the list"
-    },
-    "options_saved": {
-        "message": "Đã lưu.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Lưu",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Tải lại",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "Nút Lưu áp dụng công tắc phát hiện, khóa API (nếu đã thay đổi) và mô hình được chọn. Dùng Thêm để lưu các ID mô hình khác vào danh sách.",
-        "description": "Help text below the Save/Reload buttons"
-    },
-    "options_error_bg_no_response": {
-        "message": "Tiến trình nền của tiện ích không phản hồi. Nhấp vào Tải lại hoặc tải lại tiện ích tại chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
     },
     "options_error_load_failed": {
         "message": "Không thể tải cài đặt",
@@ -295,21 +67,9 @@
         "message": "Không thể lưu tùy chọn",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "Chưa lưu mô hình tùy chỉnh nào.",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
         "message": "Kết nối",
-        "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "Lưu và kiểm tra khóa API cho các mô hình đám mây.",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "Bắt buộc đối với mô hình đã chọn",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "Đã lưu khóa",
@@ -324,8 +84,8 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "Kiểm tra",
-        "description": "Button that validates a provider API key in the connections section."
+        "message": "Kiểm tra kết nối",
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "Khóa hợp lệ.",
@@ -367,17 +127,9 @@
         "message": "Chế độ phân tích",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "Máy chủ TopSkip",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "Sử dụng phân tích của TopSkip và kết quả bộ nhớ đệm dùng chung.",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "BYOK riêng tư",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "Sử dụng nhà cung cấp bạn đã cấu hình trong tiện ích này.",
@@ -387,153 +139,13 @@
         "message": "ID video bạn xem và kết quả phân tích không được gửi đến Máy chủ TopSkip. Máy chủ TopSkip không bao giờ được dùng làm phương án dự phòng trong chế độ này.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "Cần thiết lập: chọn nhà cung cấp và cấu hình mô hình đã chọn trước khi dùng BYOK riêng tư.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "Không thể thay đổi chế độ phân tích.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "Chế độ phân tích",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "Máy chủ TopSkip",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "BYOK riêng tư",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "Cần thiết lập",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "Cần thiết lập BYOK riêng tư",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "Cấu hình %provider% trong phần cài đặt trước khi chạy phân tích nội dung quảng bá.",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "Quá trình phân tích do nhà cung cấp bạn đã cấu hình thực hiện và không được chia sẻ với TopSkip.",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "Không thể phân tích video này",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "Cài đặt TopSkip của bạn đang hoạt động bình thường.",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip không thể xử lý video này.",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "Video vẫn tiếp tục phát nhưng không bỏ qua các đoạn do máy chủ phát hiện.",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "Máy chủ TopSkip hiện đang bận",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "Cài đặt của bạn đang hoạt động bình thường. Hãy thử lại sau.",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "Máy chủ tạm thời không thể xử lý thêm yêu cầu.",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "Hãy thử lại video này sau.",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "Hãy thử lại sau %seconds% giây.",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "Lỗi Máy chủ TopSkip",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "Sự cố nằm ở máy chủ TopSkip, không phải cài đặt của bạn.",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "Máy chủ không thể phân tích video này.",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "Video vẫn tiếp tục phát bình thường. Bạn có thể báo cáo lỗi này trên GitHub.",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "Cập nhật TopSkip",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "Phiên bản máy chủ này yêu cầu phiên bản tiện ích mới hơn.",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "Cần cập nhật tiện ích.",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "Cập nhật TopSkip rồi thử lại video này.",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "Phụ đề",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "Không thể đọc phụ đề",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip không thể lấy phụ đề có mốc thời gian phù hợp từ video này.",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "Không thể lấy phụ đề.",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "Hãy tải lại video rồi thử lại.",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "Bị gián đoạn",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "Không thể tiếp tục phân tích",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip không thể hoàn tất việc phân tích video này.",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "Hãy tải lại video hoặc trang rồi thử lại.",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "Video vẫn phát bình thường nhưng không bỏ qua các đoạn do máy chủ phát hiện.",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "Không khả dụng",
-        "description": "Popup badge when current extension status cannot be read."
+        "message": "Hoàn tất thiết lập",
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "Trạng thái không khả dụng",
@@ -542,14 +154,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip không thể làm mới trạng thái hiện tại.",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "Không thể tải trạng thái TopSkip.",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "Trạng thái không khả dụng",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "Cập nhật trạng thái bị chậm",
@@ -563,164 +167,636 @@
         "message": "Báo cáo nếu kết quả có vẻ không đúng",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "Giao diện",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "Chẩn đoán",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "Giới thiệu",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "Các mục cài đặt",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "Giới thiệu về TopSkip",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "Tự động bỏ qua các đoạn tài trợ và quảng bá được phát hiện trên YouTube.",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
-        "message": "Version",
+        "message": "Phiên bản",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "Nhật ký gỡ lỗi",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "Ghi lại những video YouTube bạn đã xem và thời điểm xem (ID video, thời gian, số thẻ), cùng với phiên bản tiện ích và trình duyệt, hệ điều hành, ngôn ngữ, chế độ phân tích và mô hình. Không bao giờ ghi phụ đề, bản chép lời, khóa, token, cookie hay URL. Không ghi nhật ký các cửa sổ ẩn danh.",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "Được lưu cục bộ tối đa %cap% (các mục cũ nhất sẽ bị thay thế) và giữ lại cho đến khi bật lại nhật ký gỡ lỗi. Để xóa, hãy bật rồi tắt lại nhật ký gỡ lỗi.",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "Sao chép nhật ký và dán vào issue GitHub hoặc tin nhắn gửi bộ phận hỗ trợ. Không có gì được gửi tự động.",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "Bật nhật ký gỡ lỗi sẽ xóa nhật ký đã lưu và bắt đầu nhật ký mới.",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "Đang tải chẩn đoán…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "Nhật ký gỡ lỗi đang bật từ %since%",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "Nhật ký gỡ lỗi đang tắt — đã lưu %count% sự kiện, %size%, tắt lúc %time%",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "Nhật ký gỡ lỗi đang tắt — không có nhật ký đã lưu",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "Chẩn đoán hiện không khả dụng.",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "Thử lại",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "Không thể thay đổi nhật ký gỡ lỗi — hãy thử lại",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "Sự kiện: %count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "Kích thước: %size% / %cap%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "Đã thay thế: %count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "Bị loại: %count% (ẩn danh %incognito%, gộp %coalesced%, vượt giới hạn %ceiling%, không truy cập được %unreachable%, bị mất %lost%)",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "Nhật ký gần đây",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "Xem trước nhật ký gỡ lỗi",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "Đang hiển thị %shown% cuối trong tổng số %total%",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "Sao chép nhật ký",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "Tải nhật ký xuống",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "Đã sao chép nhật ký vào bảng nhớ tạm",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "Không thể sao chép nhật ký — hãy thử lại hoặc dùng Tải nhật ký xuống",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "Không thể đọc nhật ký — hãy thử lại",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "Đã bắt đầu tải xuống",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "message": "Đang bật gỡ lỗi",
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
+    },
+    "popup_auto_skip_save_error": {
+        "message": "Không thể lưu cài đặt tự động bỏ qua. Hãy thử lại.",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "Đang tải trạng thái…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "Đã tạm dừng tự động bỏ qua",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "Bật lại tự động bỏ qua để tiếp tục bỏ qua các đoạn tài trợ.",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "Mở một video YouTube",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip bắt đầu trên trang video. Kết quả sẽ hiện ở đây.",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "Đang lấy phụ đề",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "Bước 1/3. Video vẫn có thể tiếp tục phát.",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "Dòng thời gian sẽ được điền khi phụ đề sẵn sàng.",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "Đang tìm đoạn tài trợ",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "Bước 2/3. Tự động bỏ qua sẽ bắt đầu khi phân tích xong.",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "Đã có phụ đề. Đang đối chiếu với dòng thời gian.",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "Không có đoạn tài trợ nào trên dòng thời gian này|%count% đoạn tài trợ trên dòng thời gian",
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
+    },
+    "popup_found_sub": {
+        "message": "Tổng cộng %total%, tự động bỏ qua",
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
+    },
+    "popup_no_segments_title": {
+        "message": "Không có đoạn tài trợ",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "Video này đã được kiểm tra. Không có gì để bỏ qua.",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "Không thể kiểm tra một phần của video này.",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "Đoạn tài trợ %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% giây",
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "Không thể đọc phụ đề",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "Tải lại trang video để thử lấy phụ đề lần nữa.",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "Không có phụ đề thì không thể điền dòng thời gian.",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "Quá trình phân tích bị gián đoạn",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "Tải lại trang video để chạy lại. Video vẫn phát bình thường.",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "Không thể kiểm tra tài trợ",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "Sự cố nằm ở máy chủ TopSkip. Video vẫn phát bình thường.",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "Máy chủ TopSkip đang bận",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "Cài đặt của bạn vẫn hoạt động. Hãy thử lại sau.",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "Cài đặt của bạn vẫn hoạt động. Hãy thử lại sau %seconds% giây.",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "Cập nhật TopSkip",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "Phiên bản máy chủ này yêu cầu tiện ích mới hơn.",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "Không thể phân tích video này",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Video này không có phụ đề.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "Cài đặt của bạn vẫn hoạt động. Video vẫn phát bình thường.",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "Thêm khóa API của bạn",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "%provider% cần khóa API để có thể phân tích.",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "Cho phép truy cập nhà cung cấp",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "Không thể kết nối với %provider% cho đến khi bạn cho phép truy cập %host% trong cài đặt.",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "Chọn mô hình và kết nối trong cài đặt.",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "Quá trình phân tích chỉ diễn ra ở nhà cung cấp của bạn và không được gửi đến TopSkip.",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "Tải xuống mô hình của Chrome",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "Gemini Nano chưa có trên thiết bị này. Hãy bắt đầu tải xuống trong cài đặt.",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "Đang tải mô hình của Chrome",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "Đang tải Gemini Nano. Quá trình phân tích sẽ bắt đầu khi sẵn sàng.",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "Mô hình của Chrome không khả dụng",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "Thiết bị này không đáp ứng yêu cầu của Chrome. Hãy chọn mô hình khác trong cài đặt.",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "Phân tích thất bại",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "Nhà cung cấp của bạn không thể phân tích video này. Hãy kiểm tra mô hình và khóa trong cài đặt.",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "Không có kết quả phân tích",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "Hiện chưa có kết quả cho video này.",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "Tải lại trang video",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "Phân tích lại",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "Cài đặt phân tích",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "Máy chủ",
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
+    },
+    "popup_route_byok": {
+        "message": "Khóa API của bạn hoặc mô hình cục bộ",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "Cài đặt",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "Nhật ký",
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "Thời lượng video %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "Đang phát ở %position% / %duration%",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "Cài đặt tiện ích",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "Cài đặt",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "Thay đổi được lưu tự động",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "Phân tích",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "Chọn nơi TopSkip tìm đoạn tài trợ.",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "Một giao diện cho cửa sổ bật lên và trang cài đặt.",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "Nhật ký cục bộ giúp tìm hiểu sự cố.",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "Thông tin phiên bản và nền tảng.",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "Máy chủ TopSkip",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "Dùng được ngay. Không cần khóa API.",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "Khóa API của bạn hoặc mô hình cục bộ",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "Nhà cung cấp của bạn hoặc mô hình trong Chrome",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "Xử lý phụ đề",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "Nơi xử lý",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "Máy chủ TopSkip → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "Mô hình",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "Do dịch vụ TopSkip quản lý",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "Dữ liệu được gửi",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "Phụ đề có dấu thời gian, mã video và ngôn ngữ phụ đề",
+        "description": "Data sent for analysis in Server mode."
+    },
+    "options_processing_key": {
+        "message": "Khóa API",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "Không cần",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "Phụ đề được dùng để tìm đoạn tài trợ. Kết quả phân tích được lưu vào bộ nhớ đệm.",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "Mô hình",
+        "description": "Heading of the settings card where the provider and model are chosen."
+    },
+    "options_model_uses_key": {
+        "message": "Dùng khóa API đã lưu trong mục Kết nối.",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "Không cần khóa API.",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "Khóa API %provider%",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "Không thể chuyển mô hình.",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "Không thể kiểm tra ID mô hình.",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "Mô hình trong trình duyệt",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in phân tích phụ đề ngay trên thiết bị này. Không cần khóa API.",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "Sẵn sàng trên thiết bị này",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "Cần tải xuống",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "Đang tải xuống…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "Không được hỗ trợ trên thiết bị này",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "Tải mô hình xuống",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "Giao diện",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "Giao diện áp dụng cho cửa sổ bật lên và trang cài đặt.",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "Sáng",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "Nền sáng",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "Tối",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "Cho môi trường thiếu sáng",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "Hệ thống",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "Theo thiết bị của bạn",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "Aa",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "Đã áp dụng giao diện",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "Không thể lưu giao diện. Hãy thử lại.",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "Ngôn ngữ giao diện",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "Theo ngôn ngữ của trình duyệt.",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "Nền tảng",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Tiện ích Chrome",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "Nhà cung cấp",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "Thêm mô hình",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "Xóa mô hình này",
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
+    },
+    "options_add_model_title": {
+        "message": "Thêm mô hình tùy chỉnh",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "Dùng ID mô hình OpenRouter theo định dạng vendor/model. ID sẽ được kiểm tra trước khi thêm.",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "Hủy",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "Khóa và quyền truy cập nhà cung cấp được cấu hình riêng.",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "Quyền truy cập nhà cung cấp",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "Giới hạn của tiện ích: %cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "Chưa có mục nhật ký nào",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "Bật ghi nhật ký, sau đó lặp lại thao tác gây ra sự cố.",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "Mở cửa sổ bật lên",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "Định dạng không hợp lệ. Hãy dùng vendor/model.",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "Không tìm thấy mô hình trên OpenRouter.",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "Đóng",
+        "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "Cài đặt TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

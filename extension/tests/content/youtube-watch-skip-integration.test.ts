@@ -32,6 +32,7 @@ import {
 } from '@/content/youtube-watch';
 import {
     ANALYSIS_MODE,
+    THEME_PREFERENCE,
     MS_PER_SECOND,
     type UserPreferences,
 } from '@/shared/constants';
@@ -612,6 +613,7 @@ describe('per-video analysis route lifecycle', () => {
         providerId: 'openrouter',
         activeModelId: 'openrouter:test',
         analysisMode: ANALYSIS_MODE.Server,
+        theme: THEME_PREFERENCE.System,
     };
 
     type RuntimeMessageListener = (message: unknown) => unknown;
@@ -1019,21 +1021,23 @@ describe('per-video analysis route lifecycle', () => {
      * Boots the watch harness with the background reporting logging as on.
      *
      * @param serverResponder - Optional Server runtime responder.
+     * @param prefs - Route to start before any player polling.
      *
      * @returns Route harness whose GET_PREFS reply carries `debugLogEnabled`.
      */
     async function createLoggingHarness(
         serverResponder?: ServerRuntimeResponder,
+        prefs: UserPreferences = serverPrefs,
     ): Promise<RouteHarness> {
         return createRouteHarness(
-            serverPrefs,
+            prefs,
             true,
             120,
             serverResponder,
             undefined,
             () => Promise.resolve({
                 ok: true,
-                prefs: serverPrefs,
+                prefs,
                 debugLogEnabled: true,
             }),
         );
@@ -1710,6 +1714,95 @@ describe('per-video analysis route lifecycle', () => {
             expect(
                 harness.messagesOfType(TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS),
             ).toHaveLength(1);
+        } finally {
+            harness.dispose();
+        }
+    });
+
+    it('reports the live player position to the popup', async () => {
+        const harness = await createRouteHarness(serverPrefs, true, 1471);
+
+        try {
+            harness.dispatchTimeUpdate(372);
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION,
+                }),
+            ).resolves.toEqual({
+                ok: true,
+                videoId: 'dQw4w9WgXcQ',
+                currentTimeSec: 372,
+                durationSec: 1471,
+            });
+
+            harness.setAdShowing(true);
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.GET_PLAYBACK_POSITION,
+                }),
+            ).resolves.toEqual({
+                ok: true,
+                videoId: 'dQw4w9WgXcQ',
+                currentTimeSec: null,
+                durationSec: null,
+            });
+        } finally {
+            harness.dispose();
+        }
+    });
+
+    it('restarts Server analysis for the same video on a popup retry', async () => {
+        const harness = await createRouteHarness(serverPrefs);
+
+        try {
+            expect(
+                harness.messagesOfType(TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS),
+            ).toHaveLength(1);
+
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                }),
+            ).resolves.toEqual({ ok: true, restarted: true });
+            await harness.pollBindings();
+
+            const requests = harness.messagesOfType(
+                TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS,
+            );
+            const cancelledPayload: unknown = expect.objectContaining({
+                event: 'cancelled',
+            });
+            expect(requests).toHaveLength(2);
+            expect(
+                harness.messagesOfType(
+                    TOPSKIP_MESSAGE.SERVER_ANALYSIS_SESSION_EVENT,
+                ),
+            ).toContainEqual(
+                expect.objectContaining({ payload: cancelledPayload }),
+            );
+        } finally {
+            harness.dispose();
+        }
+    });
+
+    it('keeps a disabled page inert when the popup asks to retry', async () => {
+        const harness = await createRouteHarness({
+            ...serverPrefs,
+            enabled: false,
+        });
+
+        try {
+            await expect(
+                harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                }),
+            ).resolves.toEqual({ ok: true, restarted: false });
+            await harness.pollBindings();
+
+            expect(
+                harness.messagesOfType(TOPSKIP_MESSAGE.REQUEST_SERVER_ANALYSIS),
+            ).toHaveLength(0);
+            expect(harness.activeVideoListenerCount()).toBe(0);
         } finally {
             harness.dispose();
         }
@@ -3485,6 +3578,43 @@ describe('per-video analysis route lifecycle', () => {
         // Hoisted as `unknown` because the matcher factory returns `any`,
         // which no-unsafe-assignment refuses inside a literal.
         const ANY_STRING: unknown = expect.any(String);
+
+        it.each([
+            [ANALYSIS_MODE.Server, 'server-request'],
+            [ANALYSIS_MODE.Byok, 'byok'],
+        ] as const)('logs each same-video %s retry even when the decision repeats', async (analysisMode, decision) => {
+            const harness = await createLoggingHarness(NEVER_RESPOND, { ...serverPrefs, analysisMode });
+            try {
+                // Retry before polling can change the Server decision to already-requested.
+                await expect(harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                })).resolves.toMatchObject({ restarted: true });
+                await harness.pollBindings();
+                await harness.pollBindings();
+                const decisions = appendedEventsNamed(harness, DEBUG_LOG_EVENT.RouteDecision)
+                    .map((event) => event.fields.decision);
+                expect(decisions.filter((value) => value === decision)).toHaveLength(2);
+                expect(decisions.filter((value) => value === 'already-requested').length).toBeLessThanOrEqual(1);
+            } finally {
+                harness.dispose();
+            }
+        });
+
+        it('keeps one disabled decision across binding polls and an ignored retry', async () => {
+            const harness = await createLoggingHarness(NEVER_RESPOND, { ...serverPrefs, enabled: false });
+            try {
+                await harness.pollBindings();
+                await expect(harness.dispatchRuntimeMessage({
+                    type: TOPSKIP_MESSAGE.RETRY_ANALYSIS,
+                })).resolves.toMatchObject({ restarted: false });
+                await harness.pollBindings();
+                const decisions = appendedEventsNamed(harness, DEBUG_LOG_EVENT.RouteDecision)
+                    .filter((event) => event.fields.decision === 'disabled');
+                expect(decisions).toHaveLength(1);
+            } finally {
+                harness.dispose();
+            }
+        });
 
         it('logs video-bound, route-decision once per decision, analysis-requested and route-status', async () => {
             const harness = await createLoggingHarness(NEVER_RESPOND);

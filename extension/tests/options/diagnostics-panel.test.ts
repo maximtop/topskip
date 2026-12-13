@@ -59,6 +59,8 @@ vi.mock('@/shared/browser', () => ({
                         'Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, '
                             + 'unreachable %unreachable%, lost %lost%)',
                     options_diagnostics_preview_heading: 'Recent log',
+                    options_diagnostics_empty_title: 'No log entries yet',
+                    options_diagnostics_empty_hint: 'Turn logging on to capture entries.',
                     options_diagnostics_preview_aria: 'Debug log preview',
                     options_diagnostics_preview_truncated:
                         'Showing the last %shown% of %total%',
@@ -188,9 +190,11 @@ describe('DiagnosticsPanel', () => {
         expect(html).toContain('turn Debug logging on and off again');
         expect(html).toContain('Nothing is sent automatically.');
         expect(html).toContain('Debug logging off — no log stored');
+        expect(html).toContain('No log entries yet');
+        expect(html).toContain('Turn logging on to capture entries.');
         const switchTag = openingTag(html, 'options-debug-log-switch');
         expect(switchTag).toContain('role="switch"');
-        expect(switchTag).not.toContain('checked=""');
+        expect(switchTag).toContain('aria-checked="false"');
         expect(switchTag).not.toContain('disabled=""');
         expect(html).toContain('>Debug logging<');
         expect(openingTag(html, 'options-debug-log-copy')).toContain('disabled=""');
@@ -201,6 +205,18 @@ describe('DiagnosticsPanel', () => {
         expect(html).not.toContain('discards the stored log');
     });
 
+    it.each([
+        [DIAGNOSTICS_PHASE.Loading, null],
+        [DIAGNOSTICS_PHASE.Unavailable, null],
+        [DIAGNOSTICS_PHASE.Unavailable, STATUS_OFF_EMPTY],
+        [DIAGNOSTICS_PHASE.On, STATUS_ON],
+        [DIAGNOSTICS_PHASE.OffStored, STATUS_OFF_STORED],
+    ] as const)('does not announce an empty log while waiting for a preview in %s', (phase, status) => {
+        const html = render({ phase, status, ...IDLE });
+        expect(html).not.toContain('No log entries yet');
+        expect(html).not.toContain('Turn logging on to capture entries.');
+    });
+
     it('on: switch checked, since-line, counters, preview and enabled exports', () => {
         const html = render({
             phase: DIAGNOSTICS_PHASE.On,
@@ -209,7 +225,7 @@ describe('DiagnosticsPanel', () => {
             preview: PREVIEW,
         });
 
-        expect(openingTag(html, 'options-debug-log-switch')).toContain('checked=""');
+        expect(openingTag(html, 'options-debug-log-switch')).toContain('aria-checked="true"');
         expect(openingTag(html, 'options-debug-log-status')).toContain('role="status"');
         expect(html).toContain('Debug logging on since ');
         expect(html).toContain('Events: 42');
@@ -334,13 +350,15 @@ describe('DiagnosticsPanel', () => {
         expect(html).toContain(text);
     });
 
-    it('renders no feedback line while idle', () => {
+    it('keeps an empty live region ready for the first action result', () => {
         const html = render({
             phase: DIAGNOSTICS_PHASE.On,
             status: STATUS_ON,
             ...IDLE,
         });
 
-        expect(html).not.toContain('data-testid="options-debug-log-feedback"');
+        const feedbackTag = openingTag(html, 'options-debug-log-feedback');
+        expect(feedbackTag).toContain('role="status"');
+        expect(html).toContain(`${feedbackTag}</p>`);
     });
 });

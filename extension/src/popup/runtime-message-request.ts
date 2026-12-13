@@ -4,7 +4,7 @@
  */
 
 import browser from '@/shared/browser';
-import { getErrorMessage } from '@/shared/error';
+import { withReplyTimeout } from '@/ui/with-reply-timeout';
 
 import type { TopSkipRuntimeMessage } from '@/shared/messages';
 
@@ -23,35 +23,9 @@ export function requestPopupRuntimeMessage(
     timeoutMs: number,
     timeoutErrorMessage: string,
 ): Promise<unknown> {
-    return new Promise((resolve, reject) => {
-        const timeoutId = globalThis.setTimeout(() => {
-            reject(new Error(timeoutErrorMessage));
-        }, timeoutMs);
-        let request: Promise<unknown>;
-        try {
-            request = browser.runtime.sendMessage(message);
-        } catch (error) {
-            globalThis.clearTimeout(timeoutId);
-            reject(
-                error instanceof Error
-                    ? error
-                    : new Error(getErrorMessage(error)),
-            );
-            return;
-        }
-        void request.then(
-            (response: unknown) => {
-                globalThis.clearTimeout(timeoutId);
-                resolve(response);
-            },
-            (error: unknown) => {
-                globalThis.clearTimeout(timeoutId);
-                reject(
-                    error instanceof Error
-                        ? error
-                        : new Error(getErrorMessage(error)),
-                );
-            },
-        );
-    });
+    return withReplyTimeout(
+        () => browser.runtime.sendMessage(message),
+        timeoutMs,
+        timeoutErrorMessage,
+    );
 }

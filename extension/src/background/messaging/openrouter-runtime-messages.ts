@@ -3,16 +3,10 @@
  * read/write, custom model list mutation, and model slug validation.
  */
 
-import { PrefsBroadcast } from '@/background/messaging/broadcast-prefs-updated';
-import { PrefsPortHub } from '@/background/messaging/prefs-port-hub';
 import { fetchOpenRouterModelList } from '@/background/openrouter/openrouter-models-api';
 import { ProviderHostAccess } from '@/background/permissions/provider-host-access';
 import { OpenRouterStorage } from '@/background/storage/openrouter-storage';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
-import {
-    buildOpenRouterModelId,
-    DEFAULT_DETECTION_MODEL_ID,
-} from '@/shared/detection-models';
 import { getErrorMessage } from '@/shared/error';
 import {
     type GetOpenRouterConfigResponse,
@@ -148,40 +142,11 @@ export class OpenRouterRuntimeMessages {
                 model,
                 customModels,
             });
-            await OpenRouterRuntimeMessages.repairActiveModelAfterCustomRemove(
-                trimmed,
-            );
+            await PrefsSyncStorage.repairRemovedModel(trimmed);
             return { ok: true, customModels };
         } catch (e) {
             return { ok: false, error: getErrorMessage(e) };
         }
-    }
-
-    /**
-     * Removing the active custom model must leave persisted model-first prefs
-     * on a resolvable catalog entry, not only repair OpenRouter's own model.
-     *
-     * @param slug - Removed custom OpenRouter slug.
-     *
-     * @returns Promise resolved after optional preference repair.
-     */
-    private static async repairActiveModelAfterCustomRemove(
-        slug: string,
-    ): Promise<void> {
-        await PrefsSyncStorage.ready();
-        const prefs = await PrefsSyncStorage.load();
-        if (prefs.activeModelId !== buildOpenRouterModelId(slug)) {
-            return;
-        }
-
-        const nextPrefs = {
-            ...prefs,
-            providerId: PROVIDER_ID.OpenRouter,
-            activeModelId: DEFAULT_DETECTION_MODEL_ID,
-        };
-        await PrefsSyncStorage.save(nextPrefs);
-        await PrefsBroadcast.sendUpdatedToAllTabs(nextPrefs);
-        PrefsPortHub.broadcastPrefsUpdate(nextPrefs);
     }
 
     /**
@@ -205,7 +170,7 @@ export class OpenRouterRuntimeMessages {
                 return {
                     ok: true,
                     valid: false,
-                    error: 'Invalid format. Use owner/model-name.',
+                    reason: 'invalid_format',
                 };
             }
 
@@ -230,7 +195,7 @@ export class OpenRouterRuntimeMessages {
                 return {
                     ok: true,
                     valid: false,
-                    error: 'Model not found on OpenRouter.',
+                    reason: 'not_found',
                 };
             }
 

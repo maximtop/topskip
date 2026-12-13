@@ -350,10 +350,8 @@ export function shouldEnableCaptionCaptureVerboseLogs(
  * Translator API — could change this. Re-enable by flipping the constant and
  * re-running the throwaway bench in `extension/tmp/nano-bench/`.
  *
- * Turning this on also requires restoring the orphaned options UI
- * (`ChromeBuiltinPanel`, `ChromeBuiltinInlineStatus`, `ChromeBuiltinOnboarding`,
- * `chrome-download-machine`), which is the only way to trigger the model
- * download, and fixing two adapter defects the bench surfaced: the budget
+ * ChromeModelPanel provides the download button when enabled. Before
+ * re-enabling, address two adapter defects from the bench: the budget
  * probe calibrates on `'a'.repeat(500)` and overestimates a Cyrillic budget
  * by 3.11x, and `RESPONSE_TOKEN_RESERVE = 512` is too small for the number
  * of blocks the model emits.

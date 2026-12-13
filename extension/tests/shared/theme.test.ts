@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { topskipTheme } from '@/shared/theme';
+import {
+    toMantineColorScheme,
+    topskipColorSchemeManager,
+    topskipTheme,
+} from '@/shared/theme';
 
 describe('topskipTheme', () => {
     it('exports a theme object', () => {
@@ -31,10 +35,16 @@ describe('topskipTheme', () => {
         }
     });
 
-    it('uses a system font stack (no web fonts)', () => {
-        expect(topskipTheme.fontFamily).toBeDefined();
-        expect(topskipTheme.fontFamily).toContain('system-ui');
-        expect(topskipTheme.fontFamily).not.toContain('Inter');
+    it('maps the stored theme onto Mantine color schemes', () => {
+        expect(toMantineColorScheme('light')).toBe('light');
+        expect(toMantineColorScheme('dark')).toBe('dark');
+        expect(toMantineColorScheme('system')).toBe('auto');
+    });
+
+    it('never persists the scheme outside background prefs', () => {
+        expect(topskipColorSchemeManager.get('auto')).toBe('auto');
+        topskipColorSchemeManager.set('dark');
+        expect(topskipColorSchemeManager.get('light')).toBe('light');
     });
 
     it('defines fontSizes with at least xs, sm, md, lg, xl', () => {
@@ -83,7 +93,6 @@ describe('topskipTheme', () => {
         expect(topskipTheme.spacing?.sm).toBe('0.625rem');
         expect(topskipTheme.spacing?.md).toBe('1rem');
         expect(topskipTheme.radius?.md).toBe('0.5rem');
-        expect(topskipTheme.fontFamily).toContain('system-ui');
     });
 
     it('defines component defaults for key components', () => {

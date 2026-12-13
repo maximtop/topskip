@@ -1,52 +1,36 @@
 /**
- * @file Mantine theme (colors, fonts) shared by the popup and options UIs.
+ * @file Shared Mantine theme and preference-backed color scheme selection.
  */
 
-import { createTheme, type MantineColorsTuple } from '@mantine/core';
+import {
+    createTheme,
+    type MantineColorScheme,
+    type MantineColorSchemeManager,
+    type MantineColorsTuple,
+} from '@mantine/core';
 
-const fontStack = [
-    'system-ui',
-    '-apple-system',
-    '"Segoe UI"',
-    'Roboto',
-    'Helvetica',
-    'Arial',
-    'sans-serif',
-    '"Apple Color Emoji"',
-    '"Segoe UI Emoji"',
-].join(', ');
-
-const monospaceStack = [
-    'ui-monospace',
-    'SFMono-Regular',
-    '"SF Mono"',
-    'Menlo',
-    'Consolas',
-    '"Liberation Mono"',
-    'monospace',
-].join(', ');
+import { THEME_PREFERENCE, type ThemePreference } from '@/shared/constants';
 
 /**
- * TopSkip brand teal — a clean, modern teal that conveys reliability and
- * tech-savviness without being Mantine's default blue.
- *
- * Shade 6 is the primary filled-background color in light mode.
+ * TopSkip brand blue, built around the toolbar icon's `#2563eb` so filled
+ * controls match the mark. Shade 6 is the light-mode fill; dark mode uses the
+ * lighter shade 4 for contrast on slate surfaces.
  */
 const brand: MantineColorsTuple = [
-    '#e6fcf5',
-    '#c3fae8',
-    '#96f2d7',
-    '#63e6be',
-    '#38d9a9',
-    '#20c997',
-    '#12b886',
-    '#0ca678',
-    '#099268',
-    '#087f5b',
+    '#eff6ff',
+    '#dbeafe',
+    '#bfdbfe',
+    '#93c5fd',
+    '#60a5fa',
+    '#3b82f6',
+    '#2563eb',
+    '#1d4ed8',
+    '#1e40af',
+    '#1e3a8a',
 ];
 
 /**
- * Success green (distinct from brand teal for semantic clarity).
+ * Success green.
  */
 const success: MantineColorsTuple = [
     '#ebfbee',
@@ -110,15 +94,34 @@ const slate: MantineColorsTuple = [
 ];
 
 /**
+ * Mantine's dark-mode surfaces (body, inputs, borders, text) remapped to the
+ * slate tones of the TopSkip dark palette, so form controls sit on the same
+ * surfaces as the design cards instead of Mantine's neutral grey.
+ */
+const dark: MantineColorsTuple = [
+    '#f1f5f9',
+    '#cbd5e1',
+    '#94a3b8',
+    '#64748b',
+    '#475569',
+    '#334155',
+    '#1e293b',
+    '#0f172a',
+    '#0b1222',
+    '#060b16',
+];
+
+/**
  * Shared Mantine theme for popup and options entry points.
  *
- * This is the single source of truth for the TopSkip design system.
- * All color, typography, spacing, radius, and component defaults live here.
+ * The shared stylesheet maps fonts and surface colors in both schemes.
+ * Mantine still needs named shade scales and component defaults.
  */
 export const topskipTheme = createTheme({
     primaryColor: 'brand',
-    primaryShade: { light: 6, dark: 5 },
+    primaryShade: { light: 6, dark: 4 },
     colors: {
+        dark,
         brand,
         success,
         warning,
@@ -129,11 +132,7 @@ export const topskipTheme = createTheme({
     autoContrast: true,
     luminanceThreshold: 0.3,
 
-    fontFamily: fontStack,
-    fontFamilyMonospace: monospaceStack,
-
     headings: {
-        fontFamily: fontStack,
         fontWeight: '700',
         sizes: {
             h1: { fontSize: '2rem', lineHeight: '1.1' },
@@ -146,7 +145,7 @@ export const topskipTheme = createTheme({
     },
 
     fontSizes: {
-        xs: '0.6875rem',
+        xs: '0.75rem',
         sm: '0.8125rem',
         md: '0.9375rem',
         lg: '1.0625rem',
@@ -247,3 +246,27 @@ export const topskipTheme = createTheme({
         },
     },
 });
+
+/**
+ * Maps the stored theme preference onto Mantine's scheme; `auto` lets
+ * Mantine follow the device setting live for the `system` choice.
+ *
+ * @param theme - Theme stored in the background preferences.
+ *
+ * @returns Mantine color scheme to apply to the page.
+ */
+export function toMantineColorScheme(theme: ThemePreference): MantineColorScheme {
+    return theme === THEME_PREFERENCE.System ? 'auto' : theme;
+}
+
+/**
+ * Keeps Mantine from persisting the scheme in page `localStorage`: the theme
+ * lives only in the background-owned preferences, which both pages apply.
+ */
+export const topskipColorSchemeManager: MantineColorSchemeManager = {
+    get: (defaultValue) => defaultValue,
+    set: () => undefined,
+    subscribe: () => undefined,
+    unsubscribe: () => undefined,
+    clear: () => undefined,
+};

@@ -15,217 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Увімкнути пропуск реклами (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Увімкнути автоматичний пропуск",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Активна вкладка: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_open_settings": {
-        "message": "Відкрити налаштування (OpenRouter)",
-        "description": "Button in the popup that opens the options page"
-    },
-    "popup_reliability_notice_title": {
-        "message": "Попередження про надійність",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip може використовувати частини сайту YouTube, які не належать до документованого публічного API, — ту саму область, яку використовує вебклієнт YouTube. Якщо YouTube змінить поведінку сторінки, автоматичний пропуск може перестати працювати.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "Якщо функція перестане працювати, повідомте про це там, де ви встановили розширення (наприклад, через підтримку в Chrome Web Store, якщо розширення встановлено звідти).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "LLM не налаштовано",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "Недоступно",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "Аналіз…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "Рекламні блоки виявлено",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "Рекламу не знайдено",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "Помилка пошуку реклами",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "Субтитри",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "Отримання субтитрів",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip читає субтитри з часовими мітками для цього відео.",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "Отримуємо субтитри до відео…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "Промо-аналіз розпочнеться, щойно субтитри будуть готові.",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "Сервер",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "Очікування аналізу на сервері",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip надіслав запит на аналіз цього відео сервером.",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "Триває аналіз на сервері.",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "Пропуск почнеться, коли сервер TopSkip виявить рекламні блоки попереду за ходом відтворення.",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "Сервер",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "Аналіз на сервері недоступний",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip не вдалося використати сервер для аналізу цього відео.",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "Помилка аналізу на сервері.",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "Сервер TopSkip не повернув придатної відповіді. Відтворення продовжиться без пропуску блоків, виявлених сервером.",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "Кеш сервера",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "Блоки із сервера готові",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip отримав із кешу сервера збережені рекламні блоки.",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "Результат знайдено в кеші сервера.",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "Сервер",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "Аналіз на сервері завершено",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip перевірив результат аналізу цього відео на сервері.",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "Сервер не виявив рекламних блоків.",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "Відтворення продовжиться як зазвичай, якщо нові результати сервера не додадуть рекламних блоків.",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "Сервер",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "Аналіз на сервері недоступний",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "Сервер TopSkip не зміг сформувати результат для цього відео.",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "Аналіз на сервері недоступний.",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "Відтворення продовжиться без пропуску блоків, виявлених сервером.",
-        "description": "Popup body shown when server analysis is unavailable."
-    },
-    "options_heading": {
-        "message": "TopSkip — пошук реклами за допомогою LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Налаштуйте OpenRouter для аналізу субтитрів. API-ключ зберігається лише в цьому профілі браузера (у локальному сховищі розширення).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "Увімкнути пошук реклами за допомогою LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "API-ключ OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Збережений ключ: %mask% — залиште поле порожнім, щоб не змінювати його.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "Ключ ще не збережено.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
-        "message": "Модель",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "Вбудовані варіанти та додані нижче моделі.",
-        "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "Додати модель",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "Введіть ідентифікатор моделі OpenRouter (наприклад, vendor/model), потім натисніть «Додати», щоб зберегти її для наступних сеансів. Це не те саме, що кнопка «Зберегти» нижче.",
-        "description": "Help text for the custom model input section"
+        "message": "Модель аналізу",
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "Ідентифікатор власної моделі",
@@ -239,33 +35,9 @@
         "message": "Додати",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Додані моделі",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "Видалити",
-        "description": "Button to remove a custom model from the list"
-    },
-    "options_saved": {
-        "message": "Збережено.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Зберегти",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Перезавантажити",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "Кнопка «Зберегти» застосовує налаштування виявлення, змінений API-ключ і вибрану модель. Щоб додати до списку інші ідентифікатори моделей, скористайтеся кнопкою «Додати».",
-        "description": "Help text below the Save/Reload buttons"
-    },
-    "options_error_bg_no_response": {
-        "message": "Фоновий процес розширення не відповів. Натисніть «Перезавантажити» або перезавантажте розширення на сторінці chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
     },
     "options_error_load_failed": {
         "message": "Не вдалося завантажити налаштування",
@@ -295,21 +67,9 @@
         "message": "не вдалося зберегти налаштування",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "Власних моделей ще не збережено.",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
         "message": "Підключення",
-        "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "Збережіть і перевірте API-ключі для хмарних моделей.",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "Необхідно для обраної моделі",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "Ключ збережено",
@@ -324,8 +84,8 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "Перевірити",
-        "description": "Button that validates a provider API key in the connections section."
+        "message": "Перевірити підключення",
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "Ключ працює.",
@@ -367,17 +127,9 @@
         "message": "Режим аналізу",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "Сервер TopSkip",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "Використовує аналіз TopSkip і спільні результати з кешу.",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "Приватний BYOK",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "Використовує налаштованого провайдера безпосередньо в розширенні.",
@@ -387,153 +139,13 @@
         "message": "Ідентифікатор переглянутого відео та результат аналізу не надсилаються на сервер TopSkip. У цьому режимі сервер TopSkip ніколи не використовується як запасний варіант.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "Потрібне налаштування: перед використанням приватного BYOK виберіть провайдера та налаштуйте модель.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "Не вдалося змінити режим аналізу.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "Режим аналізу",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "Сервер TopSkip",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "Приватний BYOK",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "Потрібне налаштування",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "Налаштуйте приватний BYOK",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "Перед аналізом реклами налаштуйте %provider% у параметрах.",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "Аналіз виконується вибраним провайдером і не передається TopSkip.",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "Це відео не вдалося проаналізувати",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "Ваші налаштування TopSkip працюють.",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip не вдалося обробити це відео.",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "Відтворення продовжиться без пропуску блоків, виявлених сервером.",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "Сервер TopSkip тимчасово зайнятий",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "Ваші налаштування працюють. Повторіть спробу пізніше.",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "Ресурси сервера тимчасово недоступні.",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "Спробуйте це відео ще раз пізніше.",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "Повторіть спробу через %seconds% секунд.",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "Помилка сервера TopSkip",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "Проблема на сервері TopSkip, а не у ваших налаштуваннях.",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "Сервер не зміг проаналізувати це відео.",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "Відтворення продовжиться як зазвичай. Про цю помилку можна повідомити на GitHub.",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "Оновити TopSkip",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "Ця версія сервера потребує новішого розширення.",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "Потрібне оновлення розширення.",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "Оновіть TopSkip і спробуйте це відео знову.",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "Субтитри",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "Не вдалося прочитати субтитри",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip не вдалося отримати придатні для аналізу субтитри з часовими мітками для цього відео.",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "Не вдалося отримати субтитри.",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "Перезавантажте відео та спробуйте ще раз.",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "Перервано",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "Не вдалося продовжити аналіз",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip не вдалося завершити аналіз цього відео.",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "Щоб повторити спробу, перезавантажте відео або сторінку.",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "Відтворення продовжиться як зазвичай, але без пропуску блоків, виявлених сервером.",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "Недоступно",
-        "description": "Popup badge when current extension status cannot be read."
+        "message": "Завершіть налаштування",
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "Статус недоступний",
@@ -542,14 +154,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip не вдалося оновити поточний стан.",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "Не вдалося завантажити статус TopSkip.",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "Статус недоступний",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "Оновлення статусу затримується",
@@ -563,164 +167,636 @@
         "message": "Повідомити, якщо результат хибний",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "Оформлення",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "Діагностика",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "Про розширення",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "Розділи налаштувань",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "Про TopSkip",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "Автоматично пропускає знайдені рекламні інтеграції та промовставки на YouTube.",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
-        "message": "Version",
+        "message": "Версія",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "Журнал налагодження",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "Записує, які відео на YouTube ви дивилися і коли (ідентифікатори відео, час, номери вкладок), а також версії розширення й браузера, ОС, мову, режим аналізу та модель. Ніколи не записує субтитри, розшифровки, ключі, токени, cookie та URL. Вікна в режимі анонімного перегляду не записуються.",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "Зберігається локально, не більше %cap% (старі записи замінюються новими), до наступного ввімкнення журналу налагодження. Щоб видалити журнал, увімкніть і знову вимкніть журнал налагодження.",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "Скопіюйте журнал і вставте його в issue на GitHub або в повідомлення до підтримки. Нічого не надсилається автоматично.",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "Під час увімкнення журналу налагодження збережений журнал видаляється і починається новий.",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "Завантаження діагностики…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "Журнал налагодження ввімкнено з %since%",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "Журнал налагодження вимкнено %time% — збережено подій: %count%, %size%",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "Журнал налагодження вимкнено — збереженого журналу немає",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "Діагностика зараз недоступна.",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "Повторити",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "Не вдалося перемкнути журнал налагодження — спробуйте ще раз",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "Події: %count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "Розмір: %size% з %cap%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "Витіснено: %count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "Відкинуто: %count% (анонімний режим %incognito%, об’єднано %coalesced%, понад ліміт %ceiling%, недоступно %unreachable%, втрачено %lost%)",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "Останні записи",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "Перегляд журналу налагодження",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "Показано останні %shown% з %total%",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "Копіювати журнал",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "Завантажити журнал",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "Журнал скопійовано в буфер обміну",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "Не вдалося скопіювати журнал — спробуйте ще раз або натисніть «Завантажити журнал»",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "Не вдалося прочитати журнал — спробуйте ще раз",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "Завантаження почалося",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "message": "Налагодження ввімкнено",
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
+    },
+    "popup_auto_skip_save_error": {
+        "message": "Не вдалося зберегти налаштування автопропуску. Повторіть спробу.",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "Завантаження статусу…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "Автопропуск призупинено",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "Увімкніть автопропуск, щоб знову пропускати рекламні інтеграції.",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "Відкрийте відео на YouTube",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip запускається на сторінці відео. Результати з’являться тут.",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "Отримання субтитрів",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "Крок 1 з 3. Відео можна дивитися далі.",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "Шкала заповниться, коли субтитри будуть готові.",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "Пошук рекламних інтеграцій",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "Крок 2 з 3. Автопропуск запрацює після аналізу.",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "Субтитри отримано. Зіставляємо їх зі шкалою.",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "На цій шкалі немає рекламних інтеграцій|%count% рекламна інтеграція на шкалі|%count% рекламні інтеграції на шкалі|%count% рекламних інтеграцій на шкалі",
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
+    },
+    "popup_found_sub": {
+        "message": "Усього %total%, пропускаються автоматично",
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
+    },
+    "popup_no_segments_title": {
+        "message": "Рекламних інтеграцій немає",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "Відео перевірено. Пропускати нічого.",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "Частину відео не вдалося перевірити.",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "Інтеграція %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% с",
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "Не вдалося прочитати субтитри",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "Перезавантажте сторінку відео, щоб знову отримати субтитри.",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "Без субтитрів шкала не заповниться.",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "Аналіз перервано",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "Перезавантажте сторінку відео, щоб запустити аналіз знову. Відтворення триває як зазвичай.",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "Перевірка реклами недоступна",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "Проблема на сервері TopSkip. Відтворення триває як зазвичай.",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "Сервер TopSkip перевантажений",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "З вашими налаштуваннями все гаразд. Повторіть спробу пізніше.",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "З вашими налаштуваннями все гаразд. Повторіть через %seconds% с.",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "Оновіть TopSkip",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "Ця версія сервера потребує новішої версії розширення.",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "Це відео неможливо проаналізувати",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Це відео не має субтитрів.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "З вашими налаштуваннями все гаразд. Відтворення триває як зазвичай.",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "Додайте API-ключ",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "%provider% потрібен API-ключ для аналізу.",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "Дозвольте доступ провайдеру",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "%provider% недоступний, доки ви не дозволите доступ до %host% у налаштуваннях.",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "Виберіть модель і підключіть її в налаштуваннях.",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "Аналіз виконується у вашого провайдера й не надсилається в TopSkip.",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "Завантажте модель Chrome",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "Gemini Nano ще немає на цьому пристрої. Почніть завантаження в налаштуваннях.",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "Завантаження моделі Chrome",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "Gemini Nano завантажується. Аналіз почнеться, коли модель буде готова.",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "Модель Chrome недоступна",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "Пристрій не відповідає вимогам Chrome. Виберіть іншу модель у налаштуваннях.",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "Помилка аналізу",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "Провайдер не зміг проаналізувати це відео. Перевірте модель і ключ у налаштуваннях.",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "Аналіз недоступний",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "Для цього відео зараз немає результату.",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "Перезавантажити сторінку",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "Повторити аналіз",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "Налаштування аналізу",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "Сервер",
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
+    },
+    "popup_route_byok": {
+        "message": "Власний API-ключ або локальна модель",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "Налаштування",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "Журнал",
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "Тривалість відео %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "Відтворення: %position% з %duration%",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "Налаштування розширення",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "Налаштування",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "Зміни зберігаються автоматично",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "Аналіз",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "Виберіть, де TopSkip шукає рекламні інтеграції.",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "Одна тема для спливного вікна й налаштувань.",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "Локальний журнал для пошуку проблем.",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "Версія та платформа.",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "Сервер TopSkip",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "Працює одразу. API-ключ не потрібен.",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "Власний API-ключ або локальна модель",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "Ваш провайдер або модель у Chrome",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "Обробка субтитрів",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "Де",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "Сервер TopSkip → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "Модель",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "Обирає сервіс TopSkip",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "Що надсилається",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "Субтитри з часовими мітками, ідентифікатор відео й мова субтитрів",
+        "description": "Data sent for analysis in Server mode."
+    },
+    "options_processing_key": {
+        "message": "API-ключ",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "Не потрібен",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "Субтитри використовуються для пошуку рекламних інтеграцій. Результати аналізу кешуються.",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "Модель",
+        "description": "Heading of the settings card where the provider and model are chosen."
+    },
+    "options_model_uses_key": {
+        "message": "Використовує збережений API-ключ із розділу «Підключення».",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "API-ключ не потрібен.",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "API-ключ %provider%",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "Не вдалося змінити модель.",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "Не вдалося перевірити ідентифікатор моделі.",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "Модель у браузері",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in аналізує субтитри на цьому пристрої. API-ключ не потрібен.",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "Готова на цьому пристрої",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "Потрібно завантажити",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "Завантаження…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "Не підтримується на цьому пристрої",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "Завантажити модель",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "Тема оформлення",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "Тема застосовується до спливного вікна й налаштувань.",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "Світла",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "Світле тло",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "Темна",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "Для слабкого освітлення",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "Системна",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "Як на пристрої",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "Аа",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "Тему застосовано",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "Не вдалося зберегти тему. Повторіть спробу.",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "Мова інтерфейсу",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "Збігається з мовою браузера.",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "Платформа",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Розширення Chrome",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "Провайдер",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "Додати модель",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "Видалити цю модель",
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
+    },
+    "options_add_model_title": {
+        "message": "Додати власну модель",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "Вкажіть ідентифікатор моделі OpenRouter у форматі vendor/model. Перед додаванням його буде перевірено.",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "Скасувати",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "Ключ і доступ для провайдера налаштовуються окремо.",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "Доступ провайдера",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "Ліміт розширення: %cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "У журналі ще немає записів",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "Увімкніть журнал налагодження й повторіть дію, що спричинила проблему.",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "Відкрити спливне вікно",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "Неправильний формат. Використовуйте vendor/model.",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "Модель не знайдено в OpenRouter.",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "Закрити",
+        "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "Налаштування TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

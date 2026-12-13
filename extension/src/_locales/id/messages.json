@@ -15,217 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Aktifkan fitur lewati promosi (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Aktifkan lewati otomatis",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Tab aktif: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_open_settings": {
-        "message": "Buka pengaturan (OpenRouter)",
-        "description": "Button in the popup that opens the options page"
-    },
-    "popup_reliability_notice_title": {
-        "message": "Pemberitahuan keandalan",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip mungkin mengandalkan bagian situs YouTube yang tidak didokumentasikan sebagai API publik—area umum yang sama dengan yang digunakan klien web YouTube. Tidak ada jaminan lewati otomatis akan terus berfungsi jika YouTube mengubah cara kerja halaman.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "Jika fitur berhenti berfungsi, laporkan melalui tempat Anda menginstal ekstensi ini (misalnya opsi dukungan Chrome Web Store jika Anda menginstalnya dari sana).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "LLM belum dikonfigurasi",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "Tidak tersedia",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "Menganalisis…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "Bagian promosi terdeteksi",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "Tidak ada promosi yang ditemukan",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "Kesalahan deteksi",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "Subtitle",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "Mengambil subtitle",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip sedang membaca subtitle berpenanda waktu dari video ini.",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "Mengambil subtitle video…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "Analisis promosi akan dimulai setelah subtitle siap.",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "Server",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "Menunggu analisis server",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip meminta server menganalisis video ini.",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "Analisis server sedang berlangsung.",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "Bagian akan mulai dilewati saat backend TopSkip memiliki segmen promosi untuk posisi pemutaran berikutnya.",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "Server",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "Analisis server tidak tersedia",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip tidak dapat menggunakan server untuk video ini.",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "Analisis server gagal.",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "Server TopSkip tidak memberikan respons yang dapat digunakan. Video tetap diputar tanpa melewati bagian yang terdeteksi server.",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "Cache server",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "Bagian yang terdeteksi server siap",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip menerima bagian promosi yang tersimpan di cache dari server.",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "Cache server ditemukan.",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "Server",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "Analisis server selesai",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip memeriksa hasil server untuk video ini.",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "Tidak ada bagian promosi yang terdeteksi server.",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "Video tetap diputar seperti biasa kecuali hasil server berikutnya menambahkan bagian.",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "Server",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "Analisis server tidak tersedia",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "Server TopSkip tidak dapat menghasilkan analisis untuk video ini.",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "Analisis server tidak tersedia.",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "Video tetap diputar tanpa melewati bagian yang terdeteksi server.",
-        "description": "Popup body shown when server analysis is unavailable."
-    },
-    "options_heading": {
-        "message": "TopSkip — Deteksi promosi LLM",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Konfigurasikan OpenRouter untuk analisis transkrip. Kunci API hanya disimpan di profil browser ini (penyimpanan lokal ekstensi).",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "Aktifkan deteksi promosi LLM",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "Kunci API OpenRouter",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Kunci tersimpan: %mask% - biarkan kosong untuk mempertahankannya.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "Belum ada kunci yang disimpan.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
-        "message": "Model",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "Preset bawaan dan model yang Anda tambahkan di bawah.",
-        "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "Tambahkan model",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "Masukkan ID model OpenRouter (misalnya vendor/model), lalu pilih Tambahkan untuk menyimpannya bagi sesi berikutnya. Ini berbeda dengan Simpan di bawah.",
-        "description": "Help text for the custom model input section"
+        "message": "Model analisis",
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "ID model kustom",
@@ -239,33 +35,9 @@
         "message": "Tambahkan",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Model yang Anda tambahkan",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "Hapus",
-        "description": "Button to remove a custom model from the list"
-    },
-    "options_saved": {
-        "message": "Tersimpan.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Simpan",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Muat ulang",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "Simpan menerapkan sakelar deteksi, kunci API (jika diubah), dan model yang dipilih. Gunakan Tambahkan untuk menyimpan ID model tambahan ke daftar Anda.",
-        "description": "Help text below the Save/Reload buttons"
-    },
-    "options_error_bg_no_response": {
-        "message": "Proses latar belakang ekstensi tidak merespons. Klik Muat ulang atau muat ulang ekstensi di chrome://extensions.",
-        "description": "Error shown when the background service worker is unreachable"
     },
     "options_error_load_failed": {
         "message": "Gagal memuat pengaturan",
@@ -295,21 +67,9 @@
         "message": "Gagal menyimpan preferensi",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "Belum ada model kustom yang disimpan.",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
         "message": "Koneksi",
-        "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "Simpan dan uji kunci API untuk model cloud.",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "Diperlukan untuk model yang dipilih",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "Kunci tersimpan",
@@ -324,8 +84,8 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "Uji",
-        "description": "Button that validates a provider API key in the connections section."
+        "message": "Uji koneksi",
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "Kunci valid.",
@@ -367,17 +127,9 @@
         "message": "Mode analisis",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "Server TopSkip",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "Menggunakan analisis TopSkip dan hasil cache bersama.",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "BYOK Pribadi",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "Menggunakan penyedia yang Anda konfigurasi di ekstensi ini.",
@@ -387,153 +139,13 @@
         "message": "ID video yang Anda tonton dan hasil analisis tidak dikirim ke Server TopSkip. Server TopSkip tidak pernah digunakan sebagai cadangan dalam mode ini.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "Perlu penyiapan: pilih penyedia dan konfigurasikan model yang dipilih sebelum menggunakan BYOK Pribadi.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "Tidak dapat mengubah mode analisis.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "Mode analisis",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "Server TopSkip",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "BYOK Pribadi",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "Perlu penyiapan",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "BYOK Pribadi perlu disiapkan",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "Konfigurasikan %provider% di pengaturan sebelum analisis promosi dapat dijalankan.",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "Analisis tetap dilakukan oleh penyedia yang Anda konfigurasi dan tidak dibagikan kepada TopSkip.",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "Video ini tidak dapat dianalisis",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "Pengaturan TopSkip Anda berfungsi.",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip tidak dapat memproses video ini.",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "Video tetap diputar tanpa melewati bagian yang terdeteksi server.",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "Server TopSkip sementara sibuk",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "Pengaturan Anda berfungsi. Coba lagi nanti.",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "Server untuk sementara tidak dapat memproses analisis baru.",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "Coba video ini lagi nanti.",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "Coba lagi dalam %seconds% detik.",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "Kesalahan Server TopSkip",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "Masalah terjadi di server TopSkip, bukan pada pengaturan Anda.",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "Server tidak dapat menganalisis video ini.",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "Video tetap diputar seperti biasa. Anda dapat melaporkan kesalahan ini di GitHub.",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "Perbarui TopSkip",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "Versi server ini memerlukan ekstensi yang lebih baru.",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "Ekstensi perlu diperbarui.",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "Perbarui TopSkip lalu coba video ini lagi.",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "Subtitle",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "Subtitle tidak dapat dibaca",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip tidak dapat mengambil subtitle dengan penanda waktu yang dapat digunakan dari video ini.",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "Gagal mengambil subtitle.",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "Muat ulang video lalu coba lagi.",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "Terhenti",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "Analisis tidak dapat dilanjutkan",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip tidak dapat menyelesaikan analisis video ini.",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "Muat ulang video atau halaman lalu coba lagi.",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "Video tetap diputar seperti biasa tanpa melewati bagian yang terdeteksi oleh server.",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "Tidak tersedia",
-        "description": "Popup badge when current extension status cannot be read."
+        "message": "Selesaikan penyiapan",
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "Status tidak tersedia",
@@ -542,14 +154,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip tidak dapat memperbarui status saat ini.",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "Status TopSkip tidak dapat dimuat.",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "Status tidak tersedia",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "Pembaruan status tertunda",
@@ -563,164 +167,636 @@
         "message": "Laporkan jika hasil ini tampak salah",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "Tampilan",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "Diagnostik",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "Tentang",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "Bagian pengaturan",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "Tentang TopSkip",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "Melewati segmen sponsor dan promo yang terdeteksi di YouTube secara otomatis.",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
-        "message": "Version",
+        "message": "Versi",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "Log debug",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "Mencatat video YouTube yang Anda tonton dan kapan (ID video, waktu, nomor tab), serta versi ekstensi dan browser, OS, bahasa, mode analisis, dan model Anda. Tidak pernah mencatat subtitel, transkrip, kunci, token, cookie, atau URL. Jendela penyamaran tidak dicatat.",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "Disimpan secara lokal hingga %cap% (entri terlama diganti) dan dipertahankan sampai log debug diaktifkan lagi. Untuk menghapusnya, aktifkan lalu nonaktifkan lagi log debug.",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "Salin log dan tempelkan ke issue GitHub atau pesan dukungan Anda. Tidak ada yang dikirim secara otomatis.",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "Mengaktifkan log debug akan menghapus log yang tersimpan dan memulai log baru.",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "Memuat diagnostik…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "Log debug aktif sejak %since%",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "Log debug nonaktif — %count% peristiwa tersimpan, %size%, dinonaktifkan pada %time%",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "Log debug nonaktif — tidak ada log tersimpan",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "Diagnostik tidak tersedia saat ini.",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "Coba lagi",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "Tidak dapat mengubah log debug — coba lagi",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "Peristiwa: %count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "Ukuran: %size% dari %cap%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "Diganti: %count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "Dibuang: %count% (penyamaran %incognito%, digabung %coalesced%, batas %ceiling%, tidak terjangkau %unreachable%, hilang %lost%)",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "Log terbaru",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "Pratinjau log debug",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "Menampilkan %shown% terakhir dari %total%",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "Salin log",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "Unduh log",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "Log disalin ke papan klip",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "Tidak dapat menyalin log — coba lagi atau gunakan Unduh log",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "Tidak dapat membaca log — coba lagi",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "Unduhan dimulai",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "message": "Log debug aktif",
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
+    },
+    "popup_auto_skip_save_error": {
+        "message": "Pengaturan lewati otomatis tidak dapat disimpan. Coba lagi.",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "Memuat status…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "Lewati otomatis dijeda",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "Aktifkan lagi lewati otomatis untuk melewati segmen sponsor.",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "Buka video YouTube",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip berjalan di halaman video. Hasilnya akan muncul di sini.",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "Mengambil subtitel",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "Langkah 1 dari 3. Video tetap bisa diputar.",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "Linimasa akan terisi setelah subtitel siap.",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "Mencari segmen sponsor",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "Langkah 2 dari 3. Lewati otomatis dimulai setelah analisis selesai.",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "Subtitel sudah didapat. Sedang dicocokkan dengan linimasa.",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "Tidak ada segmen sponsor di linimasa ini|%count% segmen sponsor di linimasa",
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
+    },
+    "popup_found_sub": {
+        "message": "Total %total%, dilewati otomatis",
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
+    },
+    "popup_no_segments_title": {
+        "message": "Tidak ada segmen sponsor",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "Video ini sudah diperiksa. Tidak ada yang perlu dilewati.",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "Sebagian video ini tidak dapat diperiksa.",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "Segmen sponsor %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% dtk",
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "Subtitel tidak dapat dibaca",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "Muat ulang halaman video untuk mencoba mengambil subtitel lagi.",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "Linimasa tidak dapat terisi tanpa subtitel.",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "Analisis terhenti",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "Muat ulang halaman video untuk menjalankannya lagi. Pemutaran tetap berjalan normal.",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "Pemeriksaan sponsor tidak tersedia",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "Masalahnya ada di server TopSkip. Pemutaran tetap berjalan normal.",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "Server TopSkip sedang sibuk",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "Pengaturan Anda berfungsi. Coba lagi nanti.",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "Pengaturan Anda berfungsi. Coba lagi dalam %seconds% dtk.",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "Perbarui TopSkip",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "Versi server ini memerlukan versi ekstensi yang lebih baru.",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "Video ini tidak dapat dianalisis",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Video ini tidak memiliki subtitel.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "Pengaturan Anda berfungsi. Pemutaran tetap berjalan normal.",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "Tambahkan kunci API Anda",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "%provider% memerlukan kunci API sebelum analisis dapat berjalan.",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "Izinkan akses penyedia",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "%provider% tidak dapat dijangkau sampai Anda mengizinkan akses ke %host% di pengaturan.",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "Pilih model dan hubungkan di pengaturan.",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "Analisis tetap di penyedia Anda dan tidak dikirim ke TopSkip.",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "Unduh model Chrome",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "Gemini Nano belum ada di perangkat ini. Mulai unduhan di pengaturan.",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "Mengunduh model Chrome",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "Gemini Nano sedang diunduh. Analisis dimulai setelah siap.",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "Model Chrome tidak tersedia",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "Perangkat ini tidak memenuhi persyaratan Chrome. Pilih model lain di pengaturan.",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "Analisis gagal",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "Penyedia Anda tidak dapat menganalisis video ini. Periksa model dan kunci di pengaturan.",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "Analisis tidak tersedia",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "Saat ini belum ada hasil untuk video ini.",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "Muat ulang halaman",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "Coba analisis lagi",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "Pengaturan analisis",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "Server",
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
+    },
+    "popup_route_byok": {
+        "message": "Kunci API Anda atau model lokal",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "Pengaturan",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "Log",
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "Durasi video %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "Diputar di %position% dari %duration%",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "Pengaturan ekstensi",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "Pengaturan",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "Perubahan disimpan otomatis",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "Analisis",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "Pilih tempat TopSkip mencari segmen sponsor.",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "Satu tema untuk pop-up dan pengaturan.",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "Log lokal untuk membantu menyelidiki masalah.",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "Detail versi dan platform.",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "Server TopSkip",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "Siap digunakan. Tanpa kunci API.",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "Kunci API Anda atau model lokal",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "Penyedia Anda atau model di Chrome",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "Pemrosesan subtitel",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "Lokasi",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "Server TopSkip → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "Model",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "Dikelola oleh layanan TopSkip",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "Data yang dikirim",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "Teks dengan penanda waktu, ID video, dan bahasa teks",
+        "description": "Data sent for analysis in Server mode."
+    },
+    "options_processing_key": {
+        "message": "Kunci API",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "Tidak diperlukan",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "Subtitel digunakan untuk menemukan segmen sponsor. Hasil analisis disimpan di cache.",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "Model",
+        "description": "Heading of the settings card where the provider and model are chosen."
+    },
+    "options_model_uses_key": {
+        "message": "Menggunakan kunci API tersimpan dari Koneksi.",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "Tidak perlu kunci API.",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "Kunci API %provider%",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "Tidak dapat mengganti model.",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "Tidak dapat memeriksa ID model.",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "Model browser",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in menganalisis subtitel di perangkat ini. Tidak perlu kunci API.",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "Siap di perangkat ini",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "Perlu diunduh",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "Mengunduh…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "Tidak didukung di perangkat ini",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "Unduh model",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "Tema antarmuka",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "Tema berlaku untuk pop-up dan pengaturan.",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "Terang",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "Permukaan terang",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "Gelap",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "Untuk lingkungan yang lebih gelap",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "Sistem",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "Mengikuti perangkat Anda",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "Aa",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "Tema diterapkan",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "Tema tidak dapat disimpan. Coba lagi.",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "Bahasa antarmuka",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "Mengikuti bahasa browser Anda.",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "Platform",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Ekstensi Chrome",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "Penyedia",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "Tambahkan model",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "Hapus model ini",
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
+    },
+    "options_add_model_title": {
+        "message": "Tambahkan model kustom",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "Gunakan ID model OpenRouter dalam format vendor/model. ID diperiksa sebelum ditambahkan.",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "Batal",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "Kunci dan akses penyedia dikonfigurasi secara terpisah.",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "Akses penyedia",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "Batas ekstensi: %cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "Belum ada entri log",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "Aktifkan log, lalu ulangi tindakan yang menyebabkan masalah.",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "Buka pop-up",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "Format tidak valid. Gunakan vendor/model.",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "Model tidak ditemukan di OpenRouter.",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "Tutup",
+        "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "Setelan TopSkip",
+        "description": "Browser tab title for the settings page."
     }
 }

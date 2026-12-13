@@ -142,6 +142,21 @@ autofixes. `pnpm run check` runs ESLint, markdownlint, and TypeScript.
   `CONTENT_SCRIPT_READY`, so those content handlers must return
   `Promise.resolve(...)`.
 - **Promo detection UI push**: **`PromoDetectionStore`** is in-memory in the background; the popup reads it via **`GET_DETECTION_STATUS`** and also polls. After **`PromoDetectionStore.set`**, **`PromoDetectionBroadcast.notify`** sends **`TOPSKIP_MESSAGE.PROMO_DETECTION_UPDATED`** with **`runtime.sendMessage`** so an open popup can refresh immediately instead of waiting for the next poll. Content scripts are not the audience for this message (they receive promo blocks on a different channel).
+- **Interface theme**: The light/dark/system choice is the `theme` field of
+  the prefs (`SET_THEME`, saved through `PrefsSyncStorage` and fanned out
+  like every prefs write). Popup and options apply it with
+  `toMantineColorScheme` and `topskipColorSchemeManager`
+  (`extension/src/shared/theme.ts`); you MUST NOT persist the scheme in page
+  `localStorage`. Design tokens live in `extension/src/shared/topskip-design.css`;
+  the bundled fonts (`extension/src/public/fonts/`) are declared in the page
+  HTML `@font-face` rules.
+- **Popup → watch tab**: The popup reaches the active tab's content script
+  directly through `PopupTabActions` (`extension/src/popup/popup-tab-actions.ts`)
+  with the tab id from `GET_DETECTION_STATUS`: `GET_PLAYBACK_POSITION` (polled
+  for the timeline playhead; a read, never a player binding) and
+  `RETRY_ANALYSIS` (restarts the current route; a disabled page answers
+  `restarted: false` and stays inert). An unanswered request falls back to
+  `tabs.reload`; no `tabs` permission is involved.
 - **Debug logging**: The user-controlled switch (Options → Diagnostics) and its 5 MiB `storage.local` ring buffer are background-owned (`DebugLogStore` under `extension/src/background/debug-log/`). Background code records through `DebugLog.record`; content contexts only append allow-listed events through `DebugLogClient` → `TOPSKIP_MESSAGE.DEBUG_LOG_APPEND`; control/read messages (`SET_DEBUG_LOGGING`, `GET_DEBUG_LOG_STATUS`, `GET_DEBUG_LOG_PREVIEW`, `GET_DEBUG_LOG_BUNDLE`) are accepted only from extension-origin senders (`RuntimeSenderTrust` — never decided by `sender.tab`, because Options opens in a tab). Each stage is emitted once through the shared diagnostics path and routed to the console in dev builds only; beta/release consoles stay quiet except the startup line and stable-coded `warn`/`error`. The exported bundle includes video IDs and says so; it never includes transcripts, keys, tokens, URLs, or free-form errors, and never leaves the browser by the extension's doing. `unlimitedStorage` exists only so that ring buffer cannot starve prefs/cache writes.
 - **Imports**: Use **`@/...`** inside the extension, **`@topskip/backend/...`**
   inside the backend, and **`@topskip/common/...`** for shared contracts.
@@ -237,7 +252,7 @@ autofixes. `pnpm run check` runs ESLint, markdownlint, and TypeScript.
 - **Comments — explain _why_, not _what_**: Inline comments (`//`) and JSDoc descriptions should explain the **reason** or **constraint** behind the code, not restate what the code already says. A reader can see _what_ the code does; the comment's job is to say _why_ it does it. Good: `// Must import after mock setup so vi.mock takes effect`. Bad: `// Simulate connection`. Apply the same standard to JSDoc summaries — describe the purpose or the problem solved, not just "does X".
 - **Spec-shaped behavior in code**: When implementing requirements from `.sdd/`, describe the **actual constraint or invariant** in JSDoc or brief comments (what the code guarantees and why). Do **not** paste spec file paths or internal requirement labels (e.g. **FR-00x**) into `extension/src/` — paths move or disappear, and requirement IDs go stale when duplicated outside the spec.
 - **MobX**: `PreferencesStore` for popup; use `runInAction` where async flows update observables (see existing store).
-- **React**: Functional components; Mantine only in popup — **do not** import Mantine into content/background bundles (keeps `content.js` lean).
+- **React**: Functional components; Mantine only in popup and options — **do not** import Mantine into content/background bundles (keeps `content.js` lean).
 - **UI text / i18n**: User-visible strings in popup/options/content UI must come from `_locales/*/messages.json` through `translator.getMessage(...)` / the project i18n helpers. Do not hardcode labels, placeholders, button text, status badges, helper copy, or validation success/failure text in React components. Brand/provider names may use shared constants such as `PROVIDER_LABEL.*`, and dynamic model slugs/IDs remain raw data. When adding a new key, add it to every locale file; if translations are not available, use the English source string consistently so lookups never render empty after i18n initialization.
 - **Bundle size**: Popup already includes full Mantine CSS; avoid extra UI libraries in the popup without justification.
 - **No magic literals**: Do not repeat magic strings or magic numbers with semantic meaning. Extract them into a named `const` with a descriptive, `UPPERCASE_SNAKE_CASE` name. Where constants live:

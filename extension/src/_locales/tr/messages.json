@@ -15,217 +15,13 @@
         "message": "TopSkip",
         "description": "Popup heading text"
     },
-    "popup_enable_promo_skip": {
-        "message": "Promosyon bölümlerini atlamayı etkinleştir (YouTube)",
-        "description": "Label next to the main enable/disable switch in the popup"
-    },
     "popup_enable_auto_skip_aria": {
         "message": "Otomatik atlamayı etkinleştir",
         "description": "Accessible label for the enable/disable switch in the popup"
     },
-    "popup_active_tab_prefix": {
-        "message": "Etkin sekme: ",
-        "description": "Prefix before the detection status line in the popup. Includes trailing space."
-    },
-    "popup_open_settings": {
-        "message": "Ayarları aç (OpenRouter)",
-        "description": "Button in the popup that opens the options page"
-    },
-    "popup_reliability_notice_title": {
-        "message": "Güvenilirlik uyarısı",
-        "description": "Title for the yellow alert box in the popup"
-    },
-    "popup_reliability_notice_body_1": {
-        "message": "TopSkip, YouTube sitesinin belgelenmiş genel API kapsamında olmayan bölümlerini kullanabilir; YouTube web istemcisi de aynı alanı kullanır. YouTube sayfanın işleyişini değiştirirse otomatik atlama çalışmayı durdurabilir.",
-        "description": "First paragraph of the reliability notice in the popup"
-    },
-    "popup_reliability_notice_body_2": {
-        "message": "Çalışmayı durdurursa uzantıyı yüklediğiniz yerden bildirin (örneğin Chrome Web Store üzerinden yüklediyseniz destek seçeneklerini kullanın).",
-        "description": "Second paragraph of the reliability notice in the popup"
-    },
-    "popup_detection_not_configured": {
-        "message": "LLM yapılandırılmadı",
-        "description": "Detection status shown when OpenRouter is not set up"
-    },
-    "popup_detection_unavailable": {
-        "message": "Kullanılamıyor",
-        "description": "Detection status shown when detection is unavailable"
-    },
-    "popup_detection_analyzing": {
-        "message": "Analiz ediliyor…",
-        "description": "Detection status shown during transcript analysis"
-    },
-    "popup_detection_detected": {
-        "message": "Promosyon bölümleri algılandı",
-        "description": "Detection status shown when promo blocks are found"
-    },
-    "popup_detection_no_promo": {
-        "message": "Promosyon bulunamadı",
-        "description": "Detection status shown when no promo blocks are found"
-    },
-    "popup_detection_error": {
-        "message": "Promosyon algılama hatası",
-        "description": "Detection status shown when detection fails"
-    },
-    "popup_detection_server_acquisition_badge": {
-        "message": "Altyazılar",
-        "description": "Popup status badge shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_title": {
-        "message": "Altyazılar alınıyor",
-        "description": "Popup title shown while the extension obtains timed captions."
-    },
-    "popup_detection_server_acquisition_description": {
-        "message": "TopSkip bu videonun zaman kodlu altyazılarını okuyor.",
-        "description": "Popup description shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_headline": {
-        "message": "Video altyazıları alınıyor…",
-        "description": "Popup headline shown during caption acquisition."
-    },
-    "popup_detection_server_acquisition_body": {
-        "message": "Altyazılar hazır olur olmaz promosyon analizi başlayacak.",
-        "description": "Popup body shown during caption acquisition."
-    },
-    "popup_detection_server_pending_badge": {
-        "message": "Sunucu",
-        "description": "Popup status badge shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_title": {
-        "message": "Sunucu analizi bekleniyor",
-        "description": "Popup title shown while the TopSkip backend is analyzing the current video."
-    },
-    "popup_detection_server_pending_description": {
-        "message": "TopSkip sunucudan bu videoyu analiz etmesini istedi.",
-        "description": "Popup description shown while the TopSkip server is processing a video."
-    },
-    "popup_detection_server_pending_headline": {
-        "message": "Sunucu analizi devam ediyor.",
-        "description": "Popup headline shown for a server processing response."
-    },
-    "popup_detection_server_pending_body": {
-        "message": "TopSkip sunucusu, oynatmanın ilerleyen bölümündeki promosyon bloklarını bulduğunda atlama başlayacak.",
-        "description": "Popup body shown for a server processing response."
-    },
-    "popup_detection_server_error_badge": {
-        "message": "Sunucu",
-        "description": "Popup status badge shown when server analysis fails."
-    },
-    "popup_detection_server_error_title": {
-        "message": "Sunucu analizi kullanılamıyor",
-        "description": "Popup title shown when the TopSkip server request fails."
-    },
-    "popup_detection_server_error_description": {
-        "message": "TopSkip bu video için sunucuyu kullanamadı.",
-        "description": "Popup description shown when server analysis cannot run."
-    },
-    "popup_detection_server_error_headline": {
-        "message": "Sunucu analizi başarısız oldu.",
-        "description": "Fallback popup headline shown when no specific server error is available."
-    },
-    "popup_detection_server_error_body": {
-        "message": "TopSkip sunucusu kullanılabilir bir yanıt döndürmedi. Oynatma, sunucunun algıladığı bölümler atlanmadan devam eder.",
-        "description": "Popup body shown for server request failures."
-    },
-    "popup_detection_server_cache_badge": {
-        "message": "Sunucu önbelleği",
-        "description": "Popup status badge shown when promo blocks came from the TopSkip backend cache."
-    },
-    "popup_detection_server_cache_title": {
-        "message": "Sunucunun algıladığı bölümler hazır",
-        "description": "Popup title shown when the TopSkip backend returns cached promo blocks."
-    },
-    "popup_detection_server_cache_description": {
-        "message": "TopSkip, sunucu önbelleğindeki promosyon bölümlerini aldı.",
-        "description": "Popup description shown for a server cache-hit response."
-    },
-    "popup_detection_server_cache_headline": {
-        "message": "Sonuç sunucu önbelleğinde bulundu.",
-        "description": "Popup headline shown when a server cache hit is ready."
-    },
-    "popup_detection_server_no_promo_badge": {
-        "message": "Sunucu",
-        "description": "Popup status badge shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_title": {
-        "message": "Sunucu analizi tamamlandı",
-        "description": "Popup title shown when server analysis completes with no promo blocks."
-    },
-    "popup_detection_server_no_promo_description": {
-        "message": "TopSkip bu video için sunucu sonucunu kontrol etti.",
-        "description": "Popup description shown when a server terminal no-promo result is available."
-    },
-    "popup_detection_server_no_promo_headline": {
-        "message": "Sunucu promosyon bölümü algılamadı.",
-        "description": "Popup headline shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_no_promo_body": {
-        "message": "Yeni sunucu sonuçları bölüm eklemediği sürece oynatma normal şekilde devam eder.",
-        "description": "Popup body shown when server analysis finds no promo blocks."
-    },
-    "popup_detection_server_unavailable_badge": {
-        "message": "Sunucu",
-        "description": "Popup status badge shown when server analysis is unavailable."
-    },
-    "popup_detection_server_unavailable_title": {
-        "message": "Sunucu analizi kullanılamıyor",
-        "description": "Popup title shown when server analysis reaches an unavailable terminal state."
-    },
-    "popup_detection_server_unavailable_description": {
-        "message": "TopSkip sunucusu bu video için sonuç üretemedi.",
-        "description": "Popup description shown when server analysis cannot produce a result."
-    },
-    "popup_detection_server_unavailable_headline": {
-        "message": "Sunucu analizi kullanılamıyor.",
-        "description": "Fallback popup headline shown when no specific server unavailable reason is available."
-    },
-    "popup_detection_server_unavailable_body": {
-        "message": "Oynatma, sunucunun algıladığı bölümler atlanmadan devam eder.",
-        "description": "Popup body shown when server analysis is unavailable."
-    },
-    "options_heading": {
-        "message": "TopSkip — LLM ile promosyon algılama",
-        "description": "Heading on the options page"
-    },
-    "options_description": {
-        "message": "Altyazı analizi için OpenRouter'ı yapılandırın. API anahtarı yalnızca bu tarayıcı profilinde, uzantının yerel depolama alanında saklanır.",
-        "description": "Description text below the heading on the options page"
-    },
-    "options_enable_detection": {
-        "message": "LLM ile promosyon algılamayı etkinleştir",
-        "description": "Checkbox label on the options page"
-    },
-    "options_api_key_label": {
-        "message": "OpenRouter API anahtarı",
-        "description": "Label for the API key input on the options page"
-    },
-    "options_api_key_placeholder": {
-        "message": "sk-or-…",
-        "description": "Placeholder text for the API key input"
-    },
-    "options_api_key_saved": {
-        "message": "Kaydedilen anahtar: %mask% — değiştirmemek için alanı boş bırakın.",
-        "description": "Shown below API key input when a key is already saved. %mask% is the masked key value."
-    },
-    "options_api_key_none": {
-        "message": "Henüz kaydedilen anahtar yok.",
-        "description": "Shown below API key input when no key has been saved"
-    },
     "options_model_label": {
-        "message": "Model",
-        "description": "Label for the model select dropdown on the options page"
-    },
-    "options_model_description": {
-        "message": "Yerleşik ön ayarlar ve aşağıda eklediğiniz modeller.",
-        "description": "Help text below the model select dropdown"
-    },
-    "options_add_model_heading": {
-        "message": "Model ekle",
-        "description": "Heading for the custom model section on the options page"
-    },
-    "options_add_model_description": {
-        "message": "Bir OpenRouter model kimliği yazın (örneğin vendor/model), ardından sonraki oturumlar için saklamak üzere “Ekle”yi seçin. Bu işlem aşağıdaki “Kaydet” düğmesinden farklıdır.",
-        "description": "Help text for the custom model input section"
+        "message": "Analiz modeli",
+        "description": "Label of the model picker in the BYOK Model card."
     },
     "options_custom_model_label": {
         "message": "Özel model kimliği",
@@ -239,33 +35,9 @@
         "message": "Ekle",
         "description": "Button to add a custom model id"
     },
-    "options_your_models_heading": {
-        "message": "Eklediğiniz modeller",
-        "description": "Heading above the list of user-added custom models"
-    },
-    "options_remove_button": {
-        "message": "Kaldır",
-        "description": "Button to remove a custom model from the list"
-    },
-    "options_saved": {
-        "message": "Kaydedildi.",
-        "description": "Success message shown after saving settings"
-    },
     "options_save_button": {
         "message": "Kaydet",
         "description": "Button to save all settings on the options page"
-    },
-    "options_reload_button": {
-        "message": "Yeniden yükle",
-        "description": "Button to reload settings from storage on the options page"
-    },
-    "options_save_help": {
-        "message": "“Kaydet”; algılama ayarını, değiştirilen API anahtarını ve seçilen modeli uygular. Listenize ek model kimlikleri kaydetmek için “Ekle”yi kullanın.",
-        "description": "Help text below the Save/Reload buttons"
-    },
-    "options_error_bg_no_response": {
-        "message": "Uzantının arka plan işlemi yanıt vermedi. “Yeniden yükle”yi seçin veya chrome://extensions sayfasından uzantıyı yeniden yükleyin.",
-        "description": "Error shown when the background service worker is unreachable"
     },
     "options_error_load_failed": {
         "message": "Ayarlar yüklenemedi",
@@ -295,21 +67,9 @@
         "message": "tercihler kaydedilemedi",
         "description": "Error fallback in preferences store when saving fails"
     },
-    "options_no_custom_models": {
-        "message": "Henüz kayıtlı özel model yok.",
-        "description": "Shown in the add-model section when the user has not saved custom models yet."
-    },
     "options_connections_heading": {
-        "message": "Bağlantılar",
-        "description": "Heading for the provider API key connections section on the options page."
-    },
-    "options_connections_description": {
-        "message": "Bulut modelleri için API anahtarlarını kaydedin ve test edin.",
-        "description": "Help text for the provider API key connections section on the options page."
-    },
-    "options_connection_required_badge": {
-        "message": "Seçilen model için gerekli",
-        "description": "Badge shown on a provider connection when the active model needs that API key."
+        "message": "Bağlantı",
+        "description": "Heading of the settings card with the API key and provider access for the selected provider."
     },
     "options_connection_key_saved": {
         "message": "Anahtar kaydedildi",
@@ -324,8 +84,8 @@
         "description": "Placeholder for provider API key inputs in the connections section."
     },
     "options_connection_test_button": {
-        "message": "Test et",
-        "description": "Button that validates a provider API key in the connections section."
+        "message": "Bağlantıyı test et",
+        "description": "Button that checks the saved API key with the provider."
     },
     "options_connection_key_valid": {
         "message": "Anahtar çalışıyor.",
@@ -367,17 +127,9 @@
         "message": "Analiz modu",
         "description": "Heading for the analysis route selector in extension settings."
     },
-    "options_analysis_mode_server_label": {
-        "message": "TopSkip Sunucusu",
-        "description": "Label for the default server-backed analysis mode."
-    },
     "options_analysis_mode_server_description": {
         "message": "TopSkip analizini ve paylaşılan önbelleğe alınmış sonuçları kullanır.",
         "description": "Description shown when TopSkip Server mode is selected."
-    },
-    "options_analysis_mode_byok_label": {
-        "message": "Özel BYOK",
-        "description": "Label for the private bring-your-own-key analysis mode."
     },
     "options_analysis_mode_byok_description": {
         "message": "Bu uzantıda yapılandırılmış sağlayıcınızı kullanır.",
@@ -387,153 +139,13 @@
         "message": "İzlediğiniz videonun kimliği ve analiz sonucu TopSkip sunucusuna gönderilmez. Bu modda TopSkip sunucusu hiçbir zaman yedek seçenek olarak kullanılmaz.",
         "description": "Privacy and no-fallback disclosure shown for Private BYOK mode."
     },
-    "options_analysis_mode_setup_required": {
-        "message": "Kurulum gerekli: Özel BYOK'u kullanmadan önce bir sağlayıcı seçip modeli yapılandırın.",
-        "description": "Guidance shown when Private BYOK is selected without a runnable provider."
-    },
     "options_analysis_mode_save_error": {
         "message": "Analiz modu değiştirilemedi.",
         "description": "Fallback error shown when saving the selected analysis mode fails."
     },
-    "popup_analysis_mode_label": {
-        "message": "Analiz modu",
-        "description": "Label for the selected analysis route in the popup."
-    },
-    "popup_analysis_mode_server": {
-        "message": "TopSkip Sunucusu",
-        "description": "Popup label for the server-backed analysis mode."
-    },
-    "popup_analysis_mode_byok": {
-        "message": "Özel BYOK",
-        "description": "Popup label for the private provider analysis mode."
-    },
-    "popup_byok_setup_badge": {
-        "message": "Kurulum gerekli",
-        "description": "Popup status badge shown when Private BYOK is not configured."
-    },
     "popup_byok_setup_title": {
-        "message": "Özel BYOK'u yapılandırın",
-        "description": "Popup title shown when the selected BYOK provider is unavailable."
-    },
-    "popup_byok_setup_description": {
-        "message": "Promosyon analizinden önce ayarlarda %provider% sağlayıcısını yapılandırın.",
-        "description": "Popup BYOK setup guidance. %provider% is replaced with the selected provider name."
-    },
-    "popup_byok_setup_body": {
-        "message": "Analiz yapılandırılmış sağlayıcınızda kalır ve TopSkip ile paylaşılmaz.",
-        "description": "Popup privacy reminder for an unconfigured Private BYOK route."
-    },
-    "popup_server_limitation_title": {
-        "message": "Bu video analiz edilemedi",
-        "description": "Popup title for a server analysis limitation specific to the video."
-    },
-    "popup_server_limitation_description": {
-        "message": "TopSkip ayarlarınız çalışıyor.",
-        "description": "Popup reassurance for video-specific server limitations."
-    },
-    "popup_server_limitation_headline": {
-        "message": "TopSkip bu videoyu işleyemedi.",
-        "description": "Popup headline for video-specific server limitations."
-    },
-    "popup_server_limitation_body": {
-        "message": "Oynatma, sunucunun algıladığı bölümler atlanmadan devam eder.",
-        "description": "Popup body for video-specific server limitations."
-    },
-    "popup_server_temporary_title": {
-        "message": "TopSkip Sunucusu geçici olarak meşgul",
-        "description": "Popup title for temporary server capacity failures."
-    },
-    "popup_server_temporary_description": {
-        "message": "Ayarlarınız çalışıyor. Daha sonra tekrar deneyin.",
-        "description": "Popup reassurance for temporary server capacity failures."
-    },
-    "popup_server_temporary_headline": {
-        "message": "Sunucu kapasitesi geçici olarak kullanılamıyor.",
-        "description": "Popup headline for temporary server capacity failures."
-    },
-    "popup_server_temporary_body": {
-        "message": "Bu videoyu daha sonra tekrar deneyin.",
-        "description": "Popup body when the server does not provide a retry time."
-    },
-    "popup_server_temporary_retry": {
-        "message": "%seconds% saniye sonra tekrar deneyin.",
-        "description": "Popup retry guidance. %seconds% is replaced with the server retry delay."
-    },
-    "popup_server_failure_title": {
-        "message": "TopSkip Sunucusu hatası",
-        "description": "Popup title for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_description": {
-        "message": "Sorun ayarlarınızda değil, TopSkip sunucusundadır.",
-        "description": "Popup reassurance for a reportable server failure."
-    },
-    "popup_server_failure_headline": {
-        "message": "Sunucu bu videoyu analiz edemedi.",
-        "description": "Popup headline for a reportable TopSkip server failure."
-    },
-    "popup_server_failure_body": {
-        "message": "Oynatma normal şekilde devam eder. Bu hatayı GitHub üzerinden bildirebilirsiniz.",
-        "description": "Popup body for a reportable TopSkip server failure."
-    },
-    "popup_server_upgrade_title": {
-        "message": "TopSkip'i güncelle",
-        "description": "Popup title when the server requires a newer extension."
-    },
-    "popup_server_upgrade_description": {
-        "message": "Bu sunucu sürümü daha yeni bir uzantı gerektiriyor.",
-        "description": "Popup description when the server requires a newer extension."
-    },
-    "popup_server_upgrade_headline": {
-        "message": "Uzantı güncellemesi gerekiyor.",
-        "description": "Popup headline when the server requires a newer extension."
-    },
-    "popup_server_upgrade_body": {
-        "message": "TopSkip'i güncelleyin ve bu videoyu tekrar deneyin.",
-        "description": "Popup body when the server requires a newer extension."
-    },
-    "popup_capture_failure_badge": {
-        "message": "Altyazılar",
-        "description": "Popup badge for a timed-caption capture failure."
-    },
-    "popup_capture_failure_title": {
-        "message": "Altyazılar okunamadı",
-        "description": "Popup title when the extension could not capture timed captions."
-    },
-    "popup_capture_failure_description": {
-        "message": "TopSkip bu videodan kullanılabilir zaman kodlu altyazıları alamadı.",
-        "description": "Popup explanation for a timed-caption capture failure."
-    },
-    "popup_capture_failure_headline": {
-        "message": "Altyazılar alınamadı.",
-        "description": "Popup headline for a timed-caption capture failure."
-    },
-    "popup_capture_failure_body": {
-        "message": "Videoyu yeniden yükleyip tekrar deneyin.",
-        "description": "Popup recovery guidance after a timed-caption capture failure."
-    },
-    "popup_extension_failure_badge": {
-        "message": "Kesintiye uğradı",
-        "description": "Popup badge when analysis cannot continue."
-    },
-    "popup_extension_failure_title": {
-        "message": "Analize devam edilemedi",
-        "description": "Popup title when analysis ends before completion."
-    },
-    "popup_extension_failure_description": {
-        "message": "TopSkip bu videonun analizini tamamlayamadı.",
-        "description": "Popup explanation when analysis ends before completion."
-    },
-    "popup_extension_failure_headline": {
-        "message": "Tekrar denemek için videoyu veya sayfayı yeniden yükleyin.",
-        "description": "Popup recovery headline for an analysis that could not continue."
-    },
-    "popup_extension_failure_body": {
-        "message": "Oynatma, sunucunun algıladığı bölümler atlanmadan normal şekilde devam eder.",
-        "description": "Popup playback guidance after analysis ends before completion."
-    },
-    "popup_status_unavailable_badge": {
-        "message": "Kullanılamıyor",
-        "description": "Popup badge when current extension status cannot be read."
+        "message": "Kurulumu tamamlayın",
+        "description": "Popup headline when the user's own provider (API key or local model) is selected but not fully set up. Short."
     },
     "popup_status_unavailable_title": {
         "message": "Durum kullanılamıyor",
@@ -542,14 +154,6 @@
     "popup_status_unavailable_description": {
         "message": "TopSkip mevcut durumunu yenileyemedi.",
         "description": "Popup explanation when current extension status cannot be read."
-    },
-    "popup_status_unavailable_headline": {
-        "message": "TopSkip durumu yüklenemedi.",
-        "description": "Popup headline when current extension status cannot be read."
-    },
-    "popup_status_unavailable_activity": {
-        "message": "Durum kullanılamıyor",
-        "description": "Popup activity label when current extension status cannot be read."
     },
     "popup_status_stale_activity": {
         "message": "Durum güncellemesi gecikti",
@@ -563,164 +167,636 @@
         "message": "Yanlış görünüyorsa bildirin",
         "description": "Secondary popup button for a possibly incorrect video limitation."
     },
-    "options_section_general": {
-        "message": "General",
-        "description": "Options sidebar label of the General section."
-    },
-    "options_section_detection": {
-        "message": "Detection",
-        "description": "Options sidebar label of the Detection section."
-    },
     "options_section_appearance": {
-        "message": "Appearance",
+        "message": "Görünüm",
         "description": "Options sidebar label of the Appearance section."
     },
-    "options_section_shortcuts": {
-        "message": "Shortcuts",
-        "description": "Options sidebar label of the Shortcuts section."
-    },
     "options_section_diagnostics": {
-        "message": "Diagnostics",
+        "message": "Tanılama",
         "description": "Options sidebar label of the Diagnostics section."
     },
     "options_section_about": {
-        "message": "About",
+        "message": "Hakkında",
         "description": "Options sidebar label of the About section."
     },
     "options_sidebar_nav_aria": {
-        "message": "Settings sections",
+        "message": "Ayar bölümleri",
         "description": "Accessible name of the options sidebar navigation."
     },
-    "options_placeholder_notice": {
-        "message": "%section% settings are visible for navigation preview, but not configurable yet.",
-        "description": "Notice shown in options sections that are not configurable yet. %section% is replaced with the section label."
-    },
-    "options_general_heading": {
-        "message": "TopSkip Settings",
-        "description": "Heading of the General options section."
-    },
-    "options_general_description": {
-        "message": "Configure how TopSkip detects and skips promo segments on YouTube.",
-        "description": "Short description under the General options heading."
-    },
     "options_about_heading": {
-        "message": "About TopSkip",
+        "message": "TopSkip hakkında",
         "description": "Heading of the About options section."
     },
     "options_about_description": {
-        "message": "Automatically skip detected sponsor and promo segments on YouTube.",
+        "message": "YouTube'da algılanan sponsor ve tanıtım bölümlerini otomatik olarak atlar.",
         "description": "One-line product description in the About options section."
     },
     "options_about_version_label": {
-        "message": "Version",
+        "message": "Sürüm",
         "description": "Label before the extension version in the About options section."
     },
-    "options_diagnostics_heading": {
-        "message": "Diagnostics",
-        "description": "Heading of the Diagnostics options section."
-    },
     "options_diagnostics_switch_label": {
-        "message": "Debug logging",
+        "message": "Hata ayıklama günlüğü",
         "description": "Label and accessible name of the debug logging switch."
     },
     "options_diagnostics_notice": {
-        "message": "Records which YouTube videos you watched and when (video IDs, times, tab numbers) plus your extension and browser version, OS, language, analysis mode and model. Never captions, transcripts, keys, tokens, cookies or URLs. Incognito windows are not logged.",
+        "message": "Hangi YouTube videolarını ne zaman izlediğinizi (video kimlikleri, saatler, sekme numaraları), ayrıca uzantı ve tarayıcı sürümünüzü, işletim sisteminizi, dilinizi, analiz modunu ve modeli kaydeder. Altyazıları, dökümleri, anahtarları, token'ları, çerezleri veya URL'leri asla kaydetmez. Gizli pencereler kaydedilmez.",
         "description": "Privacy notice next to the debug logging switch: what the log contains and never contains."
     },
     "options_diagnostics_storage_note": {
-        "message": "Stored locally up to %cap% (oldest entries are replaced) and kept until Debug logging is turned on again. To discard it, turn Debug logging on and off again.",
+        "message": "Yerel olarak en fazla %cap% saklanır (en eski kayıtların yerine yenileri yazılır) ve hata ayıklama günlüğü yeniden açılana kadar tutulur. Silmek için hata ayıklama günlüğünü açıp yeniden kapatın.",
         "description": "Storage and retention note for the debug log. %cap% is replaced with the size limit, e.g. 5 MiB."
     },
     "options_diagnostics_sharing": {
-        "message": "Copy the log and paste it into your GitHub issue or support message. Nothing is sent automatically.",
+        "message": "Günlüğü kopyalayıp GitHub sorun kaydınıza veya destek mesajınıza yapıştırın. Hiçbir şey otomatik olarak gönderilmez.",
         "description": "Guidance on how to share the debug log."
     },
     "options_diagnostics_restart_note": {
-        "message": "Turning Debug logging on discards the stored log and starts a new one.",
+        "message": "Hata ayıklama günlüğünü açmak, kayıtlı günlüğü siler ve yenisini başlatır.",
         "description": "Inline note shown while debug logging is off and a log is stored."
     },
     "options_diagnostics_state_loading": {
-        "message": "Loading diagnostics…",
+        "message": "Tanılama yükleniyor…",
         "description": "Status text while the Diagnostics section reads its state from the background."
     },
     "options_diagnostics_state_on": {
-        "message": "Debug logging on since %since%",
+        "message": "Hata ayıklama günlüğü %since% itibarıyla açık",
         "description": "Status text while debug logging is on. %since% is replaced with a local date and time."
     },
     "options_diagnostics_state_off_stored": {
-        "message": "Debug logging off — %count% events stored, %size%, disabled at %time%",
+        "message": "Hata ayıklama günlüğü kapalı — %count% olay kayıtlı, %size%, kapatılma: %time%",
         "description": "Status text while debug logging is off and a log is stored. %count% is the number of events, %size% the log size, %time% a local date and time."
     },
     "options_diagnostics_state_off_empty": {
-        "message": "Debug logging off — no log stored",
+        "message": "Hata ayıklama günlüğü kapalı — kayıtlı günlük yok",
         "description": "Status text while debug logging is off and no log is stored."
     },
     "options_diagnostics_state_unavailable": {
-        "message": "Diagnostics are unavailable right now.",
+        "message": "Tanılama şu anda kullanılamıyor.",
         "description": "Error shown when the Diagnostics section cannot read its state from the background."
     },
     "options_diagnostics_retry_button": {
-        "message": "Retry",
+        "message": "Yeniden dene",
         "description": "Button that re-reads the Diagnostics state after an error."
     },
     "options_diagnostics_toggle_failed": {
-        "message": "Could not change Debug logging — try again",
+        "message": "Hata ayıklama günlüğü değiştirilemedi — tekrar deneyin",
         "description": "Feedback when switching debug logging on or off failed."
     },
     "options_diagnostics_counter_events": {
-        "message": "Events: %count%",
+        "message": "Olaylar: %count%",
         "description": "Debug log counter. %count% is replaced with the number of stored events."
     },
     "options_diagnostics_counter_size": {
-        "message": "Size: %size% of %cap%",
+        "message": "Boyut: %size% / %cap%",
         "description": "Debug log counter. %size% is the current log size, %cap% the size limit."
     },
     "options_diagnostics_counter_evicted": {
-        "message": "Evicted: %count%",
+        "message": "Yerine yazılan: %count%",
         "description": "Debug log counter. %count% is the number of oldest events replaced because the log was full."
     },
     "options_diagnostics_counter_dropped": {
-        "message": "Dropped: %count% (incognito %incognito%, coalesced %coalesced%, ceiling %ceiling%, unreachable %unreachable%, lost %lost%)",
+        "message": "Kaydedilmeyen: %count% (gizli %incognito%, birleştirilen %coalesced%, üst sınır %ceiling%, ulaşılamayan %unreachable%, kaybolan %lost%)",
         "description": "Debug log counter of events that were not stored, with a breakdown by reason. All placeholders are numbers."
     },
     "options_diagnostics_preview_heading": {
-        "message": "Recent log",
+        "message": "Son günlük",
         "description": "Heading above the read-only preview of the most recent part of the debug log."
     },
     "options_diagnostics_preview_aria": {
-        "message": "Debug log preview",
+        "message": "Hata ayıklama günlüğü önizlemesi",
         "description": "Accessible name of the read-only debug log preview."
     },
     "options_diagnostics_preview_truncated": {
-        "message": "Showing the last %shown% of %total%",
+        "message": "%total% içinden son %shown% gösteriliyor",
         "description": "Note when the preview shows only the end of the log. %shown% and %total% are sizes, e.g. 256 KiB."
     },
     "options_diagnostics_copy_button": {
-        "message": "Copy log",
+        "message": "Günlüğü kopyala",
         "description": "Button that copies the full debug log to the clipboard."
     },
     "options_diagnostics_download_button": {
-        "message": "Download log",
+        "message": "Günlüğü indir",
         "description": "Button that downloads the full debug log as a text file."
     },
     "options_diagnostics_copied": {
-        "message": "Log copied to the clipboard",
+        "message": "Günlük panoya kopyalandı",
         "description": "Feedback after the debug log was copied."
     },
     "options_diagnostics_copy_failed": {
-        "message": "Could not copy the log — try again or use Download log",
+        "message": "Günlük kopyalanamadı — tekrar deneyin veya “Günlüğü indir” düğmesini kullanın",
         "description": "Feedback when the clipboard write was refused. 'Download log' refers to the download button."
     },
     "options_diagnostics_export_failed": {
-        "message": "Could not read the log — try again",
+        "message": "Günlük okunamadı — tekrar deneyin",
         "description": "Feedback when the debug log could not be read from the background for copy or download."
     },
     "options_diagnostics_download_started": {
-        "message": "Download started",
+        "message": "İndirme başladı",
         "description": "Neutral feedback after the debug log download was offered to the browser."
     },
     "popup_debug_logging_on": {
-        "message": "Debug logging on",
-        "description": "Popup status text shown while debug logging is enabled. TEXT MAX LENGTH: 24"
+        "message": "Hata ayıklama açık",
+        "description": "Enabled status appended to the Log link’s accessible name and tooltip."
+    },
+    "popup_auto_skip_save_error": {
+        "message": "Otomatik atlama ayarı kaydedilemedi. Tekrar deneyin.",
+        "description": "Popup error shown when turning auto-skip on or off could not be saved."
+    },
+    "popup_loading_title": {
+        "message": "Durum yükleniyor…",
+        "description": "Screen-reader text while the popup loads its state."
+    },
+    "popup_paused_title": {
+        "message": "Otomatik atlama duraklatıldı",
+        "description": "Popup headline when the user turned auto-skip off."
+    },
+    "popup_paused_sub": {
+        "message": "Sponsor bölümlerini yeniden atlamak için otomatik atlamayı açın.",
+        "description": "Popup secondary line when auto-skip is off."
+    },
+    "popup_no_video_title": {
+        "message": "Bir YouTube videosu açın",
+        "description": "Popup headline when the current tab is not a YouTube video page."
+    },
+    "popup_no_video_sub": {
+        "message": "TopSkip bir video sayfasında başlar. Sonuçlar burada görünür.",
+        "description": "Popup secondary line when the current tab is not a YouTube video page."
+    },
+    "popup_capturing_title": {
+        "message": "Altyazılar alınıyor",
+        "description": "Popup headline for analysis step 1: TopSkip reads the video's captions. Must match the step name used in step counters."
+    },
+    "popup_capturing_sub": {
+        "message": "Adım 1/3. Video oynatılmaya devam edebilir.",
+        "description": "Popup secondary line during analysis step 1 (getting captions). Steps: 1 Getting captions, 2 Finding sponsor segments, 3 result."
+    },
+    "popup_capturing_note": {
+        "message": "Altyazılar hazır olunca zaman çizelgesi dolar.",
+        "description": "Popup note under the timeline while captions are being read."
+    },
+    "popup_analyzing_title": {
+        "message": "Sponsor bölümleri aranıyor",
+        "description": "Popup headline for analysis step 2: captions are analyzed for sponsor segments."
+    },
+    "popup_analyzing_sub": {
+        "message": "Adım 2/3. Analiz bitince otomatik atlama başlar.",
+        "description": "Popup secondary line during analysis step 2."
+    },
+    "popup_analyzing_note": {
+        "message": "Altyazılar alındı. Zaman çizelgesiyle eşleştiriliyor.",
+        "description": "Popup note under the timeline during analysis step 2."
+    },
+    "popup_found_title": {
+        "message": "Bu zaman çizelgesinde sponsor bölümü yok|Zaman çizelgesinde %count% sponsor bölümü",
+        "description": "Popup headline with the number of sponsor segments found. Plural forms separated by |; the form count follows the locale's plural rules (English: zero|one|other). %count% is the number."
+    },
+    "popup_found_sub": {
+        "message": "Toplam %total%, otomatik olarak atlanır",
+        "description": "Popup line under the headline: combined length of all sponsor segments (%total%, like 4:35). It is the total, not time remaining. Keep it short enough for one line at 360 px."
+    },
+    "popup_no_segments_title": {
+        "message": "Sponsor bölümü yok",
+        "description": "Popup headline when the analysis found no sponsor segments in the video."
+    },
+    "popup_no_segments_sub": {
+        "message": "Bu video kontrol edildi. Atlanacak bir şey yok.",
+        "description": "Popup secondary line when no sponsor segments were found."
+    },
+    "popup_partial_coverage_note": {
+        "message": "Bu videonun bir kısmı kontrol edilemedi.",
+        "description": "Popup note when only part of the video's captions could be analyzed."
+    },
+    "popup_segment_title": {
+        "message": "Sponsor bölümü %index%",
+        "description": "Title of one row in the popup's list of sponsor segments. %index% is 1, 2, 3…"
+    },
+    "popup_segment_duration": {
+        "message": "%seconds% sn",
+        "description": "Length of one sponsor segment, for example 67s. Use the local short unit for seconds."
+    },
+    "popup_capture_error_title": {
+        "message": "Altyazılar okunamadı",
+        "description": "Popup headline when TopSkip could not capture the video's captions."
+    },
+    "popup_capture_error_sub": {
+        "message": "Altyazıları yeniden almak için video sayfasını yenileyin.",
+        "description": "Popup secondary line when captions could not be captured."
+    },
+    "popup_capture_error_note": {
+        "message": "Altyazılar olmadan zaman çizelgesi dolamaz.",
+        "description": "Popup note under the timeline when captions could not be captured."
+    },
+    "popup_interrupted_title": {
+        "message": "Analiz yarıda kesildi",
+        "description": "Popup headline when the extension could not finish analyzing the video."
+    },
+    "popup_interrupted_sub": {
+        "message": "Yeniden çalıştırmak için video sayfasını yenileyin. Oynatma normal şekilde devam eder.",
+        "description": "Popup secondary line when analysis was interrupted."
+    },
+    "popup_server_error_title": {
+        "message": "Sponsor kontrolü kullanılamıyor",
+        "description": "Popup headline when the TopSkip server could not analyze the video."
+    },
+    "popup_server_error_sub": {
+        "message": "Sorun TopSkip sunucusunda. Oynatma normal şekilde devam eder.",
+        "description": "Popup secondary line for a TopSkip server error."
+    },
+    "popup_server_busy_title": {
+        "message": "TopSkip sunucusu meşgul",
+        "description": "Popup headline when the TopSkip server is temporarily over capacity."
+    },
+    "popup_server_busy_sub": {
+        "message": "Ayarlarınız çalışıyor. Daha sonra tekrar deneyin.",
+        "description": "Popup secondary line when the server is temporarily busy."
+    },
+    "popup_server_busy_retry_after": {
+        "message": "Ayarlarınız çalışıyor. %seconds% sn sonra tekrar deneyin.",
+        "description": "Popup secondary line when the server is busy and says when to retry. %seconds% is a number of seconds."
+    },
+    "popup_update_required_title": {
+        "message": "TopSkip'i güncelleyin",
+        "description": "Popup headline when the server requires a newer extension version."
+    },
+    "popup_update_required_sub": {
+        "message": "Bu sunucu sürümü daha yeni bir uzantı sürümü gerektiriyor.",
+        "description": "Popup secondary line when an extension update is required."
+    },
+    "popup_video_unsupported_title": {
+        "message": "Bu video analiz edilemiyor",
+        "description": "Popup headline when the video itself cannot be analyzed (no captions, too long, and similar)."
+    },
+    "popup_no_captions_sub": {
+        "message": "Bu videoda altyazı yok.",
+        "description": "Popup explanation when the player has no captions for local analysis."
+    },
+    "popup_video_unsupported_sub": {
+        "message": "Ayarlarınız çalışıyor. Oynatma normal şekilde devam eder.",
+        "description": "Popup secondary line when the video cannot be analyzed."
+    },
+    "popup_byok_key_missing_title": {
+        "message": "API anahtarınızı ekleyin",
+        "description": "Popup headline when the selected provider needs an API key that is not saved yet."
+    },
+    "popup_byok_key_missing_sub": {
+        "message": "Analizin çalışması için %provider% bir API anahtarı gerektiriyor.",
+        "description": "Popup secondary line when the API key is missing. %provider% is a provider name such as OpenRouter."
+    },
+    "popup_byok_access_missing_title": {
+        "message": "Sağlayıcı erişimine izin verin",
+        "description": "Popup headline when Chrome has not granted the extension access to the provider's website."
+    },
+    "popup_byok_access_missing_sub": {
+        "message": "Ayarlarda %host% erişimine izin verene kadar %provider% kullanılamaz.",
+        "description": "Popup secondary line when site access is missing. %provider% is a provider name, %host% a host like openrouter.ai."
+    },
+    "popup_byok_setup_sub": {
+        "message": "Ayarlarda bir model seçip bağlayın.",
+        "description": "Popup secondary line when the user's own provider is not set up."
+    },
+    "popup_byok_private_note": {
+        "message": "Analiz sağlayıcınızda kalır ve TopSkip'e gönderilmez.",
+        "description": "Popup note explaining privacy of the user's own provider mode."
+    },
+    "popup_chrome_download_title": {
+        "message": "Chrome modelini indirin",
+        "description": "Popup headline when Chrome's built-in AI model (Gemini Nano) must be downloaded first."
+    },
+    "popup_chrome_download_sub": {
+        "message": "Gemini Nano henüz bu cihazda yok. İndirmeyi ayarlardan başlatın.",
+        "description": "Popup secondary line when the Chrome model must be downloaded. Keep the name Gemini Nano."
+    },
+    "popup_chrome_downloading_title": {
+        "message": "Chrome modeli indiriliyor",
+        "description": "Popup headline while Chrome's built-in AI model downloads."
+    },
+    "popup_chrome_downloading_sub": {
+        "message": "Gemini Nano indiriliyor. Hazır olunca analiz başlar.",
+        "description": "Popup secondary line while the Chrome model downloads."
+    },
+    "popup_chrome_unavailable_title": {
+        "message": "Chrome modeli kullanılamıyor",
+        "description": "Popup headline when this device cannot run Chrome's built-in AI model."
+    },
+    "popup_chrome_unavailable_sub": {
+        "message": "Bu cihaz Chrome'un gereksinimlerini karşılamıyor. Ayarlarda başka bir model seçin.",
+        "description": "Popup secondary line when the Chrome model cannot run on this device."
+    },
+    "popup_analysis_failed_title": {
+        "message": "Analiz başarısız oldu",
+        "description": "Popup headline when the user's own provider could not analyze the video."
+    },
+    "popup_analysis_failed_sub": {
+        "message": "Sağlayıcınız bu videoyu analiz edemedi. Ayarlarda modeli ve anahtarı kontrol edin.",
+        "description": "Popup secondary line when analysis with the user's own provider failed."
+    },
+    "popup_analysis_unavailable_title": {
+        "message": "Analiz kullanılamıyor",
+        "description": "Popup headline when no analysis result is available for this tab."
+    },
+    "popup_analysis_unavailable_sub": {
+        "message": "Bu video için şu anda sonuç yok.",
+        "description": "Popup secondary line when no analysis result is available."
+    },
+    "popup_action_reload": {
+        "message": "Video sayfasını yenile",
+        "description": "Popup action link that reloads the YouTube tab."
+    },
+    "popup_action_retry": {
+        "message": "Analizi yeniden dene",
+        "description": "Popup action link that runs the sponsor analysis again for the current video."
+    },
+    "popup_action_settings": {
+        "message": "Analiz ayarları",
+        "description": "Popup action link that opens the Analysis section of the settings page."
+    },
+    "popup_route_server": {
+        "message": "Sunucu",
+        "description": "Popup footer link to the analysis settings when the TopSkip server is selected. Very short."
+    },
+    "popup_route_byok": {
+        "message": "Kendi API anahtarınız veya yerel model",
+        "description": "Popup footer fallback name for the user's own provider mode (cloud API key or the local Chrome model). Must match options_analysis_mode_byok_name."
+    },
+    "popup_settings_link": {
+        "message": "Ayarlar",
+        "description": "Popup footer link that opens the settings page."
+    },
+    "popup_footer_log": {
+        "message": "Günlük",
+        "description": "Popup footer link to the Diagnostics settings. A dot is shown next to it while debug logging is on. Very short."
+    },
+    "popup_timeline_duration_aria": {
+        "message": "Video süresi %duration%",
+        "description": "Screen-reader description of the popup timeline when the playback position is unknown. %duration% is like 24:31."
+    },
+    "popup_timeline_position_aria": {
+        "message": "Oynatma konumu: %position% / %duration%",
+        "description": "Screen-reader description of the popup timeline. %position% and %duration% are times like 6:12 and 24:31."
+    },
+    "options_nav_label": {
+        "message": "Uzantı ayarları",
+        "description": "Small caption above the settings sidebar navigation."
+    },
+    "options_topline": {
+        "message": "Ayarlar",
+        "description": "Top line of the settings page."
+    },
+    "options_autosave": {
+        "message": "Değişiklikler otomatik olarak kaydedilir",
+        "description": "Top line note on the settings page: there is no Save button for these settings."
+    },
+    "options_section_analysis": {
+        "message": "Analiz",
+        "description": "Settings sidebar section: where and how sponsor segments are found."
+    },
+    "options_section_analysis_description": {
+        "message": "TopSkip'in sponsor bölümlerini nerede bulacağını seçin.",
+        "description": "One-line description under the Analysis section title."
+    },
+    "options_section_appearance_description": {
+        "message": "Açılır pencere ve ayarlar için tek tema.",
+        "description": "One-line description under the Appearance section title."
+    },
+    "options_section_diagnostics_description": {
+        "message": "Sorunları incelemeye yardımcı yerel bir günlük.",
+        "description": "One-line description under the Diagnostics section title."
+    },
+    "options_section_about_description": {
+        "message": "Sürüm ve platform bilgileri.",
+        "description": "One-line description under the About section title."
+    },
+    "options_analysis_mode_server_name": {
+        "message": "TopSkip sunucusu",
+        "description": "Analysis mode choice: TopSkip's own server analyzes captions."
+    },
+    "options_analysis_mode_server_hint": {
+        "message": "Kullanıma hazır. API anahtarı gerekmez.",
+        "description": "Hint under the TopSkip server mode choice."
+    },
+    "options_analysis_mode_byok_name": {
+        "message": "Kendi API anahtarınız veya yerel model",
+        "description": "Analysis mode choice: the user's own cloud provider key (OpenRouter, OpenAI) or the local Chrome model. Must match popup_route_byok."
+    },
+    "options_analysis_mode_byok_hint": {
+        "message": "Sağlayıcınız veya Chrome'daki bir model",
+        "description": "Hint under the user's own provider mode choice."
+    },
+    "options_processing_heading": {
+        "message": "Altyazı işleme",
+        "description": "Settings card heading describing how the TopSkip server handles captions."
+    },
+    "options_processing_where": {
+        "message": "Nerede",
+        "description": "Label: where captions are analyzed."
+    },
+    "options_processing_where_value": {
+        "message": "TopSkip sunucusu → OpenRouter",
+        "description": "Value: captions go to the TopSkip server, which uses OpenRouter. Keep the product names."
+    },
+    "options_processing_model": {
+        "message": "Model",
+        "description": "Label: which AI model analyzes captions."
+    },
+    "options_processing_model_value": {
+        "message": "TopSkip hizmeti tarafından yönetilir",
+        "description": "Value: the model is chosen by TopSkip."
+    },
+    "options_processing_data": {
+        "message": "Gönderilen veriler",
+        "description": "Label: which data leaves the browser."
+    },
+    "options_processing_data_value": {
+        "message": "Zaman damgalı altyazılar, video kimliği ve altyazı dili",
+        "description": "Data sent for analysis in Server mode."
+    },
+    "options_processing_key": {
+        "message": "API anahtarı",
+        "description": "Label: whether an API key is needed."
+    },
+    "options_processing_key_value": {
+        "message": "Gerekmez",
+        "description": "Value: no API key is needed."
+    },
+    "options_processing_note": {
+        "message": "Altyazılar sponsor bölümlerini bulmak için kullanılır. Analiz sonuçları önbelleğe alınır.",
+        "description": "Note under the caption processing details."
+    },
+    "options_model_heading": {
+        "message": "Model",
+        "description": "Heading of the settings card where the provider and model are chosen."
+    },
+    "options_model_uses_key": {
+        "message": "Bağlantılar bölümünde kayıtlı bir API anahtarı kullanır.",
+        "description": "Note when the selected model needs a provider API key."
+    },
+    "options_model_no_key": {
+        "message": "API anahtarı gerekmez.",
+        "description": "Note when the selected model runs without an API key."
+    },
+    "options_connection_key_label": {
+        "message": "%provider% API anahtarı",
+        "description": "Label of the API key field. %provider% is a provider name such as OpenAI."
+    },
+    "options_error_switch_model": {
+        "message": "Model değiştirilemedi.",
+        "description": "Settings error when changing the model failed."
+    },
+    "options_error_validate_model": {
+        "message": "Model kimliği kontrol edilemedi.",
+        "description": "Settings error when validating a custom model ID failed."
+    },
+    "options_chrome_model_heading": {
+        "message": "Tarayıcı modeli",
+        "description": "Settings card heading for Chrome's built-in local AI model."
+    },
+    "options_chrome_model_description": {
+        "message": "Chrome Built-in altyazıları bu cihazda analiz eder. API anahtarı gerekmez.",
+        "description": "Description of Chrome's built-in model. Keep the name Chrome Built-in."
+    },
+    "options_chrome_model_available": {
+        "message": "Bu cihazda hazır",
+        "description": "Status: the Chrome model is ready."
+    },
+    "options_chrome_model_downloadable": {
+        "message": "İndirme gerekli",
+        "description": "Status: the Chrome model must be downloaded."
+    },
+    "options_chrome_model_downloading": {
+        "message": "İndiriliyor…",
+        "description": "Status: the Chrome model is downloading."
+    },
+    "options_chrome_model_unavailable": {
+        "message": "Bu cihazda desteklenmiyor",
+        "description": "Status: this device cannot run the Chrome model."
+    },
+    "options_chrome_model_download": {
+        "message": "Modeli indir",
+        "description": "Button that starts downloading the Chrome model."
+    },
+    "options_theme_heading": {
+        "message": "Arayüz teması",
+        "description": "Settings card heading for the light/dark theme choice."
+    },
+    "options_theme_description": {
+        "message": "Tema, açılır pencerede ve ayarlarda uygulanır.",
+        "description": "Description under the theme heading."
+    },
+    "options_theme_light": {
+        "message": "Açık",
+        "description": "Theme choice: light."
+    },
+    "options_theme_light_hint": {
+        "message": "Açık renkli yüzeyler",
+        "description": "Hint under the light theme choice."
+    },
+    "options_theme_dark": {
+        "message": "Koyu",
+        "description": "Theme choice: dark."
+    },
+    "options_theme_dark_hint": {
+        "message": "Loş ortamlar için",
+        "description": "Hint under the dark theme choice."
+    },
+    "options_theme_system": {
+        "message": "Sistem",
+        "description": "Theme choice: follow the device's light or dark setting."
+    },
+    "options_theme_system_hint": {
+        "message": "Cihazınızı izler",
+        "description": "Hint under the system theme choice."
+    },
+    "options_theme_sample": {
+        "message": "Aa",
+        "description": "Two-letter type sample drawn in the theme preview tiles. Use two letters of your script."
+    },
+    "options_theme_saved": {
+        "message": "Tema uygulandı",
+        "description": "Confirmation after choosing a theme."
+    },
+    "options_theme_save_error": {
+        "message": "Tema kaydedilemedi. Tekrar deneyin.",
+        "description": "Error when the theme could not be saved."
+    },
+    "options_language_label": {
+        "message": "Arayüz dili",
+        "description": "Label: the language of the extension's interface."
+    },
+    "options_language_note": {
+        "message": "Tarayıcınızın dilini izler.",
+        "description": "Note under the interface language."
+    },
+    "options_about_platform": {
+        "message": "Platform",
+        "description": "About section label: where the extension runs."
+    },
+    "options_about_platform_value": {
+        "message": "Chrome uzantısı",
+        "description": "About section value for the platform."
+    },
+    "options_provider_label": {
+        "message": "Sağlayıcı",
+        "description": "Label of the provider picker in the BYOK Model card."
+    },
+    "options_add_model_link": {
+        "message": "Model ekle",
+        "description": "Link that opens the dialog for adding a custom OpenRouter model."
+    },
+    "options_remove_model": {
+        "message": "Bu modeli kaldır",
+        "description": "Button beside each custom OpenRouter model. Its accessible name includes the model ID."
+    },
+    "options_add_model_title": {
+        "message": "Özel model ekle",
+        "description": "Title of the dialog for adding a custom OpenRouter model."
+    },
+    "options_add_model_help": {
+        "message": "vendor/model biçiminde bir OpenRouter model kimliği girin. Eklenmeden önce kontrol edilir.",
+        "description": "Help text in the add-model dialog. Keep vendor/model as is."
+    },
+    "options_cancel_button": {
+        "message": "İptal",
+        "description": "Dialog button that closes without saving."
+    },
+    "options_connection_note": {
+        "message": "Anahtarınız ve sağlayıcı erişimi ayrı ayrı yapılandırılır.",
+        "description": "Note in the Connection card: saving a key and allowing site access are two steps."
+    },
+    "options_connection_access_label": {
+        "message": "Sağlayıcı erişimi",
+        "description": "Label for whether Chrome lets the extension reach the provider's website."
+    },
+    "options_diagnostics_limit": {
+        "message": "Uzantı sınırı: %cap%",
+        "description": "Size limit of the stored debug log, shown next to the log preview heading. %cap% is like 5.0 MiB."
+    },
+    "options_diagnostics_empty_title": {
+        "message": "Henüz günlük kaydı yok",
+        "description": "Empty state of the debug log preview."
+    },
+    "options_diagnostics_empty_hint": {
+        "message": "Günlük kaydını açın, ardından soruna neden olan işlemi tekrarlayın.",
+        "description": "Hint in the empty debug log preview."
+    },
+    "options_open_popup": {
+        "message": "Açılır pencereyi aç",
+        "description": "Link at the bottom of the settings sidebar that opens the toolbar popup."
+    },
+    "options_model_invalid_format": {
+        "message": "Geçersiz biçim. vendor/model kullanın.",
+        "description": "Invalid custom model ID. Keep vendor/model as is."
+    },
+    "options_model_not_found": {
+        "message": "Model OpenRouter üzerinde bulunamadı.",
+        "description": "The custom ID was absent from the OpenRouter catalog."
+    },
+    "options_close_button": {
+        "message": "Kapat",
+        "description": "Accessible name for the dialog close button."
+    },
+    "options_page_title": {
+        "message": "TopSkip ayarları",
+        "description": "Browser tab title for the settings page."
     }
 }

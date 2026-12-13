@@ -1,15 +1,23 @@
 /**
- * @file Shared promo-block constants used by both the backend and the
- * extension.
+ * @file Shared end-time semantics for promo merging, seeking and display.
  */
 
+import type { PromoBlock } from '@topskip/common/promo-types';
+
 /**
- * Canonical fallback duration (seconds) used when a promo block's end
- * time is unknown.
- *
- * Previously split into three duplicated constants (`DEFAULT_BLOCK_SPAN_SEC`
- * in promo-dedupe, `DEFAULT_BLOCK_END_OFFSET_SEC` in promo-skip-logic,
- * `DEFAULT_BLOCK_TAIL_SEC` in promo-range-format). Unified here so a single
- * tuning change propagates everywhere.
+ * Unknown ends use a fixed estimate so playback and presentation agree.
  */
 export const DEFAULT_PROMO_BLOCK_DURATION_SEC = 30;
+
+/**
+ * Only an end after the start can describe a measured interval. Keep the
+ * estimate explicit so callers can distinguish it even after duration limits.
+ *
+ * @param block - Sponsor interval on the video clock.
+ */
+export function resolvePromoBlockEnd(block: PromoBlock): { endSec: number; approximate: boolean } {
+    if (block.endSec !== undefined && block.endSec > block.startSec) {
+        return { endSec: block.endSec, approximate: false };
+    }
+    return { endSec: block.startSec + DEFAULT_PROMO_BLOCK_DURATION_SEC, approximate: true };
+}

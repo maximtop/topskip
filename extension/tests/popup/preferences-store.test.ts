@@ -2,6 +2,7 @@ import {
 
     afterEach,
     beforeEach,
+    assert,
     describe,
     expect,
     it,
@@ -12,6 +13,7 @@ import { POPUP_CORE_PREFS_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import { PreferencesStore } from '@/popup/preferences-store';
 import { ANALYSIS_MODE } from '@/shared/constants';
 import { TOPSKIP_MESSAGE } from '@/shared/messages';
+import { PROVIDER_ID } from '@/shared/providers';
 
 const mocks = vi.hoisted(() => ({
     sendMessage: vi.fn(),
@@ -22,7 +24,7 @@ const mocks = vi.hoisted(() => ({
         removeListener: vi.fn(),
     },
     connectOnMessage: {
-        addListener: vi.fn(),
+        addListener: vi.fn<(listener: (msg: unknown) => void) => void>(),
         removeListener: vi.fn(),
     },
 }));
@@ -65,7 +67,7 @@ function defaultSendMessage(msg: unknown): Promise<unknown> {
     // Default: prefs response
     return Promise.resolve({
         ok: true,
-        prefs: { enabled: false, providerId: 'openrouter' },
+        prefs: { enabled: false, providerId: 'openrouter', theme: 'system' },
     });
 }
 
@@ -159,6 +161,113 @@ describe('PreferencesStore', () => {
         expect(store.providerDisplayName).toBe('OpenRouter');
         expect(store.modelDisplayName).toBe('Test Model');
     });
+
+    it('load marks prefs as known and applies the stored theme', async () => {
+        mocks.sendMessage.mockImplementation((msg: unknown) => {
+            const type: unknown = msg && typeof msg === 'object'
+                ? Reflect.get(msg, 'type')
+                : undefined;
+            if (type === TOPSKIP_MESSAGE.GET_PREFS) {
+                return Promise.resolve({
+                    ok: true,
+                    prefs: {
+                        enabled: true,
+                        providerId: 'openrouter',
+                        activeModelId: 'openrouter:test-model',
+                        analysisMode: ANALYSIS_MODE.Server,
+                        theme: 'dark',
+                    },
+                });
+            }
+            return defaultSendMessage(msg);
+        });
+
+        const store = new PreferencesStore();
+        expect(store.loaded).toBe(false);
+        expect(store.theme).toBe('system');
+        await store.load();
+
+        expect(store.loaded).toBe(true);
+        expect(store.theme).toBe('dark');
+    });
+
+    it('follows theme changes pushed over the preferences port', async () => {
+        const store = new PreferencesStore();
+        await store.load();
+        store.connectPort();
+        const listener = mocks.connectOnMessage.addListener.mock.calls[0]?.[0];
+        assert.isDefined(listener);
+
+        listener({
+            type: 'TOPSKIP_PREFS_UPDATED',
+            prefs: {
+                enabled: true,
+                providerId: 'openrouter',
+                activeModelId: 'openrouter:test-model',
+                analysisMode: ANALYSIS_MODE.Server,
+                theme: 'light',
+            },
+        });
+
+        expect(store.theme).toBe('light');
+    });
+
+    it.each([
+        [true, { status: 'missing', hostAccessStatus: 'granted', hostLabel: 'openrouter.ai' }],
+        [false, null],
+    ] as const)(
+        'trusts the background connection flag even when model metadata disagrees (%s)',
+        async (requiredForActiveModel, expected) => {
+            mocks.sendMessage.mockImplementation((msg: unknown) => {
+                const type: unknown = msg && typeof msg === 'object'
+                    ? Reflect.get(msg, 'type')
+                    : undefined;
+                if (type === TOPSKIP_MESSAGE.GET_MODEL_SETTINGS) {
+                    return Promise.resolve({
+                        ok: true,
+                        activeModelId: 'openrouter:test-model',
+                        models: [
+                            {
+                                id: 'openrouter:test-model',
+                                label: 'Test Model',
+                                providerId: PROVIDER_ID.OpenAI,
+                                providerLabel: 'Other provider',
+                                modelName: 'test-model',
+                                requiresConnection: true,
+                                availability: 'available',
+                            },
+                        ],
+                        connections: [
+                            {
+                                providerId: PROVIDER_ID.OpenAI,
+                                requiredForActiveModel: false,
+                                status: 'saved',
+                                hostAccessStatus: 'missing',
+                            },
+                            {
+                                providerId: 'openrouter',
+                                providerLabel: 'OpenRouter',
+                                requiredForActiveModel,
+                                apiKeyMasked: null,
+                                status: 'missing',
+                                hostAccessStatus: 'granted',
+                            },
+                        ],
+                        customOpenRouterModels: [],
+                    });
+                }
+                return defaultSendMessage(msg);
+            });
+
+            const store = new PreferencesStore();
+            await store.load();
+            // Same two-hop flush as the model-settings test above.
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(store.activeConnection).toEqual(expected);
+        },
+    );
 
     it('load falls back to GET_ACTIVE_PROVIDER when GET_MODEL_SETTINGS has no matching active model', async () => {
         mocks.sendMessage.mockImplementation((msg: unknown) => {
@@ -381,7 +490,7 @@ describe('PreferencesStore', () => {
 
         // Grab the listener that was registered
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         // Simulate a message from the background
         listener({
@@ -405,7 +514,7 @@ describe('PreferencesStore', () => {
         const store = new PreferencesStore();
         store.connectPort();
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         listener({
             type: TOPSKIP_MESSAGE.PREFS_UPDATED,
@@ -426,7 +535,7 @@ describe('PreferencesStore', () => {
         store.connectPort();
 
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         listener({ type: 'UNKNOWN_TYPE' });
         expect(store.enabled).toBe(true);
@@ -496,7 +605,7 @@ describe('PreferencesStore', () => {
         store.connectPort();
 
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         // Simulate provider change arriving on port
         listener({
@@ -519,7 +628,7 @@ describe('PreferencesStore', () => {
 
         store.connectPort();
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         // Same provider as loaded ('openrouter')
         listener({
@@ -610,7 +719,7 @@ describe('PreferencesStore', () => {
 
         store.connectPort();
         const listener = mocks.connectOnMessage.addListener.mock
-            .calls[0]![0] as (msg: unknown) => void;
+            .calls[0]![0];
 
         listener({
             type: TOPSKIP_MESSAGE.PREFS_UPDATED,

@@ -9,6 +9,7 @@ import {
     INITIAL_DETECTION_TRANSPORT_STATE,
     applyDetectionTransportFailure,
     applyDetectionTransportSuccess,
+    chooseMonotonicDetectionSnapshot,
     getDetectionRefreshDelay,
     getDetectionPushAction,
     isDetectionReadCurrent,
@@ -246,5 +247,20 @@ describe('isDetectionTransportKnown', () => {
                 applyDetectionTransportFailure(available, 'worker unavailable'),
             ),
         ).toBe(true);
+    });
+
+    it('never chooses an earlier phase from the same session', () => {
+        expect(chooseMonotonicDetectionSnapshot(analysis, acquisition)).toBe(
+            analysis,
+        );
+        expect(chooseMonotonicDetectionSnapshot(terminal, analysis)).toBe(
+            terminal,
+        );
+        expect(chooseMonotonicDetectionSnapshot(acquisition, analysis)).toBe(
+            analysis,
+        );
+        expect(chooseMonotonicDetectionSnapshot(analysis, terminal)).toBe(
+            terminal,
+        );
     });
 });

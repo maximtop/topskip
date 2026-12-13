@@ -93,11 +93,9 @@ export const DEFAULT_DETECTION_MODEL_ID = buildOpenRouterModelId(
 );
 
 /**
- * Built-in detection models shipped without user-added OpenRouter slugs.
- *
- * @returns Ordered model catalog.
+ * Previously selected presets remain safe to identify in logs across build changes.
  */
-export function getBuiltinDetectionModels(): DetectionModel[] {
+function getAllPresets(): DetectionModel[] {
     return [
         ...OPENROUTER_MODEL_PRESETS.map((model) => ({
             id: buildOpenRouterModelId(model.value),
@@ -124,6 +122,20 @@ export function getBuiltinDetectionModels(): DetectionModel[] {
             requiresConnection: false,
         },
     ];
+}
+
+/**
+ * Keep the diagnostics allowlist independent of the providers available for selection.
+ *
+ * @param includeChrome - Whether this build can run the local provider.
+ *
+ * @returns Ordered model catalog.
+ */
+export function getBuiltinDetectionModels(
+    includeChrome: boolean = TOPSKIP_INCLUDE_CHROME_BUILTIN,
+): DetectionModel[] {
+    const presets = getAllPresets();
+    return includeChrome ? presets : presets.filter((model) => model.id !== CHROME_BUILTIN_MODEL_ID);
 }
 
 /**
@@ -196,7 +208,7 @@ export const DEBUG_LOG_CUSTOM_MODEL_ID = 'custom';
  * @returns `true` only for a shipped preset of that provider.
  */
 export function isPresetModelId(providerId: string, modelId: string): boolean {
-    return getBuiltinDetectionModels().some(
+    return getAllPresets().some(
         (model) => model.providerId === providerId && model.id === modelId,
     );
 }
@@ -230,7 +242,7 @@ export function toDebugLogModelName(
     providerId: string,
     modelName: string,
 ): string {
-    const preset = getBuiltinDetectionModels().some(
+    const preset = getAllPresets().some(
         (model) => model.providerId === providerId && model.modelName === modelName,
     );
     return preset ? modelName : DEBUG_LOG_CUSTOM_MODEL_ID;

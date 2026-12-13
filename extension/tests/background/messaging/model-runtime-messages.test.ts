@@ -8,6 +8,7 @@ import {
 } from 'vitest';
 
 import { DEBUG_LOG_EVENT } from '@/shared/debug-log-events';
+import { CHROME_BUILTIN_MODEL_ID, DEFAULT_DETECTION_MODEL_ID } from '@/shared/detection-models';
 import { PROVIDER_ID } from '@/shared/providers';
 
 const prefsLoad = vi.fn();
@@ -201,6 +202,23 @@ describe('ModelRuntimeMessages', () => {
             expect(model?.availability).toBe(modelAvailability);
         },
     );
+
+    it('omits disabled Chrome and flags the default connection for a stale selection', async () => {
+        prefsLoad.mockResolvedValue({
+            providerId: PROVIDER_ID.ChromePromptApi,
+            activeModelId: CHROME_BUILTIN_MODEL_ID,
+        });
+        openRouterLoad.mockResolvedValue({ apiKey: '', customModels: [] });
+        openAiLoad.mockResolvedValue({ apiKey: '' });
+        const response = await ModelRuntimeMessages.handleGetSettings();
+        expect(response.ok).toBe(true);
+        if (response.ok) {
+            expect(response.models.some((model) => model.id === CHROME_BUILTIN_MODEL_ID)).toBe(false);
+            expect(response.activeModelId).toBe(DEFAULT_DETECTION_MODEL_ID);
+            expect(response.connections.filter((connection) => connection.requiredForActiveModel))
+                .toEqual([expect.objectContaining({ providerId: PROVIDER_ID.OpenRouter })]);
+        }
+    });
 
     it('returns models and connections', async () => {
         prefsLoad.mockResolvedValue({

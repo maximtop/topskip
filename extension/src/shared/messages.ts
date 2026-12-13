@@ -17,6 +17,7 @@ import * as v from 'valibot';
 import {
     analysisModeSchema,
     type AnalysisMode,
+    type ThemePreference,
     userPreferencesSchema,
     type UserPreferences,
 } from '@/shared/constants';
@@ -32,13 +33,13 @@ import {
     debugLogEventNameSchema,
     type DebugLogDropReason,
 } from '@/shared/debug-log-events';
-import { PROVIDER_ID, type ProviderId } from '@/shared/providers';
 
 import type { PROVIDER_AVAILABILITY } from './chrome-prompt-api';
 import type {
     ConnectionProviderId,
     ProviderHostAccessStatus,
 } from './provider-host-permissions';
+import type { ProviderId } from '@/shared/providers';
 import type {
     PromoBlock,
     PromoDetectionStatus,
@@ -55,6 +56,11 @@ export const TOPSKIP_MESSAGE = {
     GET_PREFS: 'TOPSKIP_GET_PREFS',
     SET_PREFS: 'TOPSKIP_SET_PREFS',
     SET_ANALYSIS_MODE: 'TOPSKIP_SET_ANALYSIS_MODE',
+
+    /**
+     * Popup/options → background: persist the shared interface theme.
+     */
+    SET_THEME: 'TOPSKIP_SET_THEME',
     GET_ACTIVE_PROVIDER: 'TOPSKIP_GET_ACTIVE_PROVIDER',
     SET_ACTIVE_PROVIDER: 'TOPSKIP_SET_ACTIVE_PROVIDER',
     GET_PROVIDER_LIST: 'TOPSKIP_GET_PROVIDER_LIST',
@@ -130,6 +136,17 @@ export const TOPSKIP_MESSAGE = {
      * Background asks the live isolated bundle to prove current route ownership.
      */
     CONTENT_ROUTE_STATUS: 'TOPSKIP_CONTENT_ROUTE_STATUS',
+
+    /**
+     * Popup → watch content: current player position for the popup timeline.
+     */
+    GET_PLAYBACK_POSITION: 'TOPSKIP_GET_PLAYBACK_POSITION',
+
+    /**
+     * Popup → watch content: restart analysis of the current video after a
+     * failure the user chose to retry.
+     */
+    RETRY_ANALYSIS: 'TOPSKIP_RETRY_ANALYSIS',
 
     /**
      * Content script forwards a log line to the background
@@ -470,6 +487,11 @@ type TerminalServerDetectionState = PromoDetectionStateBase & {
 export type LocalDetectionState = PromoDetectionStateBase & {
     status: PromoDetectionStatus;
     source?: typeof PROMO_DETECTION_SOURCE.LocalProvider;
+
+    /**
+     * Local capture failures need a safe reason without a Server session or raw page error.
+     */
+    captureFailureReason?: CaptionCaptureFailureReason;
     sessionId?: never;
     serverAnalysisPhase?: never;
 };
@@ -539,6 +561,48 @@ export const reattachContentScriptResponseSchema = v.variant('ok', [
 export type ReattachContentScriptResponse = v.InferOutput<
     typeof reattachContentScriptResponseSchema
 >;
+
+/**
+ * Without a main video or during ads both times are null. Otherwise the DOM
+ * read reports finite position (clamped at zero) and positive finite duration
+ * independently, so a live stream can still report its current position.
+ */
+export interface PlaybackPositionResponse {
+    /**
+     * Distinguishes an acknowledgement from a lost request.
+     */
+    ok: true;
+
+    /**
+     * Null when the tab has left the watch page.
+     */
+    videoId: string | null;
+
+    /**
+     * Unknown until the main player reports a position.
+     */
+    currentTimeSec: number | null;
+
+    /**
+     * Live streams may never report a finite duration.
+     */
+    durationSec: number | null;
+}
+
+/**
+ * A disabled or off-route page acknowledges retry without restarting.
+ */
+export interface RetryAnalysisResponse {
+    /**
+     * Distinguishes an acknowledgement from a lost request.
+     */
+    ok: true;
+
+    /**
+     * False keeps an inactive page inert.
+     */
+    restarted: boolean;
+}
 
 /**
  * Tab-scoped detection push sent over the extension-global runtime channel.
@@ -881,7 +945,8 @@ export type TriggerChromeModelDownloadResponse = | { ok: true }
 /**
  * Response from slug validation: format check + optional API check.
  */
-export type ValidateOpenRouterModelResponse = | { ok: true; valid: boolean; error?: string; unverified?: boolean }
+export type ValidateOpenRouterModelResponse = | { ok: true; valid: true; unverified?: boolean }
+    | { ok: true; valid: false; reason: 'invalid_format' | 'not_found' }
     | { ok: false; error: string };
 
 /**
@@ -1029,56 +1094,6 @@ export type TestConnectionKeyResponse = | { ok: true; valid: true }
     | ProviderHostAccessRequiredFailure;
 
 /**
- * Connection provider validation excludes non-network built-in providers.
- */
-const connectionProviderIdSchema = v.union([
-    v.literal(PROVIDER_ID.OpenRouter),
-    v.literal(PROVIDER_ID.OpenAI),
-]);
-
-/**
- * Strict response parsing prevents provider or runtime text from bypassing UI
- * classification through unrecognized fields.
- */
-const testConnectionKeyResponseSchema = v.union([
-    v.strictObject({
-        ok: v.literal(true),
-        valid: v.literal(true),
-    }),
-    v.strictObject({
-        ok: v.literal(true),
-        valid: v.literal(false),
-        error: v.string(),
-    }),
-    v.strictObject({
-        ok: v.literal(false),
-        error: v.string(),
-        retryable: v.optional(v.boolean()),
-    }),
-    v.strictObject({
-        ok: v.literal(false),
-        code: v.literal(
-            PROVIDER_CONNECTION_FAILURE_CODE.HostAccessRequired,
-        ),
-        providerId: connectionProviderIdSchema,
-    }),
-]);
-
-/**
- * Narrows an untrusted runtime reply before options may classify it.
- *
- * @param value - Unknown response returned through runtime messaging.
- *
- * @returns Parsed documented response, or `null` for malformed data.
- */
-export function parseTestConnectionKeyResponse(
-    value: unknown,
-): TestConnectionKeyResponse | null {
-    const parsed = v.safeParse(testConnectionKeyResponseSchema, value);
-    return parsed.success ? parsed.output : null;
-}
-
-/**
  * Log level for content-to-background log forwarding.
  */
 export type ContentLogLevel = 'info' | 'warn' | 'error';
@@ -1094,6 +1109,7 @@ export type TopSkipRuntimeMessage = | { type: typeof TOPSKIP_MESSAGE.CONTENT_SCR
         type: typeof TOPSKIP_MESSAGE.SET_ANALYSIS_MODE;
         analysisMode: AnalysisMode;
     }
+    | { type: typeof TOPSKIP_MESSAGE.SET_THEME; theme: ThemePreference }
     | { type: typeof TOPSKIP_MESSAGE.GET_ACTIVE_PROVIDER }
     | {
         type: typeof TOPSKIP_MESSAGE.SET_ACTIVE_PROVIDER;
@@ -1255,6 +1271,12 @@ export type SetPrefsResponse = { ok: true } | { ok: false; error: string };
  * Result of changing the selected analysis route without replacing BYOK setup.
  */
 export type SetAnalysisModeResponse = | { ok: true; prefs: UserPreferences }
+    | { ok: false; error: string };
+
+/**
+ * Result of saving the shared interface theme.
+ */
+export type SetThemeResponse = | { ok: true; prefs: UserPreferences }
     | { ok: false; error: string };
 
 /**

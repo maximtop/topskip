@@ -78,9 +78,11 @@ describe('model-first settings panels', () => {
         expect(html).toContain('Your API key or local model');
         expect(html).toContain(label);
         expect(html).toContain('role="radiogroup"');
-        expect(html).toMatch(
-            new RegExp(`aria-checked="true"[^>]*>.*?${label}`, 'u'),
-        );
+        const radios = html.match(/<button\b[^>]*role="radio"[^>]*>.*?<\/button>/gu) ?? [];
+        expect(radios).toHaveLength(2);
+        for (const radio of radios) {
+            expect(radio).toContain(`aria-checked="${radio.includes(label)}"`);
+        }
         expect(html).toContain(
             value === ANALYSIS_MODE.Byok
                 ? 'Uses your configured provider in this extension.'

@@ -42,6 +42,29 @@ const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown']);
 const PREVIOUS_KEYS = new Set(['ArrowLeft', 'ArrowUp']);
 
 /**
+ * Wrap arrow navigation within a radio group and leave other browser shortcuts intact.
+ *
+ * @param key - Keyboard event key.
+ * @param index - Position of the focused choice.
+ * @param count - Number of choices in the group.
+ *
+ * @returns Target index or null when the browser should handle the key.
+ */
+export function nextChoiceIndex(key: string, index: number, count: number): number | null {
+    const last = count - 1;
+    if (NEXT_KEYS.has(key)) {
+        return index === last ? 0 : index + 1;
+    }
+    if (PREVIOUS_KEYS.has(key)) {
+        return index === 0 ? last : index - 1;
+    }
+    if (key === 'Home') {
+        return 0;
+    }
+    return key === 'End' ? last : null;
+}
+
+/**
  * Card-style radio group shared by the analysis mode and theme pickers so
  * both follow the same keyboard model: one tab stop, arrows move and select.
  *
@@ -78,17 +101,7 @@ export function ChoiceGroup<T extends string>(props: {
     };
 
     const onKeyDown = (event: KeyboardEvent, index: number): void => {
-        const last = props.options.length - 1;
-        let next: number | null = null;
-        if (NEXT_KEYS.has(event.key)) {
-            next = index === last ? 0 : index + 1;
-        } else if (PREVIOUS_KEYS.has(event.key)) {
-            next = index === 0 ? last : index - 1;
-        } else if (event.key === 'Home') {
-            next = 0;
-        } else if (event.key === 'End') {
-            next = last;
-        }
+        const next = nextChoiceIndex(event.key, index, props.options.length);
         if (next === null) {
             return;
         }

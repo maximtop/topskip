@@ -3,12 +3,13 @@
  * result envelope shapes, protocol constants, and their valibot parsers.
  */
 
+import { youtubeVideoIdSchema } from '@topskip/common/server-analysis-contract';
 import * as v from 'valibot';
 
 /**
  * Versioning prevents an updated isolated bundle from trusting stale page code.
  */
-export const CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION = 1;
+export const CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION = 2;
 
 /**
  * Explicit world identities let each parser reject traffic in the wrong
@@ -20,7 +21,7 @@ export const CAPTION_PAGE_BRIDGE_SOURCE = {
 } as const;
 
 /**
- * The page bridge exposes only lifecycle commands and never accepts payloads.
+ * The page bridge exposes only lifecycle commands, with a target video for activation.
  *
  * `Teardown` retires the whole bridge (restores `fetch`/XHR and drops the
  * command listener) and is only sent by an ISOLATED context whose extension
@@ -98,32 +99,7 @@ export type CaptionPageBridgeCommand = (typeof CAPTION_PAGE_BRIDGE_COMMAND)[keyo
 /**
  * Strict local request transported from ISOLATED to MAIN as JSON event detail.
  */
-export interface CaptionPageBridgeCommandRequest {
-    /**
-     * Fixed world tag rejecting traffic that did not originate from ISOLATED.
-     */
-    source: typeof CAPTION_PAGE_BRIDGE_SOURCE.Isolated;
-
-    /**
-     * Fixed message kind distinguishing this envelope from a command result.
-     */
-    kind: typeof CAPTION_PAGE_BRIDGE_KIND.Command;
-
-    /**
-     * Protocol version the sender was built against.
-     */
-    protocolVersion: typeof CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION;
-
-    /**
-     * Correlation id matched against the eventual command result.
-     */
-    requestId: string;
-
-    /**
-     * Lifecycle command the MAIN bridge should execute.
-     */
-    command: CaptionPageBridgeCommand;
-}
+export type CaptionPageBridgeCommandRequest = v.InferOutput<typeof commandRequestSchema>;
 
 /**
  * Correlated local result transported from MAIN to ISOLATED as JSON event
@@ -162,20 +138,28 @@ const requestIdSchema = v.pipe(
     v.maxLength(MAX_CAPTION_PAGE_BRIDGE_REQUEST_ID_LENGTH),
 );
 
-const commandSchema = v.picklist([
-    CAPTION_PAGE_BRIDGE_COMMAND.Probe,
-    CAPTION_PAGE_BRIDGE_COMMAND.Activate,
-    CAPTION_PAGE_BRIDGE_COMMAND.Deactivate,
-    CAPTION_PAGE_BRIDGE_COMMAND.Teardown,
-] as const);
-
-const commandRequestSchema = v.strictObject({
+const requestEnvelope = {
     source: v.literal(CAPTION_PAGE_BRIDGE_SOURCE.Isolated),
     kind: v.literal(CAPTION_PAGE_BRIDGE_KIND.Command),
     protocolVersion: v.literal(CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION),
     requestId: requestIdSchema,
-    command: commandSchema,
-});
+};
+
+const commandRequestSchema = v.variant('command', [
+    v.strictObject({
+        ...requestEnvelope,
+        command: v.literal(CAPTION_PAGE_BRIDGE_COMMAND.Activate),
+        videoId: youtubeVideoIdSchema,
+    }),
+    v.strictObject({
+        ...requestEnvelope,
+        command: v.picklist([
+            CAPTION_PAGE_BRIDGE_COMMAND.Probe,
+            CAPTION_PAGE_BRIDGE_COMMAND.Deactivate,
+            CAPTION_PAGE_BRIDGE_COMMAND.Teardown,
+        ]),
+    }),
+]);
 
 const commandResultSchema = v.strictObject({
     source: v.literal(CAPTION_PAGE_BRIDGE_SOURCE.Main),

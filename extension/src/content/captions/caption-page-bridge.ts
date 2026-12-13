@@ -16,7 +16,7 @@ import {
     parseCaptionPageBridgeCommandRequest,
     TIMEDTEXT_TRANSLATION_PARAM,
 } from '@/content/captions/caption-page-bridge-contract';
-import { selectPreferredCaptionTrack } from '@/content/captions/caption-track-selection';
+import { readProperty, selectPreferredCaptionTrack } from '@/content/captions/caption-track-selection';
 import {
     CAPTION_PAGE_BRIDGE_INSTALL_FLAG,
     CAPTION_PAGE_BRIDGE_TEARDOWN_FLAG,
@@ -33,6 +33,7 @@ const HIDE_STYLE_ID = 'topskip-caption-hide-style';
 const CAPTION_HIDE_CSS = '#movie_player .ytp-caption-window-container,'
     + '#movie_player .caption-window{visibility:hidden!important;}';
 const CAPTION_MODULE = 'captions';
+const TRACKLIST_OPTION = 'tracklist';
 const CAPTION_RELOAD_OPTION = 'reload';
 const CAPTION_TRACK_OPTION = 'track';
 const REFETCH_TRANSPORT = 'refetch';
@@ -274,6 +275,7 @@ const installCaptionPageBridge = (): void => {
     let nextBridgeMessageSequence = 0;
     let nextCaptureGeneration = 0;
     let activeCaptureGeneration: number | null = null;
+    let targetVideoId: string | null = null;
     let restoreSnapshot: CaptionRestoreSnapshot | null = null;
     let userIntervened = false;
     let trackedButton: Element | null = null;
@@ -671,7 +673,7 @@ const installCaptionPageBridge = (): void => {
         if (player === null || video === null || isAdLikelyActive()) {
             return false;
         }
-        return video.readyState >= HTMLMediaElement.HAVE_METADATA;
+        return video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
     };
 
     const callPlayerMethod = (
@@ -710,12 +712,12 @@ const installCaptionPageBridge = (): void => {
         }
     };
 
-    const getPlayerResponse = (): unknown => {
+    const readPlayer = (name: string): unknown => {
         const player = getMoviePlayer();
         if (player === null) {
             return null;
         }
-        const method: unknown = Reflect.get(player, 'getPlayerResponse');
+        const method: unknown = Reflect.get(player, name);
         if (typeof method !== 'function') {
             return null;
         }
@@ -724,6 +726,42 @@ const installCaptionPageBridge = (): void => {
         } catch {
             return null;
         }
+    };
+
+    const getPlayerResponse = (): unknown => {
+        return readPlayer('getPlayerResponse');
+    };
+
+    const hasTrack = (tracks: unknown): boolean => {
+        return Array.isArray(tracks) && tracks.some((track: unknown) => {
+            const language = readProperty(track, 'languageCode');
+            return typeof language === 'string' && language.trim().length > 0;
+        });
+    };
+
+    // During SPA transitions the media element can still hold the previous video's frames.
+    // The response advertises tracks even while the unloaded captions module reports [].
+    const checkReadiness = (videoId: string): { tracksPending: boolean; ready: boolean } => {
+        const waiting = { tracksPending: false, ready: false };
+        if (!isWatchPlayerStable() || (targetVideoId !== null && targetVideoId !== videoId)) {
+            return waiting;
+        }
+        const dataId = readProperty(readPlayer('getVideoData'), 'video_id');
+        const response = getPlayerResponse();
+        const responseId = readProperty(readProperty(response, 'videoDetails'), 'videoId');
+        const ids = [dataId, responseId].filter((id) => id !== undefined && id !== null);
+        if (ids.length === 0 || ids.some((id) => id !== videoId)) {
+            return waiting;
+        }
+        if (!response || typeof response !== 'object') {
+            return { ready: hasTrack(getPlayerOption(TRACKLIST_OPTION)), tracksPending: false };
+        }
+        if (responseId !== videoId) {
+            return waiting;
+        }
+        const renderer = readProperty(readProperty(response, 'captions'), 'playerCaptionsTracklistRenderer');
+        const ready = hasTrack(readProperty(renderer, 'captionTracks'));
+        return { ready, tracksPending: !ready };
     };
 
     const setPlayerOption = (optionName: string, value: unknown): boolean => {
@@ -839,6 +877,7 @@ const installCaptionPageBridge = (): void => {
 
     const deactivateCaptions = (): Record<string, unknown> => {
         activeCaptureGeneration = null;
+        targetVideoId = null;
         abortInFlightRefetches();
         clearActiveLease();
         return restoreCaptionState();
@@ -935,14 +974,21 @@ const installCaptionPageBridge = (): void => {
         return true;
     };
 
-    const activateCaptions = (): Record<string, unknown> => {
+    const activateCaptions = (videoId: string): Record<string, unknown> => {
         const actions: string[] = [];
-        if (!isWatchPlayerStable()) {
-            return failActivation(
-                PLAYER_NOT_READY_REASON,
-                'Watch player is not ready for caption capture',
+        const { ready, tracksPending } = checkReadiness(videoId);
+        if (!ready) {
+            // A deferred reload must leave any in-flight response and restore snapshot intact.
+            return {
+                ok: false,
+                reason: PLAYER_NOT_READY_REASON,
+                error: 'Watch player is not ready for caption capture',
+                tracksPending,
                 actions,
-            );
+            };
+        }
+        if (activeCaptureGeneration !== null && userIntervened) {
+            return { ok: true, userIntervened, actions };
         }
         const button = document.querySelector(CAPTIONS_BUTTON_SELECTOR);
         if (button === null && !hasPlayerMethod('toggleSubtitlesOn')) {
@@ -972,6 +1018,7 @@ const installCaptionPageBridge = (): void => {
             nextCaptureGeneration += 1;
         }
         const generation = previousGeneration ?? nextCaptureGeneration;
+        targetVideoId = videoId;
         activeCaptureGeneration = generation;
         refreshActiveLease();
 
@@ -985,7 +1032,7 @@ const installCaptionPageBridge = (): void => {
         if (callPlayerMethod('loadModule', [CAPTION_MODULE])) {
             actions.push('loadModule:captions');
         }
-        const tracks = getPlayerOption('tracklist');
+        const tracks = getPlayerOption(TRACKLIST_OPTION);
         const hasTracks = Array.isArray(tracks) ? tracks.length : null;
         const captionsCurrentlyOn = button?.getAttribute('aria-pressed') === 'true';
 
@@ -1049,7 +1096,6 @@ const installCaptionPageBridge = (): void => {
 
     const commandHandlers = {
         [CAPTION_PAGE_BRIDGE_COMMAND.Probe]: () => ({ ok: true }),
-        [CAPTION_PAGE_BRIDGE_COMMAND.Activate]: activateCaptions,
         [CAPTION_PAGE_BRIDGE_COMMAND.Deactivate]: deactivateCaptions,
         // The acknowledgement still goes out because `onCommand` only checks
         // `tornDown` before dispatching a handler, so an orphaned ISOLATED
@@ -1058,7 +1104,7 @@ const installCaptionPageBridge = (): void => {
             teardown();
             return { ok: true };
         },
-    } satisfies Record<CaptionPageBridgeCommand, () => unknown>;
+    } satisfies Record<Exclude<CaptionPageBridgeCommand, typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate>, () => unknown>;
 
     const onCommand = (event: Event): void => {
         if (tornDown) {
@@ -1073,7 +1119,9 @@ const installCaptionPageBridge = (): void => {
         }
         let result: unknown;
         try {
-            result = commandHandlers[request.command]();
+            result = request.command === CAPTION_PAGE_BRIDGE_COMMAND.Activate
+                ? activateCaptions(request.videoId)
+                : commandHandlers[request.command]();
         } catch {
             deactivateCaptions();
             result = {
@@ -1260,6 +1308,7 @@ const installCaptionPageBridge = (): void => {
         }
         tornDown = true;
         activeCaptureGeneration = null;
+        targetVideoId = null;
         abortInFlightRefetches();
         clearActiveLease();
         restoreCaptionState();

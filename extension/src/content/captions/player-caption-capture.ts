@@ -50,6 +50,7 @@ import type {
  */
 export const DEFAULT_CAPTURE_TIMEOUT_MS = 15_000;
 const ACTIVATION_RETRY_DELAY_MS = 250;
+const TRACKS_PENDING_BUDGET_MS = 3_000;
 
 /**
  * Wall-clock time activation may spend on a *visible* watch player that keeps
@@ -205,8 +206,7 @@ interface ActiveCaptureWait {
 /**
  * Local lifecycle commands used by the content orchestrator.
  */
-type BridgeCommandName = | typeof CAPTION_PAGE_BRIDGE_COMMAND.Activate
-    | typeof CAPTION_PAGE_BRIDGE_COMMAND.Deactivate;
+type BridgeCommand = { videoId: string } | typeof CAPTION_PAGE_BRIDGE_COMMAND.Deactivate;
 
 /**
  * Safe diagnostic fields forwarded from page-world capture.
@@ -1182,6 +1182,7 @@ export class PlayerCaptionCapture {
         signal: AbortSignal,
     ): Promise<CaptionCaptureFailure | null> {
         let visibleElapsedMs = 0;
+        let tracksPendingSince: number | null = null;
         let visibleSince = Date.now();
         for (;;) {
             const wait = PlayerCaptionCapture.getWaitForSession(session);
@@ -1194,7 +1195,7 @@ export class PlayerCaptionCapture {
                 attempt: wait.activationAttempts,
             });
             const result = await PlayerCaptionCapture.runBridgeCommand(
-                CAPTION_PAGE_BRIDGE_COMMAND.Activate,
+                { videoId: session.videoId },
                 signal,
             );
             if (
@@ -1226,6 +1227,18 @@ export class PlayerCaptionCapture {
                 visibleElapsedMs += now - visibleSince;
             }
             visibleSince = now;
+            // Charge only consecutive visible time on a confirmed matching player.
+            const tracksPending = canRetry && result !== null && typeof result === 'object'
+                && 'tracksPending' in result && result.tracksPending === true;
+            tracksPendingSince = tracksPending ? tracksPendingSince ?? visibleElapsedMs : null;
+            if (!hidden && tracksPendingSince !== null
+                && visibleElapsedMs - tracksPendingSince >= TRACKS_PENDING_BUDGET_MS) {
+                return {
+                    reason: CAPTION_CAPTURE_FAILURE_REASON.CaptionsUnavailable,
+                    message: 'No caption tracks available',
+                    diagnostics: { stage: 'activating' },
+                };
+            }
             const budgetSpent = !hidden && visibleElapsedMs >= ACTIVATION_VISIBLE_BUDGET_MS;
             const retrying = canRetry && !budgetSpent;
             PlayerCaptionCapture.log('activation-failed', {
@@ -1546,12 +1559,12 @@ export class PlayerCaptionCapture {
      * @returns Bridge command result, or a bounded failure.
      */
     private static async runBridgeCommand(
-        command: BridgeCommandName,
+        command: BridgeCommand,
         signal?: AbortSignal,
     ): Promise<unknown> {
         try {
-            if (command === CAPTION_PAGE_BRIDGE_COMMAND.Activate) {
-                return await CaptionPageBridgeClient.activate(signal);
+            if (command !== CAPTION_PAGE_BRIDGE_COMMAND.Deactivate) {
+                return await CaptionPageBridgeClient.activate(command.videoId, signal);
             }
             return await CaptionPageBridgeClient.deactivate(signal);
         } catch {

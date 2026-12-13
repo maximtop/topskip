@@ -906,6 +906,34 @@ describe('PlayerCaptionCapture', () => {
         expect(successMessages).toHaveLength(1);
     });
 
+    it('accepts late tracks before the visible grace period ends', async () => {
+        mockActivateBridge.mockResolvedValue({ ...PLAYER_NOT_READY_RESULT, tracksPending: true });
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+        await acceptActivation();
+        await vi.advanceTimersByTimeAsync(2500);
+        mockActivateBridge.mockResolvedValue({ ok: true });
+        await vi.advanceTimersByTimeAsync(500);
+        dispatchTimedtextCapture('abc', CAPTION_JSON);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ status: 'ready' });
+    });
+
+    it('limits missing tracks only while the matching player is visible', async () => {
+        setVisibilityState('hidden');
+        mockActivateBridge.mockResolvedValue({ ...PLAYER_NOT_READY_RESULT, tracksPending: true });
+        const run = PlayerCaptionCapture.capture({ videoId: 'abc', signal: new AbortController().signal });
+        await acceptActivation();
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(mockActivateBridge).toHaveBeenCalledOnce();
+        setVisibilityState('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(2999);
+        expect(mockDeactivateBridge).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await finishCleanup();
+        await expect(run).resolves.toMatchObject({ failure: { reason: 'captions-unavailable' } });
+    });
+
     it('retries activation while the player is not ready', async () => {
         let activationCalls = 0;
         mockActivateBridge.mockImplementation(() => {
@@ -925,6 +953,7 @@ describe('PlayerCaptionCapture', () => {
         await finishCleanup();
         await run;
         expect(mockActivateBridge).toHaveBeenCalledTimes(2);
+        expect(mockActivateBridge.mock.calls.map(([id]) => id)).toEqual(['abc', 'abc']);
     });
 
     it('keeps the capture budget unspent while a visible player is not ready', async () => {

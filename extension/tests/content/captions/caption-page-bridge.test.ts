@@ -33,20 +33,21 @@ import { TestXmlHttpRequest } from '../../helpers/test-xml-http-request';
 const MESSAGE_ID_SHAPE: unknown = expect.stringMatching(/^[^:]+:\d+$/u);
 const INSTALL_FLAG = '__topskipCaptionCaptureInstalled';
 const TEARDOWN_FLAG = '__topskipCaptionCaptureTeardown';
-const TIMEDTEXT_URL = 'https://www.youtube.com/api/timedtext?v=video-1&lang=en&fmt=json3';
+const VIDEO_ID = '1Dj7ns_U7Xc';
+const TIMEDTEXT_URL = `https://www.youtube.com/api/timedtext?v=${VIDEO_ID}&lang=en&fmt=json3`;
 const TIMEDTEXT_BODY = '{"events":[]}';
 // Mirrors the player's auto-translate request: `tlang` sits between signed
 // parameters and is not listed in `sparams`.
-const TRANSLATED_URL = 'https://www.youtube.com/api/timedtext?v=video-1&lang=ru&pot=POT-TOKEN&tlang=en&fmt=json3&sparams=ip%2Cexpire&signature=SIG-VALUE';
-const UNTRANSLATED_URL = 'https://www.youtube.com/api/timedtext?v=video-1&lang=ru&pot=POT-TOKEN&fmt=json3&sparams=ip%2Cexpire&signature=SIG-VALUE';
+const TRANSLATED_URL = `https://www.youtube.com/api/timedtext?v=${VIDEO_ID}&lang=ru&pot=POT-TOKEN&tlang=en&fmt=json3&sparams=ip%2Cexpire&signature=SIG-VALUE`;
+const UNTRANSLATED_URL = `https://www.youtube.com/api/timedtext?v=${VIDEO_ID}&lang=ru&pot=POT-TOKEN&fmt=json3&sparams=ip%2Cexpire&signature=SIG-VALUE`;
 // No `pot` at all: the player's first, tokenless request for an
 // auto-translated track.
-const TRANSLATED_URL_NO_POT = 'https://www.youtube.com/api/timedtext?v=video-1&lang=ru&tlang=en&fmt=json3';
+const TRANSLATED_URL_NO_POT = `https://www.youtube.com/api/timedtext?v=${VIDEO_ID}&lang=ru&tlang=en&fmt=json3`;
 // `tlang` first, repeated, and percent-encoded (`%74lang` decodes to
 // `tlang`); an empty pair (`&&`) and a percent-encoded comma in `sparams`
 // exercise that everything else survives byte for byte.
-const MESSY_TRANSLATED_URL = 'https://www.youtube.com/api/timedtext?tlang=en&v=video-1&lang=ru&pot=POT-TOKEN&tlang=de&%74lang=fr&&sparams=ip%2Cexpire&fmt=json3&signature=SIG-VALUE';
-const MESSY_UNTRANSLATED_URL = 'https://www.youtube.com/api/timedtext?v=video-1&lang=ru&pot=POT-TOKEN&&sparams=ip%2Cexpire&fmt=json3&signature=SIG-VALUE';
+const MESSY_TRANSLATED_URL = `https://www.youtube.com/api/timedtext?tlang=en&v=${VIDEO_ID}&lang=ru&pot=POT-TOKEN&tlang=de&%74lang=fr&&sparams=ip%2Cexpire&fmt=json3&signature=SIG-VALUE`;
+const MESSY_UNTRANSLATED_URL = `https://www.youtube.com/api/timedtext?v=${VIDEO_ID}&lang=ru&pot=POT-TOKEN&&sparams=ip%2Cexpire&fmt=json3&signature=SIG-VALUE`;
 const TRANSLATED_BODY = '{"events":[{"segs":[{"utf8":"EASSV Payol"}]}]}';
 const ORIGINAL_BODY = '{"events":[{"segs":[{"utf8":"Easystaff"}]}]}';
 // The refetch carries its own AbortController (item 3). `expect.any` is
@@ -58,6 +59,15 @@ const REFETCH_INIT: unknown = {
     credentials: 'same-origin',
     signal: REFETCH_SIGNAL_SHAPE,
 };
+const OTHER_ID = 'YzKesQof-Rk';
+
+function playerResponse(videoId = VIDEO_ID, captionTracks: unknown[] = [{ languageCode: 'ru' }]) {
+    return {
+        videoDetails: { videoId },
+        captions: { playerCaptionsTracklistRenderer: { captionTracks } },
+    };
+}
+
 const MOVIE_PLAYER_ID = 'movie_player';
 const HIDE_STYLE_ID = 'topskip-caption-hide-style';
 
@@ -114,6 +124,8 @@ function installHarness(captionsInitiallyOn = false): BridgeHarness {
     });
     const setOption = vi.fn();
     const player = Object.assign(new TestElement(), {
+        getVideoData: () => ({ video_id: VIDEO_ID }),
+        getPlayerResponse: () => playerResponse(),
         loadModule: vi.fn(),
         unloadModule: vi.fn(),
         getOption: vi.fn(() => []),
@@ -122,11 +134,12 @@ function installHarness(captionsInitiallyOn = false): BridgeHarness {
         toggleSubtitlesOff: toggleOff,
     });
     const documentHarness = new TestDocument(player, button);
+    documentHarness.video.readyState = 4;
     const originalFetch = vi.fn<PageFetch>();
     const windowHarness = Object.assign(new EventTarget(), {
         location: {
             origin: 'https://www.youtube.com',
-            href: 'https://www.youtube.com/watch?v=video-1',
+            href: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
         },
         fetch: originalFetch,
         postMessage: vi.fn(),
@@ -224,6 +237,7 @@ function sendCommand(
                 protocolVersion: CAPTION_PAGE_BRIDGE_PROTOCOL_VERSION,
                 requestId,
                 command,
+                ...(command === CAPTION_PAGE_BRIDGE_COMMAND.Activate ? { videoId: VIDEO_ID } : {}),
             }),
         }),
     );
@@ -524,6 +538,61 @@ describe('caption page bridge', () => {
         },
     );
 
+    it.each([
+        [OTHER_ID, OTHER_ID, 4, false],
+        [VIDEO_ID, OTHER_ID, 4, false],
+        [OTHER_ID, VIDEO_ID, 4, false],
+        [VIDEO_ID, VIDEO_ID, 1, false],
+        [VIDEO_ID, VIDEO_ID, 4, true],
+    ] as const)(
+        'waits without mutations for data %s, response %s, media %i, pending %s',
+        async (dataId, responseId, ready, pending) => {
+            const harness = installHarness();
+            const loadModule = vi.fn();
+            const player = document.getElementById(MOVIE_PLAYER_ID) ?? {};
+            const video = document.querySelector('video.html5-main-video');
+            Object.assign(video ?? {}, { readyState: ready });
+            Object.assign(player, {
+                loadModule,
+                getVideoData: () => ({ video_id: dataId }),
+                getPlayerResponse: () => playerResponse(responseId, pending ? [] : undefined),
+            });
+            await installBridge();
+            sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+            expect(readLastCommandResult(harness)).toMatchObject({
+                ok: false,
+                reason: 'player-not-ready',
+                tracksPending: pending,
+            });
+            expect(loadModule).not.toHaveBeenCalled();
+            expect(harness.toggleOn).not.toHaveBeenCalled();
+            expect(harness.setOption).not.toHaveBeenCalled();
+            expect(document.getElementById(HIDE_STYLE_ID)).toBeNull();
+            Object.assign(video ?? {}, { readyState: 4 });
+            Object.assign(player, {
+                getVideoData: () => ({ video_id: VIDEO_ID }),
+                getPlayerResponse: () => playerResponse(),
+            });
+            sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+            expect(readLastCommandResult(harness)).toMatchObject({ ok: true, hasTracks: 0 });
+            expect(harness.toggleOn).toHaveBeenCalledOnce();
+        },
+    );
+
+    it('respects manual caption changes on reactivation and cleanup', async () => {
+        const harness = installHarness();
+        await installBridge();
+        sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+        harness.button.dispatchEvent(new Event('pointerdown'));
+        harness.button.setAttribute('aria-pressed', 'false');
+        harness.setOption.mockClear();
+        sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+        sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Deactivate);
+        expect(harness.toggleOn).toHaveBeenCalledOnce();
+        expect(harness.toggleOff).not.toHaveBeenCalled();
+        expect(harness.setOption).not.toHaveBeenCalled();
+    });
+
     it('activates the track YouTube flags as default instead of the first one', async () => {
         const harness = installHarness();
         const translated = { languageCode: 'en', vss_id: '.en' };
@@ -565,6 +634,7 @@ describe('caption page bridge', () => {
         Object.assign(document.getElementById(MOVIE_PLAYER_ID) ?? {}, {
             getOption: vi.fn(() => [translated, original]),
             getPlayerResponse: vi.fn(() => ({
+                videoDetails: { videoId: VIDEO_ID },
                 captions: {
                     playerCaptionsTracklistRenderer: {
                         captionTracks: [
@@ -746,7 +816,7 @@ describe('caption page bridge', () => {
         expect(harness.diagnostics[1]).toMatchObject({
             transport: 'fetch',
             status: 200,
-            videoId: 'video-1',
+            videoId: VIDEO_ID,
             languageCode: 'en',
             urlShape: {
                 pathname: '/api/timedtext',
@@ -785,7 +855,7 @@ describe('caption page bridge', () => {
         expect(harness.captures).toEqual([
             expect.objectContaining({
                 kind: 'timedtext-capture',
-                videoId: 'video-1',
+                videoId: VIDEO_ID,
                 languageCode: 'ru',
                 body: ORIGINAL_BODY,
                 urlShape: {

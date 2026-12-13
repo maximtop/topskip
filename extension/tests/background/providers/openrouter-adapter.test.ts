@@ -13,6 +13,7 @@ import {
     PROVIDER_ID,
     type AnalyzeTranscriptParams,
 } from '@/background/providers/llm-provider-adapter';
+import { OPENROUTER_DEFAULT_MODEL_SLUG } from '@/shared/openrouter-model-presets';
 
 const mocks = vi.hoisted(() => ({
     callOpenRouterChat: vi.fn(),
@@ -105,7 +106,7 @@ describe('OpenRouterAdapter', () => {
             expect(avail).toBe(PROVIDER_AVAILABILITY.UNAVAILABLE);
         });
 
-        it('returns "unavailable" when model is empty', async () => {
+        it('uses the selected default when an older key has an empty model', async () => {
             mocks.storageGet.mockResolvedValue({
                 'topskip:openrouter': {
                     enabled: true,
@@ -115,8 +116,12 @@ describe('OpenRouterAdapter', () => {
                 },
             });
             const adapter = new OpenRouterAdapter();
-            const avail = await adapter.availability();
-            expect(avail).toBe(PROVIDER_AVAILABILITY.UNAVAILABLE);
+            expect(await adapter.availability()).toBe(PROVIDER_AVAILABILITY.AVAILABLE);
+            mocks.callOpenRouterChat.mockResolvedValue({ ok: false, error: 'unavailable' });
+            await adapter.analyzeTranscript(baseParams);
+            expect(mocks.callOpenRouterChat).toHaveBeenCalledWith(
+                expect.objectContaining({ model: OPENROUTER_DEFAULT_MODEL_SLUG }),
+            );
         });
 
         it('returns "unavailable" when storage is empty', async () => {

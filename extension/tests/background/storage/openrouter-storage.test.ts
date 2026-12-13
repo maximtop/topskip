@@ -37,7 +37,7 @@ describe('OpenRouterStorage', () => {
         mocks.get.mockResolvedValue({});
         const c = await OpenRouterStorage.load();
         expect(c.apiKey).toBe('');
-        expect(c.model).toBe('');
+        expect(c.model).toBe(OPENROUTER_DEFAULT_MODEL_SLUG);
         expect(c.customModels).toEqual([]);
     });
 

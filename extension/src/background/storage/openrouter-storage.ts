@@ -7,7 +7,7 @@ import * as v from 'valibot';
 
 import browser from '@/shared/browser';
 import { STORAGE_KEY_OPENROUTER } from '@/shared/constants';
-import { isOpenRouterBuiltinModelSlug } from '@/shared/openrouter-model-presets';
+import { isOpenRouterBuiltinModelSlug, OPENROUTER_DEFAULT_MODEL_SLUG } from '@/shared/openrouter-model-presets';
 
 /**
  * Persisted OpenRouter / LLM settings (`browser.storage.local`, background
@@ -20,7 +20,7 @@ export interface OpenRouterConfig {
     apiKey: string;
 
     /**
-     * Selected OpenRouter model slug, or empty string when not configured.
+     * Older installs stored an empty slug for the preselected preset.
      */
     model: string;
 
@@ -45,7 +45,7 @@ export class OpenRouterStorage {
      */
     private static readonly defaultConfig: OpenRouterConfig = {
         apiKey: '',
-        model: '',
+        model: OPENROUTER_DEFAULT_MODEL_SLUG,
         customModels: [],
     };
 
@@ -57,7 +57,8 @@ export class OpenRouterStorage {
      * @returns Validated config
      */
     private static parseStored(raw: unknown): OpenRouterConfig {
-        return v.parse(openRouterConfigSchema, raw);
+        const config = v.parse(openRouterConfigSchema, raw);
+        return config.model === '' ? { ...config, model: OPENROUTER_DEFAULT_MODEL_SLUG } : config;
     }
 
     /**

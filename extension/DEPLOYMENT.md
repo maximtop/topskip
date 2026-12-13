@@ -34,9 +34,10 @@ Server-mode source. Private BYOK makes
 zero TopSkip analysis or registration requests and no TopSkip config, cache,
 or status request.
 
-Saved provider credentials and Chrome host access are independent. OpenRouter
-and OpenAI appear only under `optional_host_permissions`; one is granted after
-an explicit provider-specific **Allow access** or **Test connection** action.
+Saved provider credentials and Chrome host access are independent. Both providers
+appear only under `optional_host_permissions`. Only **Allow access** requests
+a provider grant. **Test connection** becomes available after the grant and
+checks a draft or saved key. **Save** stores the key locally.
 Revoking access does not delete the saved key, but every provider network path
 rechecks the grant and refuses to fetch until it is restored. Server mode never
 requests either optional provider host, because its model call occurs in the

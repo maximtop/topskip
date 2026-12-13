@@ -33,13 +33,13 @@ import {
     debugLogEventNameSchema,
     type DebugLogDropReason,
 } from '@/shared/debug-log-events';
-import { PROVIDER_ID, type ProviderId } from '@/shared/providers';
 
 import type { PROVIDER_AVAILABILITY } from './chrome-prompt-api';
 import type {
     ConnectionProviderId,
     ProviderHostAccessStatus,
 } from './provider-host-permissions';
+import type { ProviderId } from '@/shared/providers';
 import type {
     PromoBlock,
     PromoDetectionStatus,
@@ -1092,56 +1092,6 @@ export type TestConnectionKeyResponse = | { ok: true; valid: true }
     | { ok: true; valid: false; error: string }
     | { ok: false; error: string; retryable?: boolean | undefined }
     | ProviderHostAccessRequiredFailure;
-
-/**
- * Connection provider validation excludes non-network built-in providers.
- */
-const connectionProviderIdSchema = v.union([
-    v.literal(PROVIDER_ID.OpenRouter),
-    v.literal(PROVIDER_ID.OpenAI),
-]);
-
-/**
- * Strict response parsing prevents provider or runtime text from bypassing UI
- * classification through unrecognized fields.
- */
-const testConnectionKeyResponseSchema = v.union([
-    v.strictObject({
-        ok: v.literal(true),
-        valid: v.literal(true),
-    }),
-    v.strictObject({
-        ok: v.literal(true),
-        valid: v.literal(false),
-        error: v.string(),
-    }),
-    v.strictObject({
-        ok: v.literal(false),
-        error: v.string(),
-        retryable: v.optional(v.boolean()),
-    }),
-    v.strictObject({
-        ok: v.literal(false),
-        code: v.literal(
-            PROVIDER_CONNECTION_FAILURE_CODE.HostAccessRequired,
-        ),
-        providerId: connectionProviderIdSchema,
-    }),
-]);
-
-/**
- * Narrows an untrusted runtime reply before options may classify it.
- *
- * @param value - Unknown response returned through runtime messaging.
- *
- * @returns Parsed documented response, or `null` for malformed data.
- */
-export function parseTestConnectionKeyResponse(
-    value: unknown,
-): TestConnectionKeyResponse | null {
-    const parsed = v.safeParse(testConnectionKeyResponseSchema, value);
-    return parsed.success ? parsed.output : null;
-}
 
 /**
  * Log level for content-to-background log forwarding.

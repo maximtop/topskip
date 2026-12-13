@@ -671,9 +671,6 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
             hasCredential:
                 connection?.status === CONNECTION_STATUS.Saved
                 || connectionDrafts[providerId].trim().length > 0,
-            hostAccessStatus:
-                connection?.hostAccessStatus
-                ?? PROVIDER_HOST_ACCESS_STATUS.Missing,
         };
     };
 
@@ -758,7 +755,7 @@ export function OptionsApp(props: { initialPrefs: UserPreferences | null }): Rea
     };
 
     const onTestConnection = (providerId: ConnectionProviderId): void => {
-        ProviderHostAccessActions.test(
+        void ProviderHostAccessActions.test(
             createHostAccessActionInput(providerId),
             createHostAccessActionEffects(),
         );

@@ -99,10 +99,10 @@ release builds do not.
 
 OpenRouter (`https://openrouter.ai/*`) and OpenAI
 (`https://api.openai.com/*`) are optional host permissions. TopSkip asks for
-one only after an explicit Private BYOK action such as **Allow access** or
-**Test connection** for that provider. Saving an API key and granting host
-access are separate: revoking access leaves the saved key in extension storage
-but prevents provider requests until access is granted again. Server mode
+a provider's permission only when you choose **Allow access** in Private BYOK
+settings. Once granted, **Test connection** checks your draft or saved key.
+Use **Save** to store a new key. Revoking access leaves the saved key in
+extension storage but prevents requests until you grant access again. Server mode
 never requests either provider grant; its model traffic is sent by the TopSkip
 backend, not by the extension.
 

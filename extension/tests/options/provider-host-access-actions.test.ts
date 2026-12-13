@@ -18,7 +18,6 @@ import {
 } from '@/shared/messages';
 import {
     PROVIDER_HOST_ACCESS_REQUEST_OUTCOME,
-    PROVIDER_HOST_ACCESS_STATUS,
     type ProviderHostAccessRequestOutcome,
 } from '@/shared/provider-host-permissions';
 import { PROVIDER_ID } from '@/shared/providers';
@@ -47,7 +46,6 @@ function createInput(
     return {
         providerId: PROVIDER_ID.OpenRouter,
         hasCredential: true,
-        hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Missing,
         ...overrides,
     };
 }
@@ -188,22 +186,6 @@ describe('ProviderHostAccessActions', () => {
         );
     });
 
-    it('uses safe reload feedback and skips testing after rejection', async () => {
-        const harness = createEffectsHarness();
-        harness.reload.mockRejectedValue(new Error('raw runtime failure'));
-
-        ProviderHostAccessActions.test(createInput(), harness.effects);
-        harness.resolveRequest(PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Granted);
-
-        await vi.waitFor(() => {
-            expect(harness.showReloadUnavailable).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenRouter,
-            );
-        });
-        expect(harness.sendTest).not.toHaveBeenCalled();
-        expect(harness.applyTestResponse).not.toHaveBeenCalled();
-    });
-
     it('deduplicates repeated grant clicks until the request settles', async () => {
         const first = createEffectsHarness();
         const repeated = createEffectsHarness();
@@ -246,10 +228,10 @@ describe('ProviderHostAccessActions', () => {
         expect(harness.sendTest).not.toHaveBeenCalled();
     });
 
-    it('requires a credential without requesting permission or testing', () => {
+    it('requires a credential without requesting permission or testing', async () => {
         const harness = createEffectsHarness();
 
-        ProviderHostAccessActions.test(
+        await ProviderHostAccessActions.test(
             createInput({ hasCredential: false }),
             harness.effects,
         );
@@ -259,90 +241,19 @@ describe('ProviderHostAccessActions', () => {
         expect(harness.sendTest).not.toHaveBeenCalled();
     });
 
-    it('requests missing access in the test gesture before other effects', async () => {
+    it('tests immediately without asking for access or refreshing settings', async () => {
         const harness = createEffectsHarness();
 
-        const result = ProviderHostAccessActions.test(
-            createInput(),
-            harness.effects,
-        );
+        await ProviderHostAccessActions.test(createInput(), harness.effects);
 
-        expect(result).toBeUndefined();
-        expect(harness.events).toEqual(['request']);
-        harness.resolveRequest(PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Granted);
-        await vi.waitFor(() => {
-            expect(harness.events).toEqual([
-                'request',
-                'clear-feedback',
-                'reload',
-                'send-test',
-                'apply-test',
-            ]);
-        });
-        expect(harness.reload).toHaveBeenCalledOnce();
-        expect(harness.sendTest).toHaveBeenCalledWith(
+        expect(harness.events).toEqual(['send-test', 'apply-test']);
+        expect(harness.applyTestResponse).toHaveBeenCalledWith(
             PROVIDER_ID.OpenRouter,
+            VALID_RESPONSE,
         );
     });
 
-    it('deduplicates repeated tests while access is being requested', async () => {
-        const first = createEffectsHarness();
-        const repeated = createEffectsHarness();
-        const input = createInput();
-
-        ProviderHostAccessActions.test(input, first.effects);
-        ProviderHostAccessActions.test(input, repeated.effects);
-
-        expect(first.request).toHaveBeenCalledOnce();
-        expect(repeated.request).not.toHaveBeenCalled();
-        expect(repeated.sendTest).not.toHaveBeenCalled();
-        first.resolveRequest(PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Denied);
-        await vi.waitFor(() => {
-            expect(first.showRequestOutcome).toHaveBeenCalledOnce();
-        });
-    });
-
-    it.each([
-        PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Denied,
-        PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Failed,
-    ] as const)('does not test after a %s permission outcome', async (outcome) => {
-        const harness = createEffectsHarness();
-
-        ProviderHostAccessActions.test(createInput(), harness.effects);
-        harness.resolveRequest(outcome);
-
-        await vi.waitFor(() => {
-            expect(harness.showRequestOutcome).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenRouter,
-                outcome,
-            );
-        });
-        expect(harness.reload).not.toHaveBeenCalled();
-        expect(harness.sendTest).not.toHaveBeenCalled();
-    });
-
-    it('tests immediately when the displayed access state is granted', async () => {
-        const harness = createEffectsHarness();
-
-        ProviderHostAccessActions.test(
-            createInput({
-                providerId: PROVIDER_ID.OpenAI,
-                hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Granted,
-            }),
-            harness.effects,
-        );
-
-        expect(harness.events[0]).toBe('send-test');
-        expect(harness.request).not.toHaveBeenCalled();
-        await vi.waitFor(() => {
-            expect(harness.applyTestResponse).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenAI,
-                VALID_RESPONSE,
-            );
-        });
-    });
-
-    it('deduplicates repeated tests while the provider reply is pending', async () => {
+    it('releases the provider only after the pending reply is applied', async () => {
         const first = createEffectsHarness();
         const repeated = createEffectsHarness();
         let resolveTest:
@@ -354,19 +265,18 @@ describe('ProviderHostAccessActions', () => {
             },
         );
         first.sendTest.mockReturnValue(pendingTest);
-        const input = createInput({
-            hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Granted,
-        });
+        const input = createInput();
 
-        ProviderHostAccessActions.test(input, first.effects);
-        ProviderHostAccessActions.test(input, repeated.effects);
+        const completion = ProviderHostAccessActions.test(input, first.effects);
+        await ProviderHostAccessActions.test(input, repeated.effects);
 
         expect(first.sendTest).toHaveBeenCalledOnce();
         expect(repeated.sendTest).not.toHaveBeenCalled();
         resolveTest?.(VALID_RESPONSE);
-        await vi.waitFor(() => {
-            expect(first.applyTestResponse).toHaveBeenCalledOnce();
-        });
+        await completion;
+        expect(first.applyTestResponse).toHaveBeenCalledOnce();
+        await ProviderHostAccessActions.test(input, repeated.effects);
+        expect(repeated.sendTest).toHaveBeenCalledOnce();
     });
 
     it('turns a stale granted row missing without a late prompt', async () => {
@@ -378,19 +288,12 @@ describe('ProviderHostAccessActions', () => {
         };
         harness.sendTest.mockResolvedValue(hostAccessRequired);
 
-        ProviderHostAccessActions.test(
-            createInput({
-                providerId: PROVIDER_ID.OpenAI,
-                hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Granted,
-            }),
+        await ProviderHostAccessActions.test(
+            createInput({ providerId: hostAccessRequired.providerId }),
             harness.effects,
         );
 
-        await vi.waitFor(() => {
-            expect(harness.markAccessMissing).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenAI,
-            );
-        });
+        expect(harness.markAccessMissing).toHaveBeenCalledWith(hostAccessRequired.providerId);
         expect(harness.applyTestResponse).toHaveBeenCalledWith(
             PROVIDER_ID.OpenAI,
             hostAccessRequired,
@@ -406,42 +309,24 @@ describe('ProviderHostAccessActions', () => {
             providerId: PROVIDER_ID.OpenAI,
         });
 
-        ProviderHostAccessActions.test(
-            createInput({
-                providerId: PROVIDER_ID.OpenRouter,
-                hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Granted,
-            }),
-            harness.effects,
-        );
+        await ProviderHostAccessActions.test(createInput(), harness.effects);
 
-        await vi.waitFor(() => {
-            expect(harness.showTestUnavailable).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenRouter,
-            );
-        });
+        expect(harness.showTestUnavailable).toHaveBeenCalledWith(PROVIDER_ID.OpenRouter);
         expect(harness.markAccessMissing).not.toHaveBeenCalled();
         expect(harness.applyTestResponse).not.toHaveBeenCalled();
     });
 
     it.each([
-        ['malformed response', { ok: true, valid: true, extra: 'field' }],
+        ['missing reply', undefined],
+        ['null reply', null],
         ['generic error', { ok: false, error: 'raw provider failure' }],
     ] as const)('uses safe unavailable state for %s', async (_label, value) => {
         const harness = createEffectsHarness();
         harness.sendTest.mockResolvedValue(value);
 
-        ProviderHostAccessActions.test(
-            createInput({
-                hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Granted,
-            }),
-            harness.effects,
-        );
+        await ProviderHostAccessActions.test(createInput(), harness.effects);
 
-        await vi.waitFor(() => {
-            expect(harness.showTestUnavailable).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenRouter,
-            );
-        });
+        expect(harness.showTestUnavailable).toHaveBeenCalledWith(PROVIDER_ID.OpenRouter);
         expect(harness.applyTestResponse).not.toHaveBeenCalled();
     });
 
@@ -449,18 +334,9 @@ describe('ProviderHostAccessActions', () => {
         const harness = createEffectsHarness();
         harness.sendTest.mockRejectedValue(new Error('raw runtime rejection'));
 
-        ProviderHostAccessActions.test(
-            createInput({
-                hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Granted,
-            }),
-            harness.effects,
-        );
+        await ProviderHostAccessActions.test(createInput(), harness.effects);
 
-        await vi.waitFor(() => {
-            expect(harness.showTestUnavailable).toHaveBeenCalledWith(
-                PROVIDER_ID.OpenRouter,
-            );
-        });
+        expect(harness.showTestUnavailable).toHaveBeenCalledWith(PROVIDER_ID.OpenRouter);
         expect(harness.applyTestResponse).not.toHaveBeenCalled();
     });
 });

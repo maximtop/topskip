@@ -7,14 +7,11 @@ import {
     type ConnectionProviderId,
     type ProviderHostAccessRequiredFailure,
     type TestConnectionKeyResponse,
-    parseTestConnectionKeyResponse,
 } from '@/shared/messages';
 import {
     PROVIDER_HOST_ACCESS_REQUEST_OUTCOME,
-    PROVIDER_HOST_ACCESS_STATUS,
     type HostPermissionProviderId,
     type ProviderHostAccessRequestOutcome,
-    type ProviderHostAccessStatus,
 } from '@/shared/provider-host-permissions';
 
 /**
@@ -27,14 +24,9 @@ export interface ProviderHostAccessActionInput {
     providerId: ConnectionProviderId;
 
     /**
-     * Whether a connection key is currently saved for this provider.
+     * A draft key or a saved key lets the worker test this provider.
      */
     hasCredential: boolean;
-
-    /**
-     * Current optional host permission grant state for this provider.
-     */
-    hostAccessStatus: ProviderHostAccessStatus;
 }
 
 /**
@@ -98,46 +90,27 @@ export class ProviderHostAccessActions {
     }
 
     /**
-     * Tests only when a credential exists, requesting missing access directly
-     * from the same click stack.
+     * Only granted rows offer Test. The worker rechecks access in case it
+     * was revoked while settings were open.
      *
      * @param input - Provider row facts captured by the click handler.
-     * @param effects - Injected permission, transport, and UI effects.
+     * @param effects - Injected transport and UI effects.
      *
-     * Completion is reflected through effects, not through a return value.
+     * @returns Resolves when the draft is safe to edit again.
      */
     static test(
         input: ProviderHostAccessActionInput,
         effects: ProviderHostAccessActionEffects,
-    ): void {
+    ): Promise<void> {
         if (!input.hasCredential) {
             effects.showKeyRequired(input.providerId);
-            return;
+            return Promise.resolve();
         }
         if (ProviderHostAccessActions.isActive(input.providerId)) {
-            return;
+            return Promise.resolve();
         }
-        if (
-            input.hostAccessStatus
-            === PROVIDER_HOST_ACCESS_STATUS.Granted
-        ) {
-            ProviderHostAccessActions.activeProviderIds.add(
-                input.providerId,
-            );
-            void ProviderHostAccessActions.finishTest(
-                input.providerId,
-                effects,
-            );
-            return;
-        }
-
-        const request = effects.request(input.providerId);
         ProviderHostAccessActions.activeProviderIds.add(input.providerId);
-        void ProviderHostAccessActions.finishAccessThenTest(
-            input.providerId,
-            request,
-            effects,
-        );
+        return ProviderHostAccessActions.finishTest(input.providerId, effects);
     }
 
     /**
@@ -164,7 +137,7 @@ export class ProviderHostAccessActions {
     /**
      * Names the extension-only stale-grant branch before applying UI effects.
      *
-     * @param response - Strictly parsed connection-test response.
+     * @param response - Connection-test response from the worker.
      *
      * @returns Whether background reports that this provider lost host access.
      */
@@ -180,22 +153,19 @@ export class ProviderHostAccessActions {
      *
      * @param providerId - Provider whose action requires fresh settings.
      * @param effects - Injected settings and safe-state effects.
-     *
-     * @returns Whether the settings snapshot refreshed successfully.
      */
     private static async reloadSettings(
         providerId: ConnectionProviderId,
         effects: ProviderHostAccessActionEffects,
-    ): Promise<boolean> {
+    ): Promise<void> {
         try {
             if (await effects.reload()) {
-                return true;
+                return;
             }
         } catch {
             // The safe effect below intentionally replaces raw runtime text.
         }
         effects.showReloadUnavailable(providerId);
-        return false;
     }
 
     /**
@@ -230,44 +200,7 @@ export class ProviderHostAccessActions {
     }
 
     /**
-     * Continues a connection test only after Chrome confirms the explicit grant.
-     *
-     * @param providerId - Provider selected by the click.
-     * @param request - Promise started synchronously by the public entrypoint.
-     * @param effects - Injected settings and test effects.
-     *
-     * @returns Promise settled after grant handling and any test request.
-     */
-    private static async finishAccessThenTest(
-        providerId: ConnectionProviderId,
-        request: Promise<ProviderHostAccessRequestOutcome>,
-        effects: ProviderHostAccessActionEffects,
-    ): Promise<void> {
-        try {
-            const outcome = await request;
-            if (outcome !== PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Granted) {
-                effects.showRequestOutcome(providerId, outcome);
-                return;
-            }
-            effects.clearFeedback(providerId);
-            const settingsAvailable = await ProviderHostAccessActions.reloadSettings(
-                providerId,
-                effects,
-            );
-            if (!settingsAvailable) {
-                return;
-            }
-            await ProviderHostAccessActions.applyTestResult(
-                providerId,
-                effects,
-            );
-        } finally {
-            ProviderHostAccessActions.release(providerId);
-        }
-    }
-
-    /**
-     * Classifies the untrusted runtime reply before any UI state can consume it.
+     * Keep the lock until the reply or transport failure reaches the UI.
      *
      * @param providerId - Provider whose credential is tested.
      * @param effects - Injected transport and safe-state effects.
@@ -289,8 +222,7 @@ export class ProviderHostAccessActions {
     }
 
     /**
-     * Applies one test result while the caller retains ownership of the provider
-     * lock across an optional grant and settings reload.
+     * A stale permission should bring back the grant button for that row only.
      *
      * @param providerId - Provider whose credential is tested.
      * @param effects - Injected transport and safe-state effects.
@@ -308,8 +240,9 @@ export class ProviderHostAccessActions {
             effects.showTestUnavailable(providerId);
             return;
         }
-        const response = parseTestConnectionKeyResponse(rawResponse);
-        if (response === null) {
+        // The worker owns this reply. A lost channel may provide no value.
+        const response = rawResponse as TestConnectionKeyResponse | null | undefined;
+        if (response === undefined || response === null) {
             effects.showTestUnavailable(providerId);
             return;
         }

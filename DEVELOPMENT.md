@@ -272,9 +272,9 @@ trusted runtime-sender metadata plus a content-owned status probe instead of
 reading `Tab.url`.
 
 OpenRouter and OpenAI host access is requested only from a direct user gesture
-in Private BYOK settings. **Allow access** is the primary path, while **Test
-connection** may make the same provider-specific request from its click. A
-saved API key and a Chrome host grant are independent: revoking access leaves
+in Private BYOK settings. **Allow access** requests the provider's permission.
+**Test connection** appears only after a grant and checks the draft or saved
+key. **Save** stores the key independently of the grant. Revoking access leaves
 the key and model saved but changes provider availability to setup-required.
 Every background provider entry point rechecks the grant immediately before
 network I/O. Server mode never requests these optional grants and never falls

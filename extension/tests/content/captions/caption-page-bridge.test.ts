@@ -272,13 +272,14 @@ async function flushCapture(): Promise<void> {
  *
  * @param body Response body text.
  * @param status HTTP status code for the response.
+ * @param url Final URL after redirects.
  */
-function createRefetchResponse(body: string, status = 200): Response {
+function createRefetchResponse(body: string, status = 200, url = UNTRANSLATED_URL): Response {
     const response = new Response(body, {
         status,
         headers: { 'content-type': 'application/json' },
     });
-    Object.defineProperty(response, 'url', { value: UNTRANSLATED_URL });
+    Object.defineProperty(response, 'url', { value: url });
     return response;
 }
 
@@ -814,6 +815,7 @@ describe('caption page bridge', () => {
             expect(JSON.stringify(message)).not.toContain('lang=en');
         }
         expect(harness.diagnostics[1]).toMatchObject({
+            videoMatches: true,
             transport: 'fetch',
             status: 200,
             videoId: VIDEO_ID,
@@ -831,6 +833,58 @@ describe('caption page bridge', () => {
         await flushCapture();
         expect(harness.diagnostics).toHaveLength(3);
         expect(harness.captures).toHaveLength(1);
+    });
+
+    it.each([TIMEDTEXT_URL, TRANSLATED_URL])(
+        'rejects another video before forwarding or refetching %s',
+        async (url) => {
+            const harness = installHarness();
+            const other = url.replace(VIDEO_ID, OTHER_ID);
+            const { response } = createResponse(TIMEDTEXT_BODY, other);
+            harness.originalFetch.mockResolvedValueOnce(response);
+            await installBridge();
+            sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+            expect(await window.fetch(other)).toBe(response);
+            await flushCapture();
+            expect(harness.originalFetch).toHaveBeenCalledOnce();
+            expect(harness.captures).toEqual([]);
+            expect(harness.diagnostics.at(-1)).toMatchObject({
+                stage: 'timedtext-observed',
+                videoMatches: false,
+            });
+        },
+    );
+
+    it('drops a wrong-video redirect on the original language refetch', async () => {
+        const harness = installHarness();
+        harness.originalFetch
+            .mockResolvedValueOnce(createResponse(TRANSLATED_BODY, TRANSLATED_URL).response)
+            .mockResolvedValueOnce(createRefetchResponse(
+                ORIGINAL_BODY,
+                200,
+                UNTRANSLATED_URL.replace(VIDEO_ID, OTHER_ID),
+            ));
+        await installBridge();
+        sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+        await window.fetch(TRANSLATED_URL);
+        await flushRefetch();
+        expect(harness.captures).toEqual([]);
+        expect(harness.diagnostics.at(-1)).toMatchObject({ videoMatches: false });
+    });
+
+    it('ignores a mismatched empty XHR without triggering reload', async () => {
+        const harness = installHarness();
+        await installBridge();
+        sendCommand(CAPTION_PAGE_BRIDGE_COMMAND.Activate);
+        const xhr = new TestXmlHttpRequest();
+        xhr.status = 200;
+        xhr.responseURL = TIMEDTEXT_URL.replace(VIDEO_ID, OTHER_ID);
+        xhr.response = '';
+        xhr.open('GET', TIMEDTEXT_URL);
+        xhr.send();
+        xhr.dispatchEvent(new Event('loadend'));
+        expect(harness.diagnostics.at(-1)).toMatchObject({ stage: 'timedtext-observed', videoMatches: false });
+        expect(harness.captures).toEqual([]);
     });
 
     it('replaces a translated response with its untranslated refetch', async () => {

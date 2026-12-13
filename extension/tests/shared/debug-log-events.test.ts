@@ -144,6 +144,7 @@ describe('isAllowedDebugLogField', () => {
         expect(isAllowedDebugLogField(DEBUG_LOG_EVENT.CaptureFailed, 'emptyPot')).toBe(
             true,
         );
+        expect(isAllowedDebugLogField(DEBUG_LOG_EVENT.CaptureStage, 'videoMatches')).toBe(true);
         expect(isAllowedDebugLogField(DEBUG_LOG_EVENT.CaptureStage, 'delayMs')).toBe(true);
         expect(isAllowedDebugLogField(DEBUG_LOG_EVENT.CaptureStage, 'budgetLeft')).toBe(
             true,

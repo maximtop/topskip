@@ -70,14 +70,10 @@ export const CAPTION_PAGE_BRIDGE_EVENT = {
 } as const;
 
 /**
- * The subset of MAIN-bridge diagnostic stage names shared with the ISOLATED
- * side through this constant instead of a duplicated string literal:
- * `TimedtextEmptyBody` drives ISOLATED's reload logic, and the other two are
- * allow-listed for the debug log. Most other MAIN-bridge stage names (for
- * example `timedtext-observed`) are still duplicated as literals in
- * `capture-diagnostics.ts` rather than named here.
+ * Shared stages distinguish actual timedtext responses from activation acknowledgements.
  */
 export const CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE = {
+    TimedtextObserved: 'timedtext-observed',
     TimedtextEmptyBody: 'timedtext-empty-body',
     TimedtextTranslated: 'timedtext-translated',
     TimedtextOriginalRefetched: 'timedtext-original-refetched',

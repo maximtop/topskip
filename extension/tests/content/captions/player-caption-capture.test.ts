@@ -1858,6 +1858,22 @@ describe('PlayerCaptionCapture', () => {
         expect(JSON.stringify(debugLogClientMocks.log.mock.calls)).not.toContain('SENTINEL');
     });
 
+    it('logs only the boolean match against the owned video for observations', async () => {
+        const { run } = await startCapture('dQw4w9WgXcQ');
+        dispatchPageDiagnostic('mismatch', 'window', {
+            stage: 'timedtext-observed',
+            videoMatches: false,
+            videoId: 'other',
+        });
+        expect(pageStageCalls()).toMatchObject([
+            [DEBUG_LOG_EVENT.CaptureStage, { videoMatches: false }, { video: 'dQw4w9WgXcQ' }],
+        ]);
+        expect(JSON.stringify(pageStageCalls())).not.toContain('other');
+        PlayerCaptionCapture.cancel('test');
+        await finishCleanup();
+        await run;
+    });
+
     it('forwards allow-listed page diagnostics only during an owned capture', async () => {
         PlayerCaptionCapture.prepareBridgeForPage();
         dispatchPageDiagnostic('bridge:outside');

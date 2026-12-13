@@ -223,6 +223,11 @@ interface PageDiagnosticDetails {
     videoId?: string | null;
 
     /**
+     * Whether the observed response belongs to the active video.
+     */
+    videoMatches?: boolean;
+
+    /**
      * Caption track language the page reported, when present.
      */
     languageCode?: string | null;
@@ -1973,6 +1978,9 @@ export class PlayerCaptionCapture {
             details,
             'hasTracks',
         );
+        if (stage === CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved) {
+            PlayerCaptionCapture.copyOptionalBoolean(data, details, 'videoMatches');
+        }
         PlayerCaptionCapture.copyOptionalBoolean(data, details, 'ok');
         PlayerCaptionCapture.copyOptionalBoolean(
             data,

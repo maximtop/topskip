@@ -149,6 +149,11 @@ interface PageBridgeDiagnosticMessage {
     videoId?: string | null;
 
     /**
+     * Whether the observed response belongs to the active video.
+     */
+    videoMatches?: boolean;
+
+    /**
      * Caption track language involved in this stage, when known.
      */
     languageCode?: string | null;
@@ -388,10 +393,12 @@ const installCaptionPageBridge = (): void => {
         if (!isCurrentGeneration(generation)) {
             return;
         }
+        const videoMatches = parsed.searchParams.get('v') === targetVideoId;
         const urlShape = getSanitizedUrlShape(parsed);
         postPageDiagnostic(
             {
-                stage: 'timedtext-observed',
+                stage: CAPTION_PAGE_BRIDGE_DIAGNOSTIC_STAGE.TimedtextObserved,
+                videoMatches,
                 transport,
                 status,
                 bodyLength: body.length,
@@ -402,7 +409,7 @@ const installCaptionPageBridge = (): void => {
             },
             generation,
         );
-        if (!isCurrentGeneration(generation)) {
+        if (!videoMatches || !isCurrentGeneration(generation)) {
             return;
         }
         if (body.length === 0) {
@@ -567,11 +574,16 @@ const installCaptionPageBridge = (): void => {
             if (!isCurrentGeneration(generation)) {
                 return;
             }
+            const resolved = isJson3Timedtext(response.url || original.href);
+            if (resolved === null || resolved.searchParams.has(TIMEDTEXT_TRANSLATION_PARAM)) {
+                postRefetched(false, response.status);
+                return;
+            }
             postRefetched(true, response.status, body.length);
             postTimedtextCapture(
                 generation,
                 REFETCH_TRANSPORT,
-                original,
+                resolved,
                 body,
                 response.headers.get('content-type'),
                 response.status,
@@ -616,7 +628,8 @@ const installCaptionPageBridge = (): void => {
         const isTranslated = parsed.searchParams.has(
             TIMEDTEXT_TRANSLATION_PARAM,
         );
-        if (!isTranslated || body.length === 0) {
+        // A stale translation must never trigger a second request for the previous video.
+        if (!isTranslated || body.length === 0 || parsed.searchParams.get('v') !== targetVideoId) {
             postTimedtextCapture(
                 generation,
                 transport,

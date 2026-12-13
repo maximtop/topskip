@@ -1,14 +1,20 @@
-import type { ReactElement } from 'react';
+/**
+ * @file Theme selection and the browser language shown in settings.
+ */
 
 import { ChoiceGroup, type ChoiceOption } from '@/options/ChoiceGroup';
 import { THEME_PREFERENCE, type ThemePreference } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
+
+import type { ReactElement } from 'react';
 
 /**
  * Miniature page drawn in each theme card. Light and dark previews use fixed
  * palettes so they read correctly whichever theme is active.
  *
  * @param props - Theme the preview stands for.
+ * @param props.theme - Palette shown by this preview.
+ *
  * @returns Decorative preview tile.
  */
 function ThemePreview(props: { theme: ThemePreference }): ReactElement {
@@ -62,6 +68,7 @@ function getThemeOptions(): ChoiceOption<ThemePreference>[] {
  * locale code where the runtime has no name for it.
  *
  * @param locale - Active UI locale (for example `pt_BR`).
+ *
  * @returns Human-readable language name.
  */
 export function getLanguageDisplayName(locale: string): string {
@@ -78,6 +85,12 @@ export function getLanguageDisplayName(locale: string): string {
  * language, which follows the browser and is shown for reference.
  *
  * @param props - Stored theme, save state and change callback.
+ * @param props.theme - Selected shared theme.
+ * @param props.saving - Whether a preference write is pending.
+ * @param props.feedback - Outcome of the latest save attempt.
+ * @param props.locale - Browser locale used for the language label.
+ * @param props.onThemeChange - Persists a newly selected theme.
+ *
  * @returns Appearance section content.
  */
 export function AppearancePanel(props: {
@@ -117,10 +130,10 @@ export function AppearancePanel(props: {
                     {props.feedback === null
                         ? null
                         : translator.getMessage(
-                                props.feedback === 'saved'
-                                    ? 'options_theme_saved'
-                                    : 'options_theme_save_error',
-                            )}
+                            props.feedback === 'saved'
+                                ? 'options_theme_saved'
+                                : 'options_theme_save_error',
+                        )}
                 </p>
             </section>
             <section className="ts-card">

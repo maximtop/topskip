@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
 import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import { PopupTabActions } from '@/popup/popup-tab-actions';
@@ -68,7 +76,9 @@ describe('PopupTabActions', () => {
 
     it('gives up on a lost reply after the timeout', async () => {
         vi.useFakeTimers();
-        mocks.tabsSendMessage.mockReturnValue(new Promise(() => undefined));
+        mocks.tabsSendMessage.mockReturnValue(new Promise(() => {
+            // Keep the tab reply pending so only the timeout can settle the read.
+        }));
 
         const pending = PopupTabActions.readPlaybackPosition(TAB_ID);
         await vi.advanceTimersByTimeAsync(POPUP_TAB_REQUEST_TIMEOUT_MS);

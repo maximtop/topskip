@@ -1,10 +1,15 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import {
+
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
 
 import { chooseMonotonicDetectionSnapshot } from '@/popup/detection-transport-state';
-import { isGetDetectionOk } from '@/popup/PopupApp';
 import {
     POPUP_ACTION,
     POPUP_STATE,
@@ -13,7 +18,9 @@ import {
     getTotalSegmentSeconds,
     type PopupViewModelArgs,
 } from '@/popup/popup-view-model';
+import { isGetDetectionOk } from '@/popup/PopupApp';
 import { ANALYSIS_MODE } from '@/shared/constants';
+
 import type {
     PlaybackPositionResponse,
     PromoDetectionStatePayload,
@@ -68,13 +75,23 @@ const baseArgs: PopupViewModelArgs = {
 
 /**
  * Builds a player snapshot for the test video.
+ *
+ * @param currentTimeSec - Playback position, or null during ads.
+ * @param durationSec - Player duration, or null before metadata arrives.
+ * @param videoId - Identity used to test stale detection results.
  */
 function playbackAt(
     currentTimeSec: number | null,
     durationSec: number | null = 1471,
     videoId: string | null = VIDEO_ID,
 ): PlaybackPositionResponse {
-    return { ok: true, videoId, currentTimeSec, durationSec };
+    return {
+
+        ok: true,
+        videoId,
+        currentTimeSec,
+        durationSec,
+    };
 }
 
 const detected: PromoDetectionStatePayload = {

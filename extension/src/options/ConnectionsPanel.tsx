@@ -1,18 +1,22 @@
+/**
+ * @file Separate key and host access controls for the selected provider.
+ */
+
 import { useId, type ReactElement } from 'react';
 
-import type { ConnectionEntryMessage } from '@/shared/messages';
-import { CONNECTION_STATUS } from '@/shared/messages';
 import { translator } from '@/shared/i18n/translator';
+import { CONNECTION_STATUS } from '@/shared/messages';
 import {
     PROVIDER_HOST_ACCESS_STATUS,
     PROVIDER_HOST_PERMISSION,
 } from '@/shared/provider-host-permissions';
 
+import type { ConnectionEntryMessage } from '@/shared/messages';
+
 /**
  * Last visible validation state for a cloud provider key test.
  */
-export type ConnectionTestState =
-    | { kind: 'idle' }
+export type ConnectionTestState = | { kind: 'idle' }
     | { kind: 'valid' }
     | { kind: 'invalid' }
     | { kind: 'key_required' }
@@ -26,6 +30,7 @@ export type ConnectionTestState =
  * entering the rendered options page.
  *
  * @param state - Last classified test or access outcome.
+ *
  * @returns Localized feedback, or `null` while idle.
  */
 function getConnectionFeedback(
@@ -75,8 +80,7 @@ function getConnectionFeedback(
                 ),
                 error: true,
             };
-        case 'idle':
-        case undefined:
+        default:
             return null;
     }
 }
@@ -84,16 +88,31 @@ function getConnectionFeedback(
 /**
  * The selected provider's connection plus key and access actions.
  */
-type ConnectionPanelProps = {
+interface ConnectionPanelProps {
+    /**
+     * Saved key metadata and current host access.
+     */
     connection: ConnectionEntryMessage;
+
+    /**
+     * Unsaved input for this provider.
+     */
     draft: string;
+
+    /**
+     * Prevents concurrent key and permission changes.
+     */
     busy: boolean;
+
+    /**
+     * Last test outcome for this provider, if tested.
+     */
     testState: ConnectionTestState | undefined;
     onDraftChange(value: string): void;
     onSave(): void;
     onTest(): void;
     onGrantHostAccess(): void;
-};
+}
 
 /**
  * Connection card from the design for the provider of the selected model:
@@ -101,16 +120,16 @@ type ConnectionPanelProps = {
  * state line and action.
  *
  * @param props - Connection row, draft key and actions.
+ *
  * @returns Connection card.
  */
 export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
     const idPrefix = useId();
     const { connection } = props;
     const feedback = getConnectionFeedback(props.testState);
-    const hostLabel = PROVIDER_HOST_PERMISSION[connection.providerId].hostLabel;
+    const { hostLabel } = PROVIDER_HOST_PERMISSION[connection.providerId];
     const hasKey = connection.status === CONNECTION_STATUS.Saved;
-    const hasHostAccess =
-        connection.hostAccessStatus === PROVIDER_HOST_ACCESS_STATUS.Granted;
+    const hasHostAccess = connection.hostAccessStatus === PROVIDER_HOST_ACCESS_STATUS.Granted;
 
     return (
         <section
@@ -151,8 +170,8 @@ export function ConnectionPanel(props: ConnectionPanelProps): ReactElement {
                         autoComplete="off"
                         value={props.draft}
                         placeholder={
-                            connection.apiKeyMasked ??
-                            translator.getMessage(
+                            connection.apiKeyMasked
+                            ?? translator.getMessage(
                                 'options_connection_key_placeholder',
                             )
                         }

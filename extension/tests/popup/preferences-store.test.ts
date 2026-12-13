@@ -163,10 +163,9 @@ describe('PreferencesStore', () => {
 
     it('load marks prefs as known and applies the stored theme', async () => {
         mocks.sendMessage.mockImplementation((msg: unknown) => {
-            const type: unknown =
-                msg && typeof msg === 'object'
-                    ? Reflect.get(msg, 'type')
-                    : undefined;
+            const type: unknown = msg && typeof msg === 'object'
+                ? Reflect.get(msg, 'type')
+                : undefined;
             if (type === TOPSKIP_MESSAGE.GET_PREFS) {
                 return Promise.resolve({
                     ok: true,
@@ -219,10 +218,9 @@ describe('PreferencesStore', () => {
         'exposes the connection behind a model that requires one (%s)',
         async (requiresConnection, expected) => {
             mocks.sendMessage.mockImplementation((msg: unknown) => {
-                const type: unknown =
-                    msg && typeof msg === 'object'
-                        ? Reflect.get(msg, 'type')
-                        : undefined;
+                const type: unknown = msg && typeof msg === 'object'
+                    ? Reflect.get(msg, 'type')
+                    : undefined;
                 if (type === TOPSKIP_MESSAGE.GET_MODEL_SETTINGS) {
                     return Promise.resolve({
                         ok: true,

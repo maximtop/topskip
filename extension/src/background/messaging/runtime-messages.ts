@@ -95,6 +95,7 @@ export class PrefsRuntimeMessages {
      * options page read one value and follow each other's changes live.
      *
      * @param theme - Theme picked on the options page.
+     *
      * @returns Saved preference snapshot or a normalized persistence error.
      */
     static async handleSetTheme(

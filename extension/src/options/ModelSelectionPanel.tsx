@@ -1,37 +1,65 @@
+/**
+ * @file Provider and analysis selection with a custom entry dialog.
+ */
+
 import { Modal } from '@mantine/core';
 import { useId, type FormEvent, type ReactElement } from 'react';
 
-import { translator } from '@/shared/i18n/translator';
 import { buildOpenRouterModelId } from '@/shared/detection-models';
-import type { DetectionModelMessage } from '@/shared/messages';
+import { translator } from '@/shared/i18n/translator';
 import { PROVIDER_ID } from '@/shared/providers';
+
+import type { DetectionModelMessage } from '@/shared/messages';
 
 /**
  * Model card state and callbacks supplied by the options container.
  */
-type ModelSelectionPanelProps = {
+interface ModelSelectionPanelProps {
+    /**
+     * Persisted selection that also determines the provider.
+     */
     activeModelId: string;
+
+    /**
+     * Catalog in default selection order.
+     */
     models: DetectionModelMessage[];
+
+    /**
+     * User entries eligible for removal.
+     */
     customOpenRouterModels: string[];
+
+    /**
+     * Pending removal target, or null while idle.
+     */
     removeBusySlug: string | null;
     onModelChange(modelId: string): void;
     onAddModel(): void;
     onRemoveCustomModel(slug: string): void;
-};
+}
 
 /**
  * One provider choice derived from the model catalog.
  */
-type ProviderOption = {
+interface ProviderOption {
+    /**
+     * Stable provider identifier shared by its catalog entries.
+     */
     id: string;
+
+    /**
+     * Display name used by the provider picker.
+     */
     label: string;
-};
+}
 
 /**
  * Providers in catalog order, one entry each; the catalog is model-first, so
  * the provider list is whatever the available models belong to.
  *
  * @param models - Detection model catalog.
+ *
  * @returns Distinct providers.
  */
 export function getProviderOptions(
@@ -55,6 +83,7 @@ export function getProviderOptions(
  * selects that provider's first model, because the stored choice is a model.
  *
  * @param props - Catalog, selection and callbacks.
+ *
  * @returns Model card.
  */
 export function ModelSelectionPanel(
@@ -86,8 +115,7 @@ export function ModelSelectionPanel(
                         value={providerId}
                         onChange={(event) => {
                             const first = props.models.find(
-                                (model) =>
-                                    model.providerId === event.target.value,
+                                (model) => model.providerId === event.target.value,
                             );
                             if (first !== undefined) {
                                 props.onModelChange(first.id);
@@ -162,6 +190,14 @@ export function ModelSelectionPanel(
  * background before it is saved, and errors stay inside the dialog.
  *
  * @param props - Dialog state and callbacks.
+ * @param props.opened - Whether the dialog is visible.
+ * @param props.draft - Unvalidated text entered by the user.
+ * @param props.busy - Blocks repeated submissions during validation.
+ * @param props.error - Localized validation feedback, if any.
+ * @param props.onDraftChange - Updates the draft without persisting it.
+ * @param props.onSubmit - Validates the entry before saving.
+ * @param props.onClose - Dismisses the dialog without submitting.
+ *
  * @returns Modal dialog.
  */
 export function AddModelDialog(props: {

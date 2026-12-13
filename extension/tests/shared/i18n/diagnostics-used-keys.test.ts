@@ -19,6 +19,7 @@ const SOURCES = [
     'popup/popup-view-model.ts',
 ];
 const KEY_LITERAL = /getMessage\(\s*'([a-z0-9_]+)'/gu;
+
 /**
  * Keys named in the popup's state layout table rather than inline calls.
  */

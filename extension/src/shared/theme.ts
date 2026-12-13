@@ -1,3 +1,7 @@
+/**
+ * @file Shared Mantine theme and preference-backed color scheme selection.
+ */
+
 import {
     createTheme,
     type MantineColorScheme,
@@ -281,6 +285,7 @@ export const topskipTheme = createTheme({
  * Mantine follow the device setting live for the `system` choice.
  *
  * @param theme - Theme stored in the background preferences.
+ *
  * @returns Mantine color scheme to apply to the page.
  */
 export function toMantineColorScheme(theme: ThemePreference): MantineColorScheme {

@@ -1,3 +1,7 @@
+/**
+ * @file Settings navigation, preference synchronization and page bootstrap.
+ */
+
 import '@mantine/core/styles.css';
 import '@/shared/topskip-design.css';
 import '@/options/options.css';
@@ -21,7 +25,28 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { getErrorMessage } from '@/shared/error';
+import {
+    AnalysisModePanel,
+    ServerProcessingPanel,
+} from '@/options/AnalysisModePanel';
+import { AppearancePanel } from '@/options/AppearancePanel';
+import { ChromeModelPanel } from '@/options/ChromeModelPanel';
+import {
+    ConnectionPanel,
+    type ConnectionTestState,
+} from '@/options/ConnectionsPanel';
+import { OPTIONS_SECTION_HASH_PREFIX } from '@/options/constants';
+import { DiagnosticsSection } from '@/options/DiagnosticsSection';
+import {
+    AddModelDialog,
+    ModelSelectionPanel,
+} from '@/options/ModelSelectionPanel';
+import {
+    ProviderHostAccessActions,
+    type ProviderHostAccessActionEffects,
+    type ProviderHostAccessActionInput,
+} from '@/options/provider-host-access-actions';
+import { ProviderHostAccessRequest } from '@/options/provider-host-access-request';
 import browser from '@/shared/browser';
 import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import {
@@ -33,7 +58,11 @@ import {
     type OptionsSection,
     type ThemePreference,
 } from '@/shared/constants';
-import { PROVIDER_ID } from '@/shared/providers';
+import { buildOpenRouterModelId } from '@/shared/detection-models';
+import { getErrorMessage } from '@/shared/error';
+import { ErrorBoundary } from '@/shared/ErrorBoundary';
+import { i18n } from '@/shared/i18n/i18n';
+import { translator } from '@/shared/i18n/translator';
 import {
     CONNECTION_STATUS,
     TOPSKIP_MESSAGE,
@@ -55,41 +84,16 @@ import {
     isPrefsPortMessage,
 } from '@/shared/messages';
 import {
+    PROVIDER_HOST_ACCESS_REQUEST_OUTCOME,
+    PROVIDER_HOST_ACCESS_STATUS,
+} from '@/shared/provider-host-permissions';
+import { PROVIDER_ID } from '@/shared/providers';
+import {
     toMantineColorScheme,
     topskipColorSchemeManager,
     topskipTheme,
 } from '@/shared/theme';
-import { ErrorBoundary } from '@/shared/ErrorBoundary';
-import { i18n } from '@/shared/i18n/i18n';
-import { translator } from '@/shared/i18n/translator';
-import {
-    AnalysisModePanel,
-    ServerProcessingPanel,
-} from '@/options/AnalysisModePanel';
-import { AppearancePanel } from '@/options/AppearancePanel';
-import { ChromeModelPanel } from '@/options/ChromeModelPanel';
-import {
-    ConnectionPanel,
-    type ConnectionTestState,
-} from '@/options/ConnectionsPanel';
-import {
-    ProviderHostAccessActions,
-    type ProviderHostAccessActionEffects,
-    type ProviderHostAccessActionInput,
-} from '@/options/provider-host-access-actions';
-import { ProviderHostAccessRequest } from '@/options/provider-host-access-request';
-import {
-    AddModelDialog,
-    ModelSelectionPanel,
-} from '@/options/ModelSelectionPanel';
-import { buildOpenRouterModelId } from '@/shared/detection-models';
-import { OPTIONS_SECTION_HASH_PREFIX } from '@/options/constants';
-import { DiagnosticsSection } from '@/options/DiagnosticsSection';
 import { CheckIcon } from '@/shared/topskip-icons';
-import {
-    PROVIDER_HOST_ACCESS_REQUEST_OUTCOME,
-    PROVIDER_HOST_ACCESS_STATUS,
-} from '@/shared/provider-host-permissions';
 
 /**
  * Toolbar icon reused as the settings brand mark.
@@ -105,6 +109,7 @@ const BRAND_ICON_SIZE_PX = 26;
  * Narrows the Chrome model readiness value read from the background.
  *
  * @param value - `availability` field of the status reply.
+ *
  * @returns Whether it is a known readiness state.
  */
 function isProviderAvailability(
@@ -176,12 +181,13 @@ const LEGACY_SECTION_ALIASES: Record<string, OptionsSection> = {
  * Finds the sidebar entry for a section.
  *
  * @param sectionId - Section to look up.
+ *
  * @returns Section entry; unknown ids resolve to the default section.
  */
 function getSectionEntry(sectionId: OptionsSection): (typeof OPTIONS_SECTIONS)[number] {
     return (
-        OPTIONS_SECTIONS.find((entry) => entry.id === sectionId) ??
-        OPTIONS_SECTIONS[0]
+        OPTIONS_SECTIONS.find((entry) => entry.id === sectionId)
+        ?? OPTIONS_SECTIONS[0]
     );
 }
 
@@ -189,6 +195,7 @@ function getSectionEntry(sectionId: OptionsSection): (typeof OPTIONS_SECTIONS)[n
  * One localized label per section, shared by the sidebar and section titles.
  *
  * @param sectionId - Section to label.
+ *
  * @returns Localized section label.
  */
 export function getOptionsSectionLabel(sectionId: OptionsSection): string {
@@ -200,6 +207,7 @@ export function getOptionsSectionLabel(sectionId: OptionsSection): string {
  * without changing any setting; unknown hashes fall back to the default.
  *
  * @param hash - `window.location.hash` (with or without the `#`).
+ *
  * @returns Matching section id, or `null` when the hash names none.
  */
 export function parseOptionsSectionHash(hash: string): OptionsSection | null {
@@ -214,6 +222,7 @@ export function parseOptionsSectionHash(hash: string): OptionsSection | null {
  * Keeps provider configuration available only for the intentional BYOK route.
  *
  * @param analysisMode - Current user-selected analysis route.
+ *
  * @returns Whether provider, key, and model controls should be rendered.
  */
 export function shouldShowByokSettings(analysisMode: AnalysisMode): boolean {
@@ -234,6 +243,9 @@ function canOpenPopup(): boolean {
  * Sidebar navigation for the options page sections.
  *
  * @param props - Active section and navigation callback.
+ * @param props.activeSection - Section highlighted in the sidebar.
+ * @param props.onSectionChange - Updates navigation when a section is selected.
+ *
  * @returns Options sidebar navigation.
  */
 export function OptionsSidebar(props: {
@@ -296,6 +308,8 @@ export function OptionsSidebar(props: {
  * Section heading with its one-line purpose.
  *
  * @param props - Section being shown.
+ * @param props.sectionId - Section whose title and description are displayed.
+ *
  * @returns Heading block.
  */
 function SectionHeading(props: { sectionId: OptionsSection }): ReactElement {
@@ -312,6 +326,8 @@ function SectionHeading(props: { sectionId: OptionsSection }): ReactElement {
  * About content keeps extension metadata out of the compact popup.
  *
  * @param props - Runtime extension metadata.
+ * @param props.extensionVersion - Installed version reported by the manifest.
+ *
  * @returns Minimal About settings content.
  */
 export function AboutSettingsSection(props: {
@@ -345,6 +361,10 @@ export function AboutSettingsSection(props: {
  * Accessible provider selection cards.
  *
  * @param props - Provider list, active id, and selection callback.
+ * @param props.providers - Available choices in display order.
+ * @param props.activeProviderId - Provider currently marked as selected.
+ * @param props.onProviderChange - Applies a newly selected provider.
+ *
  * @returns Provider choice card group.
  */
 export function ProviderChoiceCards(props: {
@@ -427,14 +447,15 @@ export function ProviderChoiceCards(props: {
  * Detects errors where retrying `sendMessage` after SW wake-up may succeed.
  *
  * @param err - Error from `runtime.sendMessage`
+ *
  * @returns Whether another attempt may help (cold MV3 service worker).
  */
 export function isTransientSendMessageFailure(err: unknown): boolean {
     const msg = getErrorMessage(err).toLowerCase();
     return (
-        msg.includes('receiving end does not exist') ||
-        msg.includes('could not establish connection') ||
-        msg.includes('extension context invalidated')
+        msg.includes('receiving end does not exist')
+        || msg.includes('could not establish connection')
+        || msg.includes('extension context invalidated')
     );
 }
 
@@ -458,8 +479,8 @@ export async function sendGetOpenRouterConfigWithRetry(): Promise<unknown> {
         } catch (e) {
             lastErr = e;
             if (
-                !isTransientSendMessageFailure(e) ||
-                attempt === maxAttempts - 1
+                !isTransientSendMessageFailure(e)
+                || attempt === maxAttempts - 1
             ) {
                 throw new Error(getErrorMessage(e), { cause: e });
             }
@@ -475,10 +496,12 @@ export async function sendGetOpenRouterConfigWithRetry(): Promise<unknown> {
 }
 
 // FIXME use valibot at the options↔background boundary; document in AGENTS.md.
+
 /**
  * Narrows GET_OPENROUTER_CONFIG responses to the success payload shape.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Parsed success payload, or `null` if shape is unusable
  */
 export function parseGetOpenRouterConfigOk(
@@ -520,6 +543,7 @@ export function parseGetOpenRouterConfigOk(
  * Narrows GET_ACTIVE_PROVIDER responses to the success payload shape.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Parsed active provider payload, or `null` if shape is unusable
  */
 export function parseGetActiveProviderOk(
@@ -549,6 +573,7 @@ export function parseGetActiveProviderOk(
  * Narrows GET_PROVIDER_LIST responses to the success payload shape.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Parsed provider list payload, or `null` if shape is unusable
  */
 export function parseGetProviderListOk(
@@ -572,9 +597,9 @@ export function parseGetProviderListOk(
         const displayName: unknown = Reflect.get(item, 'displayName');
         const availability: unknown = Reflect.get(item, 'availability');
         if (
-            typeof id !== 'string' ||
-            typeof displayName !== 'string' ||
-            typeof availability !== 'string'
+            typeof id !== 'string'
+            || typeof displayName !== 'string'
+            || typeof availability !== 'string'
         ) {
             return [];
         }
@@ -596,16 +621,17 @@ export function parseGetProviderListOk(
  * Type guard for successful SET_OPENROUTER_CONFIG responses.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Whether the payload is a successful OpenRouter SET response
  */
 export function isSetOpenRouterOk(
     res: unknown,
 ): res is Extract<SetOpenRouterConfigResponse, { ok: true }> {
     return (
-        typeof res === 'object' &&
-        res !== null &&
-        'ok' in res &&
-        (res as { ok: boolean }).ok === true
+        typeof res === 'object'
+        && res !== null
+        && 'ok' in res
+        && (res as { ok: boolean }).ok === true
     );
 }
 
@@ -613,18 +639,19 @@ export function isSetOpenRouterOk(
  * Type guard for successful custom model add/remove responses.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Whether the payload is a successful add/remove custom model response
  */
 export function isMutateOpenRouterCustomModelOk(
     res: unknown,
 ): res is Extract<MutateOpenRouterCustomModelResponse, { ok: true }> {
     return (
-        typeof res === 'object' &&
-        res !== null &&
-        'ok' in res &&
-        (res as { ok: boolean }).ok === true &&
-        'customModels' in res &&
-        Array.isArray((res as { customModels: unknown }).customModels)
+        typeof res === 'object'
+        && res !== null
+        && 'ok' in res
+        && (res as { ok: boolean }).ok === true
+        && 'customModels' in res
+        && Array.isArray((res as { customModels: unknown }).customModels)
     );
 }
 
@@ -632,51 +659,51 @@ export function isMutateOpenRouterCustomModelOk(
  * Type guard for successful VALIDATE_OPENROUTER_MODEL responses.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Whether the payload is a successful validation response
  */
 export function isValidateOpenRouterModelOk(
     res: unknown,
 ): res is Extract<ValidateOpenRouterModelResponse, { ok: true }> {
     return (
-        typeof res === 'object' &&
-        res !== null &&
-        'ok' in res &&
-        (res as { ok: boolean }).ok === true &&
-        'valid' in res &&
-        typeof (res as { valid: unknown }).valid === 'boolean'
+        typeof res === 'object'
+        && res !== null
+        && 'ok' in res
+        && (res as { ok: boolean }).ok === true
+        && 'valid' in res
+        && typeof (res as { valid: unknown }).valid === 'boolean'
     );
 }
 
 /**
- * Options page root; not instantiable.
+ * A failed availability check leaves the local status unknown.
+ *
+ * @returns Validated browser readiness, or null without a usable reply.
  */
-export class Options {
-    /**
-     * Mounts the options React app under `#root`.
-     *
-     * @returns Promise resolving after i18n init and render
-     */
-    static async init(): Promise<void> {
-        await i18n.init();
-        const rootEl = document.getElementById('root');
-        if (!rootEl) {
-            throw new Error('Missing #root');
-        }
-
-        createRoot(rootEl).render(
-            <StrictMode>
-                <MantineProvider
-                    theme={topskipTheme}
-                    defaultColorScheme="auto"
-                    colorSchemeManager={topskipColorSchemeManager}
-                >
-                    <ErrorBoundary>
-                        <OptionsApp />
-                    </ErrorBoundary>
-                </MantineProvider>
-            </StrictMode>,
-        );
+async function readChromeAvailability(): Promise<ProviderAvailabilityMessage | null> {
+    try {
+        const res: unknown = await browser.runtime.sendMessage({
+            type: TOPSKIP_MESSAGE.GET_CHROME_PROMPT_API_STATUS,
+        });
+        const availability = typeof res === 'object' && res !== null && 'availability' in res
+            ? res.availability
+            : undefined;
+        return isProviderAvailability(availability) ? availability : null;
+    } catch {
+        return null;
     }
+}
+
+/**
+ * Read both settings sources together so a partial reply cannot refresh the form.
+ *
+ * @returns The catalog and preference replies, pending validation.
+ */
+async function requestSettings(): Promise<[unknown, unknown]> {
+    return Promise.all([
+        browser.runtime.sendMessage({ type: TOPSKIP_MESSAGE.GET_MODEL_SETTINGS }),
+        browser.runtime.sendMessage({ type: TOPSKIP_MESSAGE.GET_PREFS }),
+    ]);
 }
 
 /**
@@ -688,7 +715,6 @@ export class Options {
 function OptionsApp(): ReactElement {
     const extensionVersion = browser.runtime.getManifest().version;
     const { setColorScheme } = useMantineColorScheme();
-    const [, setLoading] = useState(true);
     const [theme, setTheme] = useState<ThemePreference>(
         THEME_PREFERENCE.System,
     );
@@ -696,8 +722,7 @@ function OptionsApp(): ReactElement {
     const [themeFeedback, setThemeFeedback] = useState<
         'saved' | 'error' | null
     >(null);
-    const [chromeAvailability, setChromeAvailability] =
-        useState<ProviderAvailabilityMessage | null>(null);
+    const [chromeAvailability, setChromeAvailability] = useState<ProviderAvailabilityMessage | null>(null);
     const [chromeDownloadBusy, setChromeDownloadBusy] = useState(false);
     const [activeModelId, setActiveModelId] = useState('');
     const [analysisMode, setAnalysisMode] = useState<AnalysisMode>(
@@ -713,8 +738,7 @@ function OptionsApp(): ReactElement {
     const [connectionDrafts, setConnectionDrafts] = useState<
         Record<ConnectionProviderId, string>
     >({ openrouter: '', openai: '' });
-    const [busyProviderId, setBusyProviderId] =
-        useState<ConnectionProviderId | null>(null);
+    const [busyProviderId, setBusyProviderId] = useState<ConnectionProviderId | null>(null);
     const [testStates, setTestStates] = useState<
         Partial<Record<ConnectionProviderId, ConnectionTestState>>
     >({});
@@ -725,9 +749,8 @@ function OptionsApp(): ReactElement {
     const [error, setError] = useState<string | null>(null);
     const [activeSection, setActiveSection] = useState<OptionsSection>(
         // Read once on load; the page never writes the hash back.
-        () =>
-            parseOptionsSectionHash(window.location.hash) ??
-            DEFAULT_OPTIONS_SECTION,
+        () => parseOptionsSectionHash(window.location.hash)
+            ?? DEFAULT_OPTIONS_SECTION,
     );
 
     useEffect(() => {
@@ -735,75 +758,43 @@ function OptionsApp(): ReactElement {
     }, [setColorScheme, theme]);
 
     const activeModel = models.find((model) => model.id === activeModelId);
-    const usesChromeModel =
-        analysisMode === ANALYSIS_MODE.Byok &&
-        activeModel?.providerId === PROVIDER_ID.ChromePromptApi;
-
-    const refreshChromeAvailability = useCallback(async (): Promise<void> => {
-        try {
-            const res: unknown = await browser.runtime.sendMessage({
-                type: TOPSKIP_MESSAGE.GET_CHROME_PROMPT_API_STATUS,
-            });
-            const availability: unknown =
-                typeof res === 'object' && res !== null
-                    ? Reflect.get(res, 'availability')
-                    : undefined;
-            setChromeAvailability(
-                isProviderAvailability(availability) ? availability : null,
-            );
-        } catch {
-            setChromeAvailability(null);
-        }
-    }, []);
+    const usesChromeModel = analysisMode === ANALYSIS_MODE.Byok
+        && activeModel?.providerId === PROVIDER_ID.ChromePromptApi;
 
     useEffect(() => {
-        if (!usesChromeModel) {
-            return;
+        if (usesChromeModel) {
+            void readChromeAvailability().then(setChromeAvailability);
         }
-        // The Chrome model card mirrors the background's readiness check.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void refreshChromeAvailability();
-    }, [refreshChromeAvailability, usesChromeModel]);
+    }, [usesChromeModel]);
 
     // Only the selected model's provider needs a key, so settings show that
     // one connection instead of every provider's.
     const activeConnection = activeModel?.requiresConnection
         ? connections.find(
-                (entry) => entry.providerId === activeModel.providerId,
-            )
+            (entry) => entry.providerId === activeModel.providerId,
+        )
         : undefined;
 
-    const load = useCallback(async (): Promise<boolean> => {
-        setLoading(true);
-        setError(null);
-        const safeLoadError = translator.getMessage(
-            'options_error_load_failed',
-        );
-        try {
-            const [res, prefsRes]: [unknown, unknown] = await Promise.all([
-                browser.runtime.sendMessage({
-                    type: TOPSKIP_MESSAGE.GET_MODEL_SETTINGS,
-                }),
-                browser.runtime.sendMessage({
-                    type: TOPSKIP_MESSAGE.GET_PREFS,
-                }),
-            ]);
+    const loadSettings = useCallback((): Promise<boolean> => {
+        const onFailure = (): false => {
+            setError(translator.getMessage('options_error_load_failed'));
+            return false;
+        };
+        return requestSettings().then(([res, prefsRes]) => {
             if (
-                typeof res !== 'object' ||
-                res === null ||
-                Reflect.get(res, 'ok') !== true
+                typeof res !== 'object'
+                || res === null
+                || Reflect.get(res, 'ok') !== true
             ) {
-                setError(safeLoadError);
-                return false;
+                return onFailure();
             }
             const data = res as Extract<GetModelSettingsResponse, { ok: true }>;
             if (
-                typeof prefsRes !== 'object' ||
-                prefsRes === null ||
-                Reflect.get(prefsRes, 'ok') !== true
+                typeof prefsRes !== 'object'
+                || prefsRes === null
+                || Reflect.get(prefsRes, 'ok') !== true
             ) {
-                setError(safeLoadError);
-                return false;
+                return onFailure();
             }
             const prefsData = prefsRes as Extract<
                 GetPrefsResponse,
@@ -816,19 +807,17 @@ function OptionsApp(): ReactElement {
             setConnections(data.connections);
             setCustomModels(data.customOpenRouterModels);
             return true;
-        } catch {
-            setError(safeLoadError);
-            return false;
-        } finally {
-            setLoading(false);
-        }
+        }).catch(onFailure);
     }, []);
 
     useEffect(() => {
-        // Initial background synchronization intentionally owns loading state.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        void load();
-    }, [load]);
+        void loadSettings();
+    }, [loadSettings]);
+
+    const reloadSettings = useCallback((): Promise<boolean> => {
+        setError(null);
+        return loadSettings();
+    }, [loadSettings]);
 
     const onAnalysisModeChange = async (
         nextMode: AnalysisMode,
@@ -846,21 +835,20 @@ function OptionsApp(): ReactElement {
                 analysisMode: nextMode,
             });
             if (
-                typeof res !== 'object' ||
-                res === null ||
-                Reflect.get(res, 'ok') !== true
+                typeof res !== 'object'
+                || res === null
+                || Reflect.get(res, 'ok') !== true
             ) {
-                const rawError: unknown =
-                    typeof res === 'object' && res !== null
-                        ? Reflect.get(res, 'error')
-                        : undefined;
+                const rawError: unknown = typeof res === 'object' && res !== null
+                    ? Reflect.get(res, 'error')
+                    : undefined;
                 setAnalysisMode(previousMode);
                 setError(
                     typeof rawError === 'string'
                         ? rawError
                         : translator.getMessage(
-                                'options_analysis_mode_save_error',
-                            ),
+                            'options_analysis_mode_save_error',
+                        ),
                 );
                 return;
             }
@@ -878,13 +866,13 @@ function OptionsApp(): ReactElement {
         const port = browser.runtime.connect({ name: PREFS_PORT_NAME });
         port.onMessage.addListener((msg: unknown) => {
             if (isPrefsPortMessage(msg)) {
-                void load();
+                void reloadSettings();
             }
         });
         return () => {
             port.disconnect();
         };
-    }, [load]);
+    }, [reloadSettings]);
 
     const onThemeChange = async (nextTheme: ThemePreference): Promise<void> => {
         if (themeSaving || nextTheme === theme) {
@@ -899,10 +887,9 @@ function OptionsApp(): ReactElement {
                 type: TOPSKIP_MESSAGE.SET_THEME,
                 theme: nextTheme,
             });
-            const saved =
-                typeof res === 'object' &&
-                res !== null &&
-                Reflect.get(res, 'ok') === true;
+            const saved = typeof res === 'object'
+                && res !== null
+                && Reflect.get(res, 'ok') === true;
             if (!saved) {
                 setTheme(previousTheme);
             }
@@ -925,7 +912,7 @@ function OptionsApp(): ReactElement {
             // The refreshed status below shows whether the download started.
         } finally {
             setChromeDownloadBusy(false);
-            await refreshChromeAvailability();
+            setChromeAvailability(await readChromeAvailability());
         }
     };
 
@@ -939,14 +926,13 @@ function OptionsApp(): ReactElement {
                 modelId,
             });
             if (
-                typeof res !== 'object' ||
-                res === null ||
-                Reflect.get(res, 'ok') !== true
+                typeof res !== 'object'
+                || res === null
+                || Reflect.get(res, 'ok') !== true
             ) {
-                const rawError: unknown =
-                    typeof res === 'object' && res !== null
-                        ? Reflect.get(res, 'error')
-                        : null;
+                const rawError: unknown = typeof res === 'object' && res !== null
+                    ? Reflect.get(res, 'error')
+                    : null;
                 setActiveModelId(previousModelId);
                 setError(
                     typeof rawError === 'string'
@@ -955,7 +941,7 @@ function OptionsApp(): ReactElement {
                 );
                 return;
             }
-            await load();
+            await reloadSettings();
         } catch (e) {
             setActiveModelId(previousModelId);
             setError(getErrorMessage(e));
@@ -985,14 +971,13 @@ function OptionsApp(): ReactElement {
                 apiKey: connectionDrafts[providerId],
             });
             if (
-                typeof res !== 'object' ||
-                res === null ||
-                Reflect.get(res, 'ok') !== true
+                typeof res !== 'object'
+                || res === null
+                || Reflect.get(res, 'ok') !== true
             ) {
-                const rawError: unknown =
-                    typeof res === 'object' && res !== null
-                        ? Reflect.get(res, 'error')
-                        : null;
+                const rawError: unknown = typeof res === 'object' && res !== null
+                    ? Reflect.get(res, 'error')
+                    : null;
                 setError(
                     typeof rawError === 'string'
                         ? rawError
@@ -1008,21 +993,16 @@ function OptionsApp(): ReactElement {
                 ...current,
                 [providerId]: '',
             }));
-            setConnections((current) =>
-                current.map((entry) =>
-                    entry.providerId === providerId
-                        ? {
-                                ...entry,
-                                apiKeyMasked: saved.apiKeyMasked,
-                                status:
-                                  saved.apiKeyMasked === null
-                                      ? 'missing'
-                                      : 'saved',
-                            }
-                        : entry,
-                ),
-            );
-            await load();
+            setConnections((current) => current.map((entry) => (entry.providerId === providerId
+                ? {
+                    ...entry,
+                    apiKeyMasked: saved.apiKeyMasked,
+                    status: saved.apiKeyMasked === null
+                        ? CONNECTION_STATUS.Missing
+                        : CONNECTION_STATUS.Saved,
+                }
+                : entry)));
+            await reloadSettings();
         } catch (e) {
             setError(getErrorMessage(e));
         } finally {
@@ -1039,25 +1019,23 @@ function OptionsApp(): ReactElement {
         return {
             providerId,
             hasCredential:
-                connection?.status === CONNECTION_STATUS.Saved ||
-                connectionDrafts[providerId].trim().length > 0,
+                connection?.status === CONNECTION_STATUS.Saved
+                || connectionDrafts[providerId].trim().length > 0,
             hostAccessStatus:
-                connection?.hostAccessStatus ??
-                PROVIDER_HOST_ACCESS_STATUS.Missing,
+                connection?.hostAccessStatus
+                ?? PROVIDER_HOST_ACCESS_STATUS.Missing,
         };
     };
 
-    const createHostAccessActionEffects =
-        (): ProviderHostAccessActionEffects => ({
-            request: (providerId) =>
-                ProviderHostAccessRequest.request(providerId),
-            reload: load,
-            sendTest: (providerId) =>
-                browser.runtime.sendMessage({
-                    type: TOPSKIP_MESSAGE.TEST_CONNECTION_KEY,
-                    providerId,
-                    apiKey: connectionDrafts[providerId],
-                }),
+    const createHostAccessActionEffects = (): ProviderHostAccessActionEffects => {
+        return {
+            request: (providerId) => ProviderHostAccessRequest.request(providerId),
+            reload: reloadSettings,
+            sendTest: (providerId) => browser.runtime.sendMessage({
+                type: TOPSKIP_MESSAGE.TEST_CONNECTION_KEY,
+                providerId,
+                apiKey: connectionDrafts[providerId],
+            }),
             showKeyRequired: (providerId) => {
                 setTestStates((current) => ({
                     ...current,
@@ -1067,11 +1045,10 @@ function OptionsApp(): ReactElement {
                 }));
             },
             showRequestOutcome: (providerId, outcome) => {
-                const kind =
-                    outcome ===
-                    PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Denied
-                        ? 'access_denied'
-                        : 'access_request_failed';
+                const kind = outcome
+                        === PROVIDER_HOST_ACCESS_REQUEST_OUTCOME.Denied
+                    ? 'access_denied'
+                    : 'access_request_failed';
                 setTestStates((current) => ({
                     ...current,
                     [providerId]: { kind },
@@ -1111,19 +1088,15 @@ function OptionsApp(): ReactElement {
                 }));
             },
             markAccessMissing: (providerId) => {
-                setConnections((current) =>
-                    current.map((entry) =>
-                        entry.providerId === providerId
-                            ? {
-                                    ...entry,
-                                    hostAccessStatus:
-                                        PROVIDER_HOST_ACCESS_STATUS.Missing,
-                                }
-                            : entry,
-                    ),
-                );
+                setConnections((current) => current.map((entry) => (entry.providerId === providerId
+                    ? {
+                        ...entry,
+                        hostAccessStatus: PROVIDER_HOST_ACCESS_STATUS.Missing,
+                    }
+                    : entry)));
             },
-        });
+        };
+    };
 
     const onGrantHostAccess = (
         providerId: ConnectionProviderId,
@@ -1159,8 +1132,8 @@ function OptionsApp(): ReactElement {
             }
             if (!validationRes.valid) {
                 setAddModelError(
-                    validationRes.error ??
-                        translator.getMessage('options_error_add_model'),
+                    validationRes.error
+                        ?? translator.getMessage('options_error_add_model'),
                 );
                 return;
             }
@@ -1198,7 +1171,7 @@ function OptionsApp(): ReactElement {
                 setError(translator.getMessage('options_error_remove_model'));
                 return;
             }
-            await load();
+            await reloadSettings();
         } catch (e) {
             setError(getErrorMessage(e));
         } finally {
@@ -1271,8 +1244,8 @@ function OptionsApp(): ReactElement {
                                             ]
                                         }
                                         busy={
-                                            busyProviderId ===
-                                            activeConnection.providerId
+                                            busyProviderId
+                                            === activeConnection.providerId
                                         }
                                         testState={
                                             testStates[
@@ -1350,4 +1323,36 @@ function OptionsApp(): ReactElement {
             </main>
         </div>
     );
+}
+
+/**
+ * Options page root; not instantiable.
+ */
+export class Options {
+    /**
+     * Mounts the options React app under `#root`.
+     *
+     * @returns Promise resolving after i18n init and render
+     */
+    static async init(): Promise<void> {
+        await i18n.init();
+        const rootEl = document.getElementById('root');
+        if (!rootEl) {
+            throw new Error('Missing #root');
+        }
+
+        createRoot(rootEl).render(
+            <StrictMode>
+                <MantineProvider
+                    theme={topskipTheme}
+                    defaultColorScheme="auto"
+                    colorSchemeManager={topskipColorSchemeManager}
+                >
+                    <ErrorBoundary>
+                        <OptionsApp />
+                    </ErrorBoundary>
+                </MantineProvider>
+            </StrictMode>,
+        );
+    }
 }

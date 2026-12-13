@@ -75,7 +75,7 @@ describe('locale text budgets', () => {
 });
 
 /**
- * Plural-form counts @adguard/translate expects per locale; a wrong count
+ * Plural-form counts `@adguard/translate` expects per locale; a wrong count
  * makes `getPlural` throw and blanks the popup.
  */
 const PLURAL_FORM_COUNT: Record<string, number> = {

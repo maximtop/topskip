@@ -1,9 +1,14 @@
+/**
+ * @file Local analysis availability and download controls.
+ */
+
 import { Button } from '@mantine/core';
-import type { ReactElement } from 'react';
 
 import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import { translator } from '@/shared/i18n/translator';
+
 import type { ProviderAvailabilityMessage } from '@/shared/messages';
+import type { ReactElement } from 'react';
 
 /**
  * Status line per Chrome model readiness; the popup links here for every
@@ -20,6 +25,10 @@ const CHROME_MODEL_STATUS_KEY: Record<ProviderAvailabilityMessage, string> = {
  * Local Chrome model card shown when the active BYOK model runs in Chrome.
  *
  * @param props - Model readiness and the download trigger.
+ * @param props.availability - Latest availability reported by the browser.
+ * @param props.downloadBusy - Prevents a second download request while one is pending.
+ * @param props.onDownload - Starts the download from a user gesture.
+ *
  * @returns Browser model card.
  */
 export function ChromeModelPanel(props: {

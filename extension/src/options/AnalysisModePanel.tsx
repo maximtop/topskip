@@ -1,17 +1,28 @@
-import type { ReactElement } from 'react';
+/**
+ * @file Analysis route selection and server processing details.
+ */
 
 import { ChoiceGroup } from '@/options/ChoiceGroup';
 import { ANALYSIS_MODE, type AnalysisMode } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
 
+import type { ReactElement } from 'react';
+
 /**
  * Analysis mode selector state supplied by the options container.
  */
-type AnalysisModePanelProps = {
+interface AnalysisModePanelProps {
+    /**
+     * Currently persisted analysis route.
+     */
     value: AnalysisMode;
+
+    /**
+     * Prevents overlapping writes during a mode change.
+     */
     disabled: boolean;
     onChange(value: AnalysisMode): void;
-};
+}
 
 /**
  * Makes the server route explicit and keeps privacy-sensitive BYOK intentional.
@@ -19,6 +30,7 @@ type AnalysisModePanelProps = {
  * popup and settings name the same choice the same way.
  *
  * @param props - Selected route, save state, and mutation callback.
+ *
  * @returns Localized analysis mode selector and route disclosure.
  */
 export function AnalysisModePanel(props: AnalysisModePanelProps): ReactElement {

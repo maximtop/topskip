@@ -3102,16 +3102,11 @@ test.describe('TopSkip extension', () => {
                 const sizes = [
                     ...document.querySelectorAll('[data-testid="popup-shell"] *'),
                 ]
-                    .filter((element) =>
-                        [...element.childNodes].some(
-                            (node) =>
-                                node.nodeType === Node.TEXT_NODE &&
-                                (node.textContent ?? '').trim().length > 0,
-                        ),
-                    )
-                    .map((element) =>
-                        Number.parseFloat(getComputedStyle(element).fontSize),
-                    );
+                    .filter((element) => [...element.childNodes].some(
+                        (node) => node.nodeType === Node.TEXT_NODE
+                                && (node.textContent ?? '').trim().length > 0,
+                    ))
+                    .map((element) => Number.parseFloat(getComputedStyle(element).fontSize));
                 return Math.min(...sizes);
             });
             expect(smallestFontPx).toBeGreaterThanOrEqual(12);

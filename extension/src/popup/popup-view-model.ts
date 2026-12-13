@@ -1,3 +1,7 @@
+/**
+ * @file Derive localized toolbar content from preferences, detection and playback.
+ */
+
 import { DEFAULT_PROMO_BLOCK_DURATION_SEC } from '@topskip/common/promo-block';
 import {
     PROMO_DETECTION_STATUS,
@@ -77,8 +81,7 @@ export const POPUP_TRACK_MODE = {
 /**
  * Track drawing mode.
  */
-export type PopupTrackMode =
-    (typeof POPUP_TRACK_MODE)[keyof typeof POPUP_TRACK_MODE];
+export type PopupTrackMode = (typeof POPUP_TRACK_MODE)[keyof typeof POPUP_TRACK_MODE];
 
 /**
  * User actions the popup can offer under the status line.
@@ -98,101 +101,277 @@ export type PopupActionKind = (typeof POPUP_ACTION)[keyof typeof POPUP_ACTION];
 /**
  * One action link with its localized label.
  */
-export type PopupAction = {
+export interface PopupAction {
+    /**
+     * Operation to dispatch on activation.
+     */
     kind: PopupActionKind;
+
+    /**
+     * Localized action text.
+     */
     label: string;
-};
+}
 
 /**
  * One sponsor segment placed on the track, in seconds.
  */
-export type PopupTrackSegment = {
+export interface PopupTrackSegment {
+    /**
+     * Inclusive start on the video clock.
+     */
     startSec: number;
+
+    /**
+     * End used for both the mark and the duration label.
+     */
     endSec: number;
-};
+}
 
 /**
  * Track geometry: segment marks, the real duration and the playhead.
  * `durationSec` is `null` until YouTube or the analysis reports one, and the
  * playhead is `null` while the player position is unknown.
  */
-export type PopupTrack = {
+export interface PopupTrack {
+    /**
+     * Rendering style for the current detection phase.
+     */
     mode: PopupTrackMode;
+
+    /**
+     * Best available video length in seconds.
+     */
     durationSec: number | null;
+
+    /**
+     * Playhead time for this video, when known.
+     */
     positionSec: number | null;
+
+    /**
+     * Marks in chronological order.
+     */
     segments: PopupTrackSegment[];
-};
+}
 
 /**
  * One row of the sponsor segment list.
  */
-export type PopupSegmentRow = {
+export interface PopupSegmentRow {
+    /**
+     * Row identity across playback updates.
+     */
     key: string;
+
+    /**
+     * Localized segment number.
+     */
     title: string;
+
+    /**
+     * Start and end timecodes for the list.
+     */
     rangeLabel: string;
+
+    /**
+     * Localized length of this segment.
+     */
     durationLabel: string;
-};
+}
 
 /**
  * Fully resolved popup content consumed by the React tree.
  */
-export type PopupViewModel = {
+export interface PopupViewModel {
+    /**
+     * Screen selected by the status rules.
+     */
     state: PopupState;
+
+    /**
+     * Primary status text.
+     */
     headline: string;
+
+    /**
+     * Explanation beneath the headline.
+     */
     sub: string;
+
+    /**
+     * Additional guidance such as a partial coverage warning.
+     */
     note: string | null;
+
+    /**
+     * Warning displayed while retaining a previous result.
+     */
     staleNote: string | null;
+
+    /**
+     * Timeline geometry when a video is available.
+     */
     track: PopupTrack | null;
+
+    /**
+     * Rows shown for a successful detection.
+     */
     segments: PopupSegmentRow[];
+
+    /**
+     * Actions in display order for this screen.
+     */
     actions: PopupAction[];
+
+    /**
+     * Short analysis route shown in the footer.
+     */
     routeLabel: string;
+
+    /**
+     * Full route details for the tooltip.
+     */
     routeTitle: string;
+
+    /**
+     * Accessible name for the logging link when logging is on.
+     */
     debugLoggingLabel: string | null;
-};
+}
 
 /**
  * Saved-key and host-grant state of the provider behind the active BYOK
  * model; `null` when the model needs no connection.
  */
-export type ActiveConnectionState = {
+export interface ActiveConnectionState {
+    /**
+     * Whether the provider has a saved key.
+     */
     status: ConnectionStatus;
+
+    /**
+     * Browser grant independent of the saved key.
+     */
     hostAccessStatus: ProviderHostAccessStatus;
+
+    /**
+     * Host named in the permission prompt.
+     */
     hostLabel: string;
-};
+}
 
 /**
  * Inputs needed to derive the popup screen. `debugLoggingEnabled` is `null`
  * while the background status is unknown.
  */
-export type PopupViewModelArgs = {
+export interface PopupViewModelArgs {
+    /**
+     * Whether the switch reflects a background read.
+     */
     prefsLoaded: boolean;
+
+    /**
+     * Whether the first detection read has completed.
+     */
     detectionLoaded: boolean;
+
+    /**
+     * User preference controlling automatic skipping.
+     */
     enabled: boolean;
+
+    /**
+     * Route selected in settings.
+     */
     analysisMode: AnalysisMode;
+
+    /**
+     * Latest result for the active tab, if any.
+     */
     detectionState: PromoDetectionStatePayload | null;
+
+    /**
+     * Failure of the latest preferences read.
+     */
     prefsError: string | null;
+
+    /**
+     * Failure of the latest detection read.
+     */
     detectionError: string | null;
+
+    /**
+     * Whether an earlier result is still displayed after a failed read.
+     */
     detectionStale: boolean;
+
+    /**
+     * Identifier used for provider-specific setup checks.
+     */
     providerId: string;
+
+    /**
+     * Provider label shared with settings.
+     */
     providerDisplayName: string;
+
+    /**
+     * Selected entry included in the route tooltip.
+     */
     modelDisplayName: string;
+
+    /**
+     * Local availability when using browser analysis.
+     */
     chromeModelAvailability: ProviderAvailabilityMessage | null;
+
+    /**
+     * Key and access state for the selected remote provider.
+     */
     activeConnection: ActiveConnectionState | null;
+
+    /**
+     * Last known logging switch value, or null before the first reply.
+     */
     debugLoggingEnabled: boolean | null;
+
+    /**
+     * Current tab clock and video identity, if available.
+     */
     playback: PlaybackPositionResponse | null;
-};
+}
 
 /**
  * Static copy and layout for one popup state. Keys stay literal so the
  * unused-locale check can see them.
  */
-type PopupStateLayout = {
+interface PopupStateLayout {
+    /**
+     * Catalog key for the main status.
+     */
     headlineKey: string;
+
+    /**
+     * Catalog key for the explanation.
+     */
     subKey: string;
+
+    /**
+     * Optional guidance for this screen.
+     */
     noteKey: string | null;
+
+    /**
+     * Drawing mode, or null for screens without a timeline.
+     */
     track: PopupTrackMode | null;
+
+    /**
+     * Operations offered in display order.
+     */
     actions: PopupActionKind[];
-};
+}
 
 const POPUP_STATE_LAYOUT: Record<PopupState, PopupStateLayout> = {
     [POPUP_STATE.Loading]: {
@@ -377,23 +556,39 @@ const CHROME_AVAILABILITY_STATE: Partial<
 /**
  * Classified screen plus the extra copy inputs some states need.
  */
-type PopupClassification = {
+interface PopupClassification {
+    /**
+     * Screen selected before resolving localized copy.
+     */
     state: PopupState;
+
+    /**
+     * Optional explanation overriding the layout default.
+     */
     subKey?: string;
+
+    /**
+     * Substitutions for the localized status.
+     */
     params?: Record<string, string>;
+
+    /**
+     * Label for a reportable failure, omitted when reporting is unavailable.
+     */
     reportLabelKey?: string;
-};
+}
 
 /**
  * Whether the snapshot comes from the Server route rather than local BYOK.
  *
  * @param state - Detection snapshot for the active tab.
+ *
  * @returns `true` for Server and exact-cache sources.
  */
 function isServerSource(state: PromoDetectionStatePayload): boolean {
     return (
-        state.source !== undefined &&
-        state.source !== PROMO_DETECTION_SOURCE.LocalProvider
+        state.source !== undefined
+        && state.source !== PROMO_DETECTION_SOURCE.LocalProvider
     );
 }
 
@@ -401,6 +596,7 @@ function isServerSource(state: PromoDetectionStatePayload): boolean {
  * End of a block; blocks without a usable end span the shared default.
  *
  * @param block - Promo block from the analysis.
+ *
  * @returns End time in seconds.
  */
 export function getPromoBlockEndSec(block: PromoBlock): number {
@@ -417,6 +613,7 @@ export function getPromoBlockEndSec(block: PromoBlock): number {
  * the new video's track.
  *
  * @param args - Detection snapshot and the live player position.
+ *
  * @returns Snapshot for the current video, or `null` when it is stale.
  */
 function currentDetection(
@@ -438,6 +635,7 @@ function currentDetection(
  * They are shown even without a video so the user can fix them up front.
  *
  * @param args - Current preferences and provider readiness.
+ *
  * @returns Setup state, or `null` when BYOK is ready or not selected.
  */
 function classifyByokSetup(
@@ -446,11 +644,11 @@ function classifyByokSetup(
     if (args.analysisMode !== ANALYSIS_MODE.Byok) {
         return null;
     }
-    const provider = args.providerDisplayName.trim() ||
-        translator.getMessage('popup_route_byok');
+    const provider = args.providerDisplayName.trim()
+        || translator.getMessage('popup_route_byok');
     if (
-        args.providerId === PROVIDER_ID.ChromePromptApi &&
-        args.chromeModelAvailability !== null
+        args.providerId === PROVIDER_ID.ChromePromptApi
+        && args.chromeModelAvailability !== null
     ) {
         const state = CHROME_AVAILABILITY_STATE[args.chromeModelAvailability];
         return state === undefined ? null : { state };
@@ -475,6 +673,7 @@ function classifyByokSetup(
  * Maps a typed Server failure to its screen and report link.
  *
  * @param state - Snapshot carrying `serverFailure`.
+ *
  * @returns Classified failure screen.
  */
 function classifyServerFailureState(
@@ -489,14 +688,13 @@ function classifyServerFailureState(
     const reportAction = getServerFailureReportAction(failure.code);
     const classification: PopupClassification = { state: popupState };
     if (reportAction !== SERVER_FAILURE_REPORT_ACTION.None) {
-        classification.reportLabelKey =
-            reportAction === SERVER_FAILURE_REPORT_ACTION.Primary
-                ? 'popup_server_report_primary'
-                : 'popup_server_report_secondary';
+        classification.reportLabelKey = reportAction === SERVER_FAILURE_REPORT_ACTION.Primary
+            ? 'popup_server_report_primary'
+            : 'popup_server_report_secondary';
     }
     if (
-        popupState === POPUP_STATE.ServerBusy &&
-        failure.retryAfterSec !== undefined
+        popupState === POPUP_STATE.ServerBusy
+        && failure.retryAfterSec !== undefined
     ) {
         classification.subKey = 'popup_server_busy_retry_after';
         classification.params = { seconds: String(failure.retryAfterSec) };
@@ -509,7 +707,10 @@ function classifyServerFailureState(
  *
  * @param args - Popup inputs (used for setup fallbacks).
  * @param state - Snapshot for the current video.
+ *
  * @returns Classified screen.
+ *
+ * @throws {Error} When a new detection status has no corresponding screen.
  */
 function classifyDetection(
     args: PopupViewModelArgs,
@@ -523,8 +724,8 @@ function classifyDetection(
         case PROMO_DETECTION_STATUS.Analyzing:
             return {
                 state:
-                    state.serverAnalysisPhase ===
-                    SERVER_ANALYSIS_PHASE.CaptionAcquisition
+                    state.serverAnalysisPhase
+                    === SERVER_ANALYSIS_PHASE.CaptionAcquisition
                         ? POPUP_STATE.Capturing
                         : POPUP_STATE.Analyzing,
             };
@@ -553,6 +754,8 @@ function classifyDetection(
             return args.analysisMode === ANALYSIS_MODE.Byok
                 ? { state: POPUP_STATE.ByokSetup }
                 : { state: POPUP_STATE.AnalysisUnavailable };
+        default:
+            throw new Error('Unhandled detection status.');
     }
 }
 
@@ -563,6 +766,7 @@ function classifyDetection(
  *
  * @param args - Current preferences, readiness and detection state.
  * @param detection - Snapshot for the current video, if any.
+ *
  * @returns Classified screen.
  */
 function classifyPopupState(
@@ -579,9 +783,8 @@ function classifyPopupState(
         return { state: POPUP_STATE.Paused };
     }
     const byokSetup = classifyByokSetup(args);
-    const setupBlocksResult =
-        detection === null ||
-        detection.status === PROMO_DETECTION_STATUS.NotConfigured;
+    const setupBlocksResult = detection === null
+        || detection.status === PROMO_DETECTION_STATUS.NotConfigured;
     if (byokSetup !== null && setupBlocksResult) {
         return byokSetup;
     }
@@ -600,6 +803,7 @@ function classifyPopupState(
  * Converts blocks into clamped track segments sorted by start.
  *
  * @param blocks - Promo blocks for the current video.
+ *
  * @returns Track segments in seconds.
  */
 function toTrackSegments(blocks: readonly PromoBlock[]): PopupTrackSegment[] {
@@ -616,6 +820,7 @@ function toTrackSegments(blocks: readonly PromoBlock[]): PopupTrackSegment[] {
  * claims more time than the video actually spends in sponsor segments.
  *
  * @param segments - Sorted track segments.
+ *
  * @returns Seconds covered by at least one segment.
  */
 export function getTotalSegmentSeconds(
@@ -639,6 +844,7 @@ export function getTotalSegmentSeconds(
  *
  * @param detection - Snapshot for the current video.
  * @param playback - Live player snapshot for the same tab.
+ *
  * @returns Duration in seconds, or `null` when neither source knows it.
  */
 function resolveDurationSec(
@@ -646,10 +852,9 @@ function resolveDurationSec(
     playback: PlaybackPositionResponse | null,
 ): number | null {
     const fromAnalysis = detection?.durationSec;
-    const analysisKnowsDuration =
-        fromAnalysis !== undefined &&
-        Number.isFinite(fromAnalysis) &&
-        fromAnalysis > 0;
+    const analysisKnowsDuration = fromAnalysis !== undefined
+        && Number.isFinite(fromAnalysis)
+        && fromAnalysis > 0;
     if (analysisKnowsDuration) {
         return fromAnalysis;
     }
@@ -663,6 +868,7 @@ function resolveDurationSec(
  * @param mode - Drawing mode from the state layout.
  * @param detection - Snapshot for the current video.
  * @param playback - Live player snapshot.
+ *
  * @returns Track geometry, or `null` when no video is known.
  */
 function buildTrack(
@@ -698,6 +904,7 @@ function buildTrack(
  * Localized list rows for found segments.
  *
  * @param segments - Sorted track segments.
+ *
  * @returns One row per segment.
  */
 function buildSegmentRows(
@@ -723,6 +930,7 @@ function buildSegmentRows(
  * shows for BYOK, so both pages describe the same choice.
  *
  * @param args - Current preferences and provider metadata.
+ *
  * @returns Visible label and a fuller tooltip.
  */
 function buildRoute(args: PopupViewModelArgs): { label: string; title: string } {
@@ -730,8 +938,8 @@ function buildRoute(args: PopupViewModelArgs): { label: string; title: string } 
         const label = translator.getMessage('popup_route_server');
         return { label, title: label };
     }
-    const label = args.providerDisplayName.trim() ||
-        translator.getMessage('popup_route_byok');
+    const label = args.providerDisplayName.trim()
+        || translator.getMessage('popup_route_byok');
     const title = args.modelDisplayName.trim()
         ? `${label} · ${args.modelDisplayName}`
         : label;
@@ -743,6 +951,7 @@ function buildRoute(args: PopupViewModelArgs): { label: string; title: string } 
  *
  * @param kinds - Actions from the state layout.
  * @param reportLabelKey - Report label for this failure, if reportable.
+ *
  * @returns Actions that can be shown.
  */
 function buildActions(
@@ -770,6 +979,8 @@ function buildActions(
                 return reportLabelKey === undefined
                     ? []
                     : [{ kind, label: translator.getMessage(reportLabelKey) }];
+            default:
+                return [];
         }
     });
 }
@@ -779,6 +990,7 @@ function buildActions(
  * live player position.
  *
  * @param args - Current preferences, readiness, detection and playback.
+ *
  * @returns The resolved view model.
  */
 export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
@@ -788,33 +1000,30 @@ export function buildPopupViewModel(args: PopupViewModelArgs): PopupViewModel {
     const track = layout.track === null
         ? null
         : buildTrack(layout.track, detection, args.playback);
-    const segments =
-        classification.state === POPUP_STATE.Found && track !== null
-            ? track.segments
-            : [];
+    const segments = classification.state === POPUP_STATE.Found && track !== null
+        ? track.segments
+        : [];
     const params = {
         ...classification.params,
         total: formatSecondsAsTimecode(getTotalSegmentSeconds(segments)),
     };
-    const partialCoverage =
-        classification.state === POPUP_STATE.Found &&
-        detection?.partialCoverage === true;
+    const partialCoverage = classification.state === POPUP_STATE.Found
+        && detection?.partialCoverage === true;
     const noteKey = partialCoverage
         ? 'popup_partial_coverage_note'
         : layout.noteKey;
     const route = buildRoute(args);
-    const showStale =
-        args.detectionStale &&
-        args.prefsError === null &&
-        classification.state !== POPUP_STATE.Loading;
+    const showStale = args.detectionStale
+        && args.prefsError === null
+        && classification.state !== POPUP_STATE.Loading;
 
     return {
         state: classification.state,
         headline: segments.length > 0
             // The found headline counts segments, so it needs plural forms.
             ? translator.getPlural(layout.headlineKey, segments.length, {
-                    count: String(segments.length),
-                })
+                count: String(segments.length),
+            })
             : translator.getMessage(layout.headlineKey),
         sub: translator.getMessage(
             classification.subKey ?? layout.subKey,

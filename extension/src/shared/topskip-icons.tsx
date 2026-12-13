@@ -1,17 +1,29 @@
+/**
+ * @file Inline icons shared by settings and the toolbar.
+ */
+
 import type { ReactElement } from 'react';
 
 /**
  * Common dimensions and color accepted by local SVG icons.
  */
-export type TopSkipIconProps = {
+export interface TopSkipIconProps {
+    /**
+     * Width and height in CSS pixels.
+     */
     size: number;
+
+    /**
+     * Optional override for the inherited foreground color.
+     */
     color?: string;
-};
+}
 
 /**
  * Compact check mark for positive statuses.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns Check icon.
  */
 export function CheckIcon(props: TopSkipIconProps): ReactElement {
@@ -37,6 +49,7 @@ export function CheckIcon(props: TopSkipIconProps): ReactElement {
  * Info icon used for About and helper callouts.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns Info icon.
  */
 export function InfoIcon(props: TopSkipIconProps): ReactElement {
@@ -64,6 +77,7 @@ export function InfoIcon(props: TopSkipIconProps): ReactElement {
  * Pencil icon for edit actions.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns Edit icon.
  */
 export function PencilIcon(props: TopSkipIconProps): ReactElement {
@@ -90,6 +104,7 @@ export function PencilIcon(props: TopSkipIconProps): ReactElement {
  * Trash icon for delete actions.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns Delete icon.
  */
 export function TrashIcon(props: TopSkipIconProps): ReactElement {
@@ -119,6 +134,7 @@ export function TrashIcon(props: TopSkipIconProps): ReactElement {
  * X icon for cancel actions.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns Cancel icon.
  */
 export function XIcon(props: TopSkipIconProps): ReactElement {
@@ -145,6 +161,7 @@ export function XIcon(props: TopSkipIconProps): ReactElement {
  * External-link icon for navigation actions.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns External-link icon.
  */
 export function ExternalLinkIcon(props: TopSkipIconProps): ReactElement {
@@ -172,6 +189,7 @@ export function ExternalLinkIcon(props: TopSkipIconProps): ReactElement {
  * Lock icon for local-key storage helper text.
  *
  * @param props - SVG dimensions and optional stroke color.
+ *
  * @returns Lock icon.
  */
 export function LockIcon(props: TopSkipIconProps): ReactElement {

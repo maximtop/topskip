@@ -101,18 +101,18 @@ export class PrefsSyncStorage {
         prefs: UserPreferences,
     ): boolean {
         return (
-            raw !== null &&
-            typeof raw === 'object' &&
-            'enabled' in raw &&
-            'providerId' in raw &&
-            'activeModelId' in raw &&
-            'analysisMode' in raw &&
-            'theme' in raw &&
-            raw.enabled === prefs.enabled &&
-            raw.providerId === prefs.providerId &&
-            raw.activeModelId === prefs.activeModelId &&
-            raw.analysisMode === prefs.analysisMode &&
-            raw.theme === prefs.theme
+            raw !== null
+            && typeof raw === 'object'
+            && 'enabled' in raw
+            && 'providerId' in raw
+            && 'activeModelId' in raw
+            && 'analysisMode' in raw
+            && 'theme' in raw
+            && raw.enabled === prefs.enabled
+            && raw.providerId === prefs.providerId
+            && raw.activeModelId === prefs.activeModelId
+            && raw.analysisMode === prefs.analysisMode
+            && raw.theme === prefs.theme
         );
     }
 

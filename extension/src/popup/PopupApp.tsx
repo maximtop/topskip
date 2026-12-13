@@ -1,9 +1,24 @@
-import { observer } from 'mobx-react-lite';
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Skeleton, useMantineColorScheme } from '@mantine/core';
+/**
+ * @file Toolbar UI and synchronization of detection pushes with polling.
+ */
 
-import { PreferencesStore } from '@/popup/preferences-store';
+import { Skeleton, useMantineColorScheme } from '@mantine/core';
+import { observer } from 'mobx-react-lite';
+import {
+
+    useEffect,
+    useMemo,
+    useState,
+    type ReactElement,
+} from 'react';
+
+import {
+    POPUP_PLAYBACK_POLL_MS,
+    POPUP_STATE_FAILURE_RETRY_MS,
+} from '@/popup/constants';
+import { requestContentScriptReattachWithTimeout } from '@/popup/content-script-reattach-request';
 import { DetectionRefreshGuard } from '@/popup/detection-refresh-guard';
+import { requestDetectionStatusWithTimeout } from '@/popup/detection-status-request';
 import {
     DETECTION_REFRESH_OUTCOME,
     DETECTION_PUSH_ACTION,
@@ -17,21 +32,6 @@ import {
     isDetectionTransportKnown,
     type DetectionTransportState,
 } from '@/popup/detection-transport-state';
-import { getErrorMessage } from '@/shared/error';
-import browser from '@/shared/browser';
-import {
-    TOPSKIP_MESSAGE,
-    pickMessage,
-    type GetDetectionStatusResponse,
-    type PlaybackPositionResponse,
-} from '@/shared/messages';
-import { translator } from '@/shared/i18n/translator';
-import {
-    POPUP_PLAYBACK_POLL_MS,
-    POPUP_STATE_FAILURE_RETRY_MS,
-} from '@/popup/constants';
-import { requestDetectionStatusWithTimeout } from '@/popup/detection-status-request';
-import { requestContentScriptReattachWithTimeout } from '@/popup/content-script-reattach-request';
 import { PopupTabActions } from '@/popup/popup-tab-actions';
 import {
     POPUP_ACTION,
@@ -40,8 +40,18 @@ import {
     type PopupAction,
     type PopupViewModel,
 } from '@/popup/popup-view-model';
+import { PreferencesStore } from '@/popup/preferences-store';
 import { PromoTimeline } from '@/popup/PromoTimeline';
+import browser from '@/shared/browser';
 import { OPTIONS_SECTION } from '@/shared/constants';
+import { getErrorMessage } from '@/shared/error';
+import { translator } from '@/shared/i18n/translator';
+import {
+    TOPSKIP_MESSAGE,
+    pickMessage,
+    type GetDetectionStatusResponse,
+    type PlaybackPositionResponse,
+} from '@/shared/messages';
 import { toMantineColorScheme } from '@/shared/theme';
 
 /**
@@ -59,6 +69,7 @@ const BRAND_ICON_SIZE_PX = 18;
  * flag is mandatory so the popup indicator never renders from a default.
  *
  * @param res - Untyped runtime response
+ *
  * @returns Whether the payload is a successful detection status response
  */
 export function isGetDetectionOk(
@@ -69,10 +80,10 @@ export function isGetDetectionOk(
     }
     const tabId: unknown = Reflect.get(res, 'tabId');
     return (
-        Reflect.get(res, 'ok') === true &&
-        (tabId === null || typeof tabId === 'number') &&
-        'state' in res &&
-        typeof Reflect.get(res, 'debugLoggingEnabled') === 'boolean'
+        Reflect.get(res, 'ok') === true
+        && (tabId === null || typeof tabId === 'number')
+        && 'state' in res
+        && typeof Reflect.get(res, 'debugLoggingEnabled') === 'boolean'
     );
 }
 
@@ -81,6 +92,7 @@ export function isGetDetectionOk(
  *
  * @param action - Action the user picked.
  * @param tabId - Active tab, when the background reported one.
+ *
  * @returns Promise resolved once the action was requested.
  */
 async function runPopupAction(
@@ -105,6 +117,9 @@ async function runPopupAction(
             await browser.runtime.sendMessage({
                 type: TOPSKIP_MESSAGE.OPEN_SERVER_ANALYSIS_ISSUE,
             });
+            break;
+        default:
+            break;
     }
 }
 
@@ -112,6 +127,11 @@ async function runPopupAction(
  * Status lines, sponsor segment list and actions for one popup screen.
  *
  * @param props - Resolved view model plus action wiring.
+ * @param props.view - Resolved copy, timeline and available actions.
+ * @param props.saveError - Failure from saving the enabled preference, if any.
+ * @param props.actionPending - Blocks duplicate actions until the request settles.
+ * @param props.onAction - Dispatches a selected status action.
+ *
  * @returns Popup body content.
  */
 function PopupStatus(props: {
@@ -122,11 +142,10 @@ function PopupStatus(props: {
 }): ReactElement {
     const { view } = props;
     const loading = view.state === POPUP_STATE.Loading;
-    const hasStatusRow =
-        view.note !== null ||
-        view.staleNote !== null ||
-        props.saveError !== null ||
-        view.actions.length > 0;
+    const hasStatusRow = view.note !== null
+        || view.staleNote !== null
+        || props.saveError !== null
+        || view.actions.length > 0;
 
     return (
         <section data-testid="popup-promo-blocks" className="ts-body">
@@ -207,15 +226,16 @@ function PopupStatus(props: {
     );
 }
 
-export const PopupApp = observer(function PopupApp() {
+export const PopupApp = observer(() => {
     const store = useMemo(() => new PreferencesStore(), []);
     const { setColorScheme } = useMantineColorScheme();
     const [prefsError, setPrefsError] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [savingEnabled, setSavingEnabled] = useState(false);
     const [actionPending, setActionPending] = useState(false);
-    const [detectionTransport, setDetectionTransport] =
-        useState<DetectionTransportState>(INITIAL_DETECTION_TRANSPORT_STATE);
+    const [detectionTransport, setDetectionTransport] = useState<DetectionTransportState>(
+        INITIAL_DETECTION_TRANSPORT_STATE,
+    );
     const [playback, setPlayback] = useState<PlaybackPositionResponse | null>(
         null,
     );
@@ -285,6 +305,10 @@ export const PopupApp = observer(function PopupApp() {
             }
         };
 
+        // Timers and queued follow-ups can both start another refresh.
+        let runDetectionRefresh: () => Promise<void>;
+        let refreshDetection: () => void;
+
         const scheduleRefresh = (delayMs: number): void => {
             clearRefreshTimer();
             refreshTimerId = window.setTimeout(() => {
@@ -302,8 +326,8 @@ export const PopupApp = observer(function PopupApp() {
                 return;
             }
             if (
-                completion.applyCompletion &&
-                isDetectionReadCurrent(startedPushRevision, pushRevision)
+                completion.applyCompletion
+                && isDetectionReadCurrent(startedPushRevision, pushRevision)
             ) {
                 applyCompletion();
             }
@@ -312,18 +336,16 @@ export const PopupApp = observer(function PopupApp() {
             }
         };
 
-        const runDetectionRefresh = async (): Promise<void> => {
+        runDetectionRefresh = async (): Promise<void> => {
             const startedPushRevision = pushRevision;
             try {
                 const res = await requestDetectionStatusWithTimeout();
                 handleRefreshCompletion(startedPushRevision, () => {
                     if (!isGetDetectionOk(res)) {
-                        setDetectionTransport((current) =>
-                            applyDetectionTransportFailure(
-                                current,
-                                'Detection status response was invalid.',
-                            ),
-                        );
+                        setDetectionTransport((current) => applyDetectionTransportFailure(
+                            current,
+                            'Detection status response was invalid.',
+                        ));
                         scheduleRefresh(
                             getDetectionRefreshDelay(
                                 DETECTION_REFRESH_OUTCOME.Failure,
@@ -333,13 +355,11 @@ export const PopupApp = observer(function PopupApp() {
                     }
                     activeTabId = res.tabId;
                     setDebugLoggingEnabled(res.debugLoggingEnabled);
-                    setDetectionTransport((current) =>
-                        applyDetectionTransportSuccess(
-                            current,
-                            res.tabId,
-                            res.state,
-                        ),
-                    );
+                    setDetectionTransport((current) => applyDetectionTransportSuccess(
+                        current,
+                        res.tabId,
+                        res.state,
+                    ));
                     scheduleRefresh(
                         getDetectionRefreshDelay(
                             DETECTION_REFRESH_OUTCOME.Healthy,
@@ -348,12 +368,10 @@ export const PopupApp = observer(function PopupApp() {
                 });
             } catch (e) {
                 handleRefreshCompletion(startedPushRevision, () => {
-                    setDetectionTransport((current) =>
-                        applyDetectionTransportFailure(
-                            current,
-                            getErrorMessage(e),
-                        ),
-                    );
+                    setDetectionTransport((current) => applyDetectionTransportFailure(
+                        current,
+                        getErrorMessage(e),
+                    ));
                     scheduleRefresh(
                         getDetectionRefreshDelay(
                             DETECTION_REFRESH_OUTCOME.Failure,
@@ -363,7 +381,7 @@ export const PopupApp = observer(function PopupApp() {
             }
         };
 
-        const refreshDetection = (): void => {
+        refreshDetection = (): void => {
             if (!detectionRefreshGuard.requestRefresh()) {
                 return;
             }
@@ -391,13 +409,11 @@ export const PopupApp = observer(function PopupApp() {
                 return;
             }
             pushRevision += 1;
-            setDetectionTransport((current) =>
-                applyDetectionTransportSuccess(
-                    current,
-                    pushed.tabId,
-                    pushed.payload,
-                ),
-            );
+            setDetectionTransport((current) => applyDetectionTransportSuccess(
+                current,
+                pushed.tabId,
+                pushed.payload,
+            ));
             scheduleRefresh(
                 getDetectionRefreshDelay(DETECTION_REFRESH_OUTCOME.Healthy),
             );

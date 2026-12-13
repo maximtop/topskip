@@ -176,15 +176,18 @@ export class PreferencesStore {
      * Chrome built-in model availability snapshot for inline status.
      */
     chromeModelAvailability: ProviderAvailabilityMessage | null = null;
+
     /**
      * Interface theme shared with the options page.
      */
     theme: ThemePreference = THEME_PREFERENCE.System;
+
     /**
      * Whether core preferences were read at least once; until then the switch
      * position is a default, not the user's choice.
      */
     loaded = false;
+
     /**
      * Key and host-grant state of the provider behind the active BYOK model.
      */
@@ -241,24 +244,23 @@ export class PreferencesStore {
             if (activeModel) {
                 const connection = activeModel.requiresConnection
                     ? res.connections.find(
-                            (entry) => entry.providerId === activeModel.providerId,
-                        )
+                        (entry) => entry.providerId === activeModel.providerId,
+                    )
                     : undefined;
                 runInAction(() => {
                     this.providerId = activeModel.providerId;
                     this.providerDisplayName = activeModel.providerLabel;
                     this.modelDisplayName = activeModel.label;
-                    this.activeConnection =
-                        connection === undefined
-                            ? null
-                            : {
-                                    status: connection.status,
-                                    hostAccessStatus: connection.hostAccessStatus,
-                                    hostLabel:
+                    this.activeConnection = connection === undefined
+                        ? null
+                        : {
+                            status: connection.status,
+                            hostAccessStatus: connection.hostAccessStatus,
+                            hostLabel:
                                         PROVIDER_HOST_PERMISSION[
                                             connection.providerId
                                         ].hostLabel,
-                                };
+                        };
                 });
                 return;
             }
@@ -326,9 +328,8 @@ export class PreferencesStore {
                 const prevProviderId = this.providerId;
                 const prevModelId = this.activeModelId;
                 this.applyPrefs(msg.prefs);
-                const routeChanged =
-                    msg.prefs.providerId !== prevProviderId ||
-                    msg.prefs.activeModelId !== prevModelId;
+                const routeChanged = msg.prefs.providerId !== prevProviderId
+                    || msg.prefs.activeModelId !== prevModelId;
                 if (routeChanged) {
                     void this.refreshPresentationMetadata();
                 }

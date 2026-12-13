@@ -1,3 +1,7 @@
+/**
+ * @file Keyboard navigation shared by the theme and analysis selectors.
+ */
+
 import {
     useId,
     useRef,
@@ -9,12 +13,27 @@ import {
 /**
  * One option of a {@link ChoiceGroup}.
  */
-export type ChoiceOption<T extends string> = {
+export interface ChoiceOption<T extends string> {
+    /**
+     * Stable identifier used for selection and accessible names.
+     */
     value: T;
+
+    /**
+     * Localized name announced for this choice.
+     */
     label: string;
+
+    /**
+     * Description announced with the choice.
+     */
     hint: string;
+
+    /**
+     * Optional decoration displayed alongside the label.
+     */
     preview?: ReactNode;
-};
+}
 
 /**
  * Keys that move the selection inside a radio group, per the ARIA pattern.
@@ -27,6 +46,14 @@ const PREVIOUS_KEYS = new Set(['ArrowLeft', 'ArrowUp']);
  * both follow the same keyboard model: one tab stop, arrows move and select.
  *
  * @param props - Options, selected value, change callback and styling hook.
+ * @param props.label - Accessible name for the group.
+ * @param props.value - Choice that receives focus on entry.
+ * @param props.options - Choices in keyboard navigation order.
+ * @param props.disabled - Blocks input while the selection is being saved.
+ * @param props.className - Layout specific to the calling panel.
+ * @param props.testId - Optional selector for browser checks.
+ * @param props.onChange - Commits a selection made by pointer or keyboard.
+ *
  * @returns Accessible radio group.
  */
 export function ChoiceGroup<T extends string>(props: {

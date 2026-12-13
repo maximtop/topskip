@@ -1,4 +1,6 @@
-import type { ReactElement } from 'react';
+/**
+ * @file Local logging controls, status and bounded preview.
+ */
 
 import {
     DIAGNOSTICS_PHASE,
@@ -9,17 +11,18 @@ import {
 import { DEBUG_LOG_CAP_BYTES } from '@/shared/debug-log-constants';
 import { formatBinarySize } from '@/shared/debug-log-format';
 import { translator } from '@/shared/i18n/translator';
+
 import type {
     DebugLogDroppedCounters,
     DebugLogStatusPayload,
 } from '@/shared/messages';
+import type { ReactElement } from 'react';
 
 /**
  * Outcome of the last toggle, copy or download action. The panel maps each
  * outcome to localized copy so raw runtime errors never reach the DOM.
  */
-export type DiagnosticsFeedback =
-    | 'copied'
+export type DiagnosticsFeedback = | 'copied'
     | 'copy_failed'
     | 'download_started'
     | 'toggle_failed'
@@ -29,35 +32,68 @@ export type DiagnosticsFeedback =
  * Most recent part of the bundle, shown read-only; `shownBytes < totalBytes`
  * marks a truncated tail.
  */
-export type DiagnosticsPreview = {
+export interface DiagnosticsPreview {
+    /**
+     * Read-only tail of the diagnostic export.
+     */
     text: string;
+
+    /**
+     * Bytes visible in the preview.
+     */
     shownBytes: number;
+
+    /**
+     * Bytes the full export would contain.
+     */
     totalBytes: number;
-};
+}
 
 /**
  * Everything the container resolved for the section; the panel only renders.
  * `status` is the last validated background read (kept while unavailable so
  * a transient failure does not visually flip the switch).
  */
-export type DiagnosticsPanelState = {
+export interface DiagnosticsPanelState {
+    /**
+     * Determines which status message to show.
+     */
     phase: DiagnosticsPhase;
+
+    /**
+     * Last known switch state, retained across failed reads.
+     */
     status: DebugLogStatusPayload | null;
+
+    /**
+     * Most recent log tail, if available.
+     */
     preview: DiagnosticsPreview | null;
+
+    /**
+     * Outcome of the latest action, cleared when idle.
+     */
     feedback: DiagnosticsFeedback | null;
+
+    /**
+     * Prevents overlapping log operations.
+     */
     busy: boolean;
-};
+}
 
 /**
  * Diagnostics section inputs supplied by the options container.
  */
-export type DiagnosticsPanelProps = {
+export interface DiagnosticsPanelProps {
+    /**
+     * Snapshot owned by the diagnostics container.
+     */
     state: DiagnosticsPanelState;
     onToggle(enabled: boolean): void;
     onCopy(): void;
     onDownload(): void;
     onRetry(): void;
-};
+}
 
 const PREVIEW_ROWS = 14;
 
@@ -70,6 +106,7 @@ const SWITCH_LABEL_ID = 'ts-debug-log-switch-label';
  * Safe outcome-to-copy mapping; `null` while idle.
  *
  * @param feedback - Last action outcome.
+ *
  * @returns Localized feedback text and whether it reports a failure.
  */
 function getDiagnosticsFeedback(
@@ -109,7 +146,7 @@ function getDiagnosticsFeedback(
                 ),
                 error: true,
             };
-        case null:
+        default:
             return null;
     }
 }
@@ -119,6 +156,7 @@ function getDiagnosticsFeedback(
  * reader's locale (the exported bundle keeps UTC).
  *
  * @param ms - Epoch milliseconds, or `null` when unknown.
+ *
  * @returns Local date-time text, or `''` when unknown.
  */
 function formatLocalTime(ms: number | null): string {
@@ -129,15 +167,16 @@ function formatLocalTime(ms: number | null): string {
  * Total of all dropped-event reasons for the one-line counter.
  *
  * @param dropped - Per-reason counters.
+ *
  * @returns Sum of the counters.
  */
 function countDropped(dropped: DebugLogDroppedCounters): number {
     return (
-        dropped.incognito +
-        dropped.coalesced +
-        dropped.ceiling +
-        dropped.unreachable +
-        dropped.lost
+        dropped.incognito
+        + dropped.coalesced
+        + dropped.ceiling
+        + dropped.unreachable
+        + dropped.lost
     );
 }
 
@@ -146,7 +185,10 @@ function countDropped(dropped: DebugLogDroppedCounters): number {
  *
  * @param phase - Current phase.
  * @param status - Last status, when known.
+ *
  * @returns Localized status line.
+ *
+ * @throws {Error} When a new diagnostics phase has no status message.
  */
 function getStatusLine(
     phase: DiagnosticsPhase,
@@ -176,6 +218,8 @@ function getStatusLine(
                     time: formatLocalTime(status?.disabledAtMs ?? null),
                 },
             );
+        default:
+            throw new Error('Unhandled diagnostics phase.');
     }
 }
 
@@ -184,6 +228,8 @@ function getStatusLine(
  * exclusion is visible to the user).
  *
  * @param props - Status to render.
+ * @param props.status - Last validated counters and timestamps.
+ *
  * @returns Counter line.
  */
 function DiagnosticsCounters(props: {
@@ -227,6 +273,8 @@ function DiagnosticsCounters(props: {
  * the page never scrolls horizontally; a note says when it is a tail.
  *
  * @param props - Preview to render.
+ * @param props.preview - Bounded tail with the size of the full bundle.
+ *
  * @returns Preview block.
  */
 function DiagnosticsPreviewBlock(props: {
@@ -272,10 +320,18 @@ function DiagnosticsPreviewBlock(props: {
  * writes and feedback.
  *
  * @param props - Resolved state plus action callbacks.
+ *
  * @returns Localized Diagnostics section.
  */
 export function DiagnosticsPanel(props: DiagnosticsPanelProps): ReactElement {
-    const { phase, status, preview, feedback, busy } = props.state;
+    const {
+
+        phase,
+        status,
+        preview,
+        feedback,
+        busy,
+    } = props.state;
     const capLabel = formatBinarySize(status?.capBytes ?? DEBUG_LOG_CAP_BYTES);
     const switchDisabled = busy || !canToggleDebugLogging(phase);
     const exportDisabled = busy || !canExportDebugLog(phase);

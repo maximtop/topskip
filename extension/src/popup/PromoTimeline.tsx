@@ -1,4 +1,6 @@
-import type { ReactElement } from 'react';
+/**
+ * @file Accessible timeline for sponsor segments and live playback.
+ */
 
 import { MIN_PROMO_BLOCK_WIDTH_SEC } from '@/popup/constants';
 import {
@@ -9,11 +11,14 @@ import { PERCENT_SCALE } from '@/shared/constants';
 import { translator } from '@/shared/i18n/translator';
 import { formatSecondsAsTimecode } from '@/shared/promo-range-format';
 
+import type { ReactElement } from 'react';
+
 /**
  * Converts seconds to a CSS percentage of the video length.
  *
  * @param sec - Time in seconds.
  * @param durationSec - Video duration in seconds.
+ *
  * @returns Percentage string clamped to the track.
  */
 function toPercent(sec: number, durationSec: number): string {
@@ -26,6 +31,7 @@ function toPercent(sec: number, durationSec: number): string {
  * video runs, since the drawing itself is decorative.
  *
  * @param track - Track geometry from the view model.
+ *
  * @returns Localized description, or `null` without a duration.
  */
 function describeTrack(track: PopupTrack): string | null {
@@ -49,13 +55,14 @@ function describeTrack(track: PopupTrack): string | null {
  * that follows the player. A sweep stands in for marks while analysis runs.
  *
  * @param props - Track geometry from the view model.
+ * @param props.track - Geometry for the current watch video.
+ *
  * @returns Timeline element.
  */
 export function PromoTimeline(props: { track: PopupTrack }): ReactElement {
     const { track } = props;
-    const durationSec = track.durationSec;
-    const showMarks =
-        durationSec !== null && track.mode !== POPUP_TRACK_MODE.Scan;
+    const { durationSec } = track;
+    const showMarks = durationSec !== null && track.mode !== POPUP_TRACK_MODE.Scan;
     const description = describeTrack(track);
 
     return (
@@ -71,25 +78,25 @@ export function PromoTimeline(props: { track: PopupTrack }): ReactElement {
                 ) : null}
                 {showMarks
                     ? track.segments.map((segment, index) => {
-                            const span = Math.min(
-                                Math.max(
-                                    segment.endSec - segment.startSec,
-                                    MIN_PROMO_BLOCK_WIDTH_SEC,
-                                ),
-                                durationSec - Math.min(segment.startSec, durationSec),
-                            );
-                            return (
-                                <span
-                                    key={`${segment.startSec}-${index}`}
-                                    className="ts-mark"
-                                    data-testid="popup-timeline-segment"
-                                    style={{
-                                        left: toPercent(segment.startSec, durationSec),
-                                        width: toPercent(span, durationSec),
-                                    }}
-                                />
-                            );
-                        })
+                        const span = Math.min(
+                            Math.max(
+                                segment.endSec - segment.startSec,
+                                MIN_PROMO_BLOCK_WIDTH_SEC,
+                            ),
+                            durationSec - Math.min(segment.startSec, durationSec),
+                        );
+                        return (
+                            <span
+                                key={`${segment.startSec}-${index}`}
+                                className="ts-mark"
+                                data-testid="popup-timeline-segment"
+                                style={{
+                                    left: toPercent(segment.startSec, durationSec),
+                                    width: toPercent(span, durationSec),
+                                }}
+                            />
+                        );
+                    })
                     : null}
                 {durationSec !== null && track.positionSec !== null ? (
                     <span

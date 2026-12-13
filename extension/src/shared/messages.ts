@@ -56,6 +56,7 @@ export const TOPSKIP_MESSAGE = {
     GET_PREFS: 'TOPSKIP_GET_PREFS',
     SET_PREFS: 'TOPSKIP_SET_PREFS',
     SET_ANALYSIS_MODE: 'TOPSKIP_SET_ANALYSIS_MODE',
+
     /**
      * Popup/options → background: persist the shared interface theme.
      */
@@ -140,11 +141,13 @@ export const TOPSKIP_MESSAGE = {
      * Popup → watch content: current player position for the popup timeline.
      */
     GET_PLAYBACK_POSITION: 'TOPSKIP_GET_PLAYBACK_POSITION',
+
     /**
      * Popup → watch content: restart analysis of the current video after a
      * failure the user chose to retry.
      */
     RETRY_ANALYSIS: 'TOPSKIP_RETRY_ANALYSIS',
+
     /**
      * Content script forwards a log line to the background
      * service worker console for easier debugging.
@@ -1140,9 +1143,9 @@ export type TopSkipRuntimeMessage = | { type: typeof TOPSKIP_MESSAGE.CONTENT_SCR
     | { type: typeof TOPSKIP_MESSAGE.GET_PREFS }
     | { type: typeof TOPSKIP_MESSAGE.SET_PREFS; enabled: boolean }
     | {
-          type: typeof TOPSKIP_MESSAGE.SET_ANALYSIS_MODE;
-          analysisMode: AnalysisMode;
-      }
+        type: typeof TOPSKIP_MESSAGE.SET_ANALYSIS_MODE;
+        analysisMode: AnalysisMode;
+    }
     | { type: typeof TOPSKIP_MESSAGE.SET_THEME; theme: ThemePreference }
     | { type: typeof TOPSKIP_MESSAGE.GET_ACTIVE_PROVIDER }
     | {
@@ -1310,8 +1313,7 @@ export type SetAnalysisModeResponse = | { ok: true; prefs: UserPreferences }
 /**
  * Result of saving the shared interface theme.
  */
-export type SetThemeResponse =
-    | { ok: true; prefs: UserPreferences }
+export type SetThemeResponse = | { ok: true; prefs: UserPreferences }
     | { ok: false; error: string };
 
 /**

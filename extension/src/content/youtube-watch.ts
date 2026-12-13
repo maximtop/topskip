@@ -2681,10 +2681,9 @@ export class YoutubeWatch {
      * @returns Whether a new analysis route was started.
      */
     private static retryAnalysis(): RetryAnalysisResponse {
-        const canRestart =
-            YoutubeWatch.prefs?.enabled === true &&
-            YoutubeWatch.currentVideoId !== null &&
-            YoutubeWatch.shouldActivateForPage();
+        const canRestart = YoutubeWatch.prefs?.enabled === true
+            && YoutubeWatch.currentVideoId !== null
+            && YoutubeWatch.shouldActivateForPage();
         if (!canRestart) {
             return { ok: true, restarted: false };
         }
@@ -2713,8 +2712,7 @@ export class YoutubeWatch {
                 durationSec: null,
             };
         }
-        const hasDuration =
-            Number.isFinite(video.duration) && video.duration > 0;
+        const hasDuration = Number.isFinite(video.duration) && video.duration > 0;
         return {
             ok: true,
             videoId,

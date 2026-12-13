@@ -152,8 +152,7 @@ export const THEME_PREFERENCE = {
 /**
  * User-selected interface theme; `system` follows the device setting.
  */
-export type ThemePreference =
-    (typeof THEME_PREFERENCE)[keyof typeof THEME_PREFERENCE];
+export type ThemePreference = (typeof THEME_PREFERENCE)[keyof typeof THEME_PREFERENCE];
 
 /**
  * Validates the persisted interface theme.
@@ -213,8 +212,7 @@ export const OPTIONS_SECTION = {
 /**
  * Options page section id.
  */
-export type OptionsSection =
-    (typeof OPTIONS_SECTION)[keyof typeof OPTIONS_SECTION];
+export type OptionsSection = (typeof OPTIONS_SECTION)[keyof typeof OPTIONS_SECTION];
 
 /**
  * Well-known port name for long-lived preference-sync connections

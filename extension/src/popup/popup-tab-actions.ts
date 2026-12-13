@@ -1,5 +1,10 @@
+/**
+ * @file Bounded requests from the toolbar to the active watch tab.
+ */
+
 import * as v from 'valibot';
 
+import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 import browser from '@/shared/browser';
 import {
     OPTIONS_PAGE_PATH,
@@ -11,7 +16,6 @@ import {
     retryAnalysisResponseSchema,
     type PlaybackPositionResponse,
 } from '@/shared/messages';
-import { POPUP_TAB_REQUEST_TIMEOUT_MS } from '@/popup/constants';
 
 /**
  * Popup actions that reach the active tab or open settings. The tab id comes
@@ -26,6 +30,7 @@ export class PopupTabActions {
      *
      * @param tabId - Active tab reported by the background.
      * @param type - Content message type.
+     *
      * @returns Raw reply, or `null` when nothing answered in time.
      */
     private static async request(
@@ -54,6 +59,7 @@ export class PopupTabActions {
      * Reads the player position for the popup timeline.
      *
      * @param tabId - Active tab reported by the background.
+     *
      * @returns Position snapshot, or `null` when the page did not answer.
      */
     static async readPlaybackPosition(
@@ -73,6 +79,7 @@ export class PopupTabActions {
      * the page is the only way to run the analysis again.
      *
      * @param tabId - Active tab reported by the background.
+     *
      * @returns Promise resolved once the retry or reload was requested.
      */
     static async retryAnalysis(tabId: number): Promise<void> {
@@ -91,6 +98,7 @@ export class PopupTabActions {
      * Reloads the video page so capture starts from a fresh player.
      *
      * @param tabId - Active tab reported by the background.
+     *
      * @returns Promise resolved once Chrome accepted the reload.
      */
     static async reloadTab(tabId: number): Promise<void> {
@@ -102,6 +110,7 @@ export class PopupTabActions {
      * carry a hash, so deep links open the page URL directly.
      *
      * @param section - Section to show, or `undefined` for the default.
+     *
      * @returns Promise resolved once the page was requested.
      */
     static async openOptions(section?: OptionsSection): Promise<void> {

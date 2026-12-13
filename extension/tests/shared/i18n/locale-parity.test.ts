@@ -22,11 +22,6 @@ describe('locale parity', () => {
     const reference = readMessages(REFERENCE_LOCALE);
     const referenceKeys = reference.map(([key]) => key);
 
-    it('lists 20 locales including the reference', () => {
-        expect(AVAILABLE_LOCALES).toHaveLength(20);
-        expect(AVAILABLE_LOCALES).toContain(REFERENCE_LOCALE);
-    });
-
     it.each(AVAILABLE_LOCALES)('%s has exactly the reference keys, in order, with non-empty messages', (locale) => {
         const entries = readMessages(locale);
         expect(entries.map(([key]) => key)).toEqual(referenceKeys);

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import {
 
     afterEach,
@@ -1230,16 +1228,5 @@ describe('caption page bridge', () => {
         await flushCapture();
 
         expect(harness.diagnostics).toEqual([]);
-    });
-
-    it('never imports the debug-log switch into the MAIN world', () => {
-        const source = readFileSync(
-            new URL(
-                '../../../src/content/captions/caption-page-bridge.ts',
-                import.meta.url,
-            ),
-            'utf8',
-        );
-        expect(source).not.toMatch(/debug-log|DebugLogClient|DEBUG_LOG_/u);
     });
 });

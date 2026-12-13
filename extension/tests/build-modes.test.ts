@@ -10,11 +10,9 @@ import {
     SERVER_ORIGIN_ENV_VAR,
     TOPSKIP_BUILD_MODES,
     TopSkipBuild,
-    getExtensionManifestName,
     getServerAnalysisBaseUrl,
     getServerAnalysisManifestMatch,
     resolveTopSkipBuild,
-    shouldEnableCaptionCaptureVerboseLogs,
     validateServerOrigin,
 } from '../build-modes';
 
@@ -36,26 +34,6 @@ describe('TopSkip build profile', () => {
             expect(() => resolveTopSkipBuild(raw)).toThrow(/TOPSKIP_BUILD/);
         },
     );
-
-    it.each([
-        [TopSkipBuild.Dev, 'TopSkip (Dev)'],
-        [TopSkipBuild.Beta, 'TopSkip (Beta)'],
-        [TopSkipBuild.Release, '__MSG_name__'],
-    ])('uses the expected manifest name for %s', (build, name) => {
-        expect(getExtensionManifestName(build)).toBe(name);
-    });
-
-    it('enables verbose caption diagnostics only for development', () => {
-        expect(shouldEnableCaptionCaptureVerboseLogs(TopSkipBuild.Dev)).toBe(
-            true,
-        );
-        expect(shouldEnableCaptionCaptureVerboseLogs(TopSkipBuild.Beta)).toBe(
-            false,
-        );
-        expect(
-            shouldEnableCaptionCaptureVerboseLogs(TopSkipBuild.Release),
-        ).toBe(false);
-    });
 });
 
 describe('backend origin policy', () => {

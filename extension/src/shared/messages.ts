@@ -563,9 +563,9 @@ export type ReattachContentScriptResponse = v.InferOutput<
 >;
 
 /**
- * Live player position the watch content script reports to the popup. Times
- * are `null` while no main video is bound, during ads, or before YouTube
- * exposes a finite duration (live streams never do).
+ * Without a main video or during ads both times are null. Otherwise the DOM
+ * read reports finite position (clamped at zero) and positive finite duration
+ * independently, so a live stream can still report its current position.
  */
 export interface PlaybackPositionResponse {
     /**

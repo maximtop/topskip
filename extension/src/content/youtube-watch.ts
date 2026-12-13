@@ -945,11 +945,20 @@ export class YoutubeWatch {
             WatchCaptions.cancel(WATCH_CAPTION_CANCEL_REASON.Navigation);
         }
         YoutubeWatch.currentVideoId = videoId;
+        YoutubeWatch.serverAnalysisRouteLogKey = null;
+        YoutubeWatch.lastTime = 0;
+        YoutubeWatch.clearAnalysisState();
+    }
+
+    /**
+     * A new analysis must not inherit pending work or fired skips. Disabled
+     * pages also clear this state on every poll, so only a route restart or
+     * navigation invalidates the last logged decision.
+     */
+    private static clearAnalysisState(): void {
         YoutubeWatch.analysisModeForCurrentVideo = null;
         YoutubeWatch.byokPreflightVideoId = null;
-        YoutubeWatch.serverAnalysisRouteLogKey = null;
         YoutubeWatch.captionScheduledVideoId = null;
-        YoutubeWatch.lastTime = 0;
         YoutubeWatch.promoBlocks = [];
         YoutubeWatch.firedPromoBlockStartKeys.clear();
         YoutubeWatch.lastSkipSuppressionKey = null;
@@ -971,14 +980,9 @@ export class YoutubeWatch {
             WatchCaptions.cancel(WATCH_CAPTION_CANCEL_REASON.Disabled);
         }
         YoutubeWatch.unbindVideo();
-        YoutubeWatch.analysisModeForCurrentVideo = null;
-        YoutubeWatch.byokPreflightVideoId = null;
-        YoutubeWatch.captionScheduledVideoId = null;
         YoutubeWatch.lastTime = 0;
         YoutubeWatch.isSeeking = false;
-        YoutubeWatch.promoBlocks = [];
-        YoutubeWatch.firedPromoBlockStartKeys.clear();
-        YoutubeWatch.lastSkipSuppressionKey = null;
+        YoutubeWatch.clearAnalysisState();
     }
 
     /**
@@ -2663,14 +2667,10 @@ export class YoutubeWatch {
     private static releaseAnalysisRoute(reason: string): void {
         YoutubeWatch.cancelServerAnalysisSession(reason);
         WatchCaptions.cancel(reason);
-        YoutubeWatch.analysisModeForCurrentVideo = null;
-        YoutubeWatch.byokPreflightVideoId = null;
-        YoutubeWatch.captionScheduledVideoId = null;
+        YoutubeWatch.serverAnalysisRouteLogKey = null;
         YoutubeWatch.lastTime = YoutubeWatch.boundVideo?.currentTime ?? 0;
         YoutubeWatch.isSeeking = false;
-        YoutubeWatch.promoBlocks = [];
-        YoutubeWatch.firedPromoBlockStartKeys.clear();
-        YoutubeWatch.lastSkipSuppressionKey = null;
+        YoutubeWatch.clearAnalysisState();
     }
 
     /**

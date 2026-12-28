@@ -1,3 +1,10 @@
+import { MAX_TRANSCRIPT_CHARACTER_COUNT } from '@topskip/common/captions/canonical-transcript';
+import {
+    ChunkPlanner,
+    type ChunkPlan,
+    type TimedLine,
+} from '@topskip/common/promo-chunk-planner';
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 import { PROMO_DETECTION_STATUS } from '@topskip/common/promo-types';
 import {
 
@@ -197,7 +204,7 @@ function makeAdapter(
         availability: vi
             .fn()
             .mockResolvedValue(PROVIDER_AVAILABILITY.AVAILABLE),
-        maxTranscriptChars: vi.fn().mockResolvedValue(Number.MAX_SAFE_INTEGER),
+        chunkPlanOptions: vi.fn().mockResolvedValue(REMOTE_MODEL_CHUNK_PLAN_OPTIONS),
         analyzeTranscript: makeAnalyzeTranscript(),
         ...overrides,
     } as LlmProviderAdapter;
@@ -704,7 +711,10 @@ describe('PromoAnalysis — adapter routing', () => {
             });
             registryMocks.get.mockReturnValue(
                 makeAdapter({
-                    maxTranscriptChars: vi.fn().mockResolvedValue(20),
+                    chunkPlanOptions: vi.fn().mockResolvedValue({
+                        ...REMOTE_MODEL_CHUNK_PLAN_OPTIONS,
+                        budgetChars: 20,
+                    }),
                     analyzeTranscript: analyze,
                 }),
             );
@@ -900,7 +910,10 @@ describe('PromoAnalysis — adapter routing', () => {
         it('logs host-access-check when the provider grant is missing', async () => {
             registryMocks.get.mockReturnValue(
                 makeAdapter({
-                    maxTranscriptChars: vi.fn().mockResolvedValue(20),
+                    chunkPlanOptions: vi.fn().mockResolvedValue({
+                        ...REMOTE_MODEL_CHUNK_PLAN_OPTIONS,
+                        budgetChars: 20,
+                    }),
                     analyzeTranscript: vi.fn().mockResolvedValue({
                         ok: false,
                         failureCode: 'host_access_required',
@@ -916,6 +929,653 @@ describe('PromoAnalysis — adapter routing', () => {
                     { tab: 42, video: 'revoked' },
                 );
             });
+        });
+    });
+
+    describe('long transcripts', () => {
+        const SEGMENT_STEP_SEC = 5;
+
+        /**
+         * Caption text is 99 characters, so 2,000 segments carry 198,000
+         * characters over 2 h 47 min, which takes several remote-model
+         * chunks.
+         *
+         * @param index Zero-based caption position.
+         */
+        const longSegmentText = (index: number): string => {
+            return `caption ${String(index).padStart(5, '0')} ${'x'.repeat(85)}`;
+        };
+
+        const longPayload = (videoId: string, segmentCount = 2000): Payload => {
+            return {
+                ok: true,
+                videoId,
+                languageCode: 'en',
+                segments: Array.from({ length: segmentCount }, (_, index) => ({
+                    startSec: index * SEGMENT_STEP_SEC,
+                    durationSec: SEGMENT_STEP_SEC,
+                    text: longSegmentText(index),
+                })),
+            };
+        };
+
+        const timedLinesOf = (payload: Payload): TimedLine[] => {
+            return payload.segments.map((segment) => ({
+                sec: segment.startSec,
+                line: `[${String(segment.startSec)}] ${segment.text}`,
+            }));
+        };
+
+        const sharedPlanOf = (payload: Payload): ChunkPlan => {
+            return ChunkPlanner.buildChunkPlan(
+                timedLinesOf(payload),
+                REMOTE_MODEL_CHUNK_PLAN_OPTIONS,
+            );
+        };
+
+        /**
+         * Caption time span a chunk's model call can see.
+         *
+         * @param transcript Chunk text passed to the adapter.
+         */
+        const chunkSpanOf = (
+            transcript: string,
+        ): { startSec: number; endSec: number } => {
+            const seconds = transcript
+                .split('\n')
+                .map((line) => Number(line.slice(1, line.indexOf(']'))));
+            return { startSec: seconds[0]!, endSec: seconds.at(-1)! };
+        };
+
+        /**
+         * A model that reports the part of `promo` visible in its chunk, the
+         * way a real model can only time what it was shown.
+         *
+         * @param promo Promo block on the full video timeline.
+         * @param promo.startSec Promo start on the video timeline.
+         * @param promo.endSec Promo end on the video timeline.
+         */
+        const analyzeSeeingPromo = (promo: {
+            startSec: number;
+            endSec: number;
+        }): MockAnalyzeFn => {
+            return vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                const span = chunkSpanOf(params.transcript);
+                const providerMeta = {
+                    id: 'openrouter' as const,
+                    model: 'test-model',
+                };
+                const startSec = Math.max(promo.startSec, span.startSec);
+                const endSec = Math.min(promo.endSec, span.endSec);
+                if (startSec >= endSec) {
+                    return Promise.resolve({
+                        ok: true,
+                        hasPromo: false,
+                        providerMeta,
+                        rawAssistant: '',
+                    });
+                }
+                return Promise.resolve({
+                    ok: true,
+                    hasPromo: true,
+                    blocks: [{ startSec, endSec }],
+                    providerMeta,
+                    rawAssistant: '',
+                });
+            });
+        };
+
+        it.each([
+            {
+                providerId: 'openrouter',
+                createAdapter: () => new OpenRouterAdapter(),
+                providerClient: providerBoundaryMocks.callOpenRouterChat,
+                transcriptOf: (request: unknown): string => {
+                    const { messages } = request as {
+                        messages: { content: string }[];
+                    };
+                    return messages.at(-1)!.content;
+                },
+            },
+            {
+                providerId: 'openai',
+                createAdapter: () => new OpenAiAdapter(),
+                providerClient: providerBoundaryMocks.callOpenAiResponse,
+                transcriptOf: (request: unknown): string => {
+                    return (request as { input: string }).input;
+                },
+            },
+        ])(
+            'sends $providerId every caption of a transcript longer than 120,000 '
+                + 'characters, in the chunks of the shared plan',
+            async ({
+                providerId,
+                createAdapter,
+                providerClient,
+                transcriptOf,
+            }) => {
+                prefsMocks.load.mockResolvedValue({
+                    enabled: true,
+                    providerId,
+                    analysisMode: 'byok',
+                });
+                providerClient.mockResolvedValue({
+                    ok: true,
+                    rawContent: '{"hasPromo":false,"confidence":"high"}',
+                });
+                registryMocks.get.mockReturnValue(createAdapter());
+                const payload = longPayload('long-video');
+
+                PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+                await vi.waitFor(() => {
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(
+                        42,
+                        {
+                            videoId: 'long-video',
+                            status: PROMO_DETECTION_STATUS.NoPromo,
+                            partialCoverage: false,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        },
+                    );
+                });
+                const sentTranscripts = providerClient.mock.calls.map(
+                    ([request]) => transcriptOf(request),
+                );
+                expect(sentTranscripts.length).toBeGreaterThan(1);
+                expect(sentTranscripts).toEqual(
+                    sharedPlanOf(payload).chunks.map((chunk) => chunk.text),
+                );
+                const sentLines = new Set(
+                    sentTranscripts.flatMap((text) => text.split('\n')),
+                );
+                expect(sentLines).toEqual(
+                    new Set(timedLinesOf(payload).map((row) => row.line)),
+                );
+            },
+        );
+
+        it('reports a promo inside a chunk overlap once', async () => {
+            const payload = longPayload('overlap-promo');
+            const { chunks } = sharedPlanOf(payload);
+            const [firstChunk, secondChunk] = chunks;
+            // Both neighbouring chunks see the whole block.
+            const promo = {
+                startSec: secondChunk!.startSec + 30,
+                endSec: firstChunk!.endSec - 30,
+            };
+            const analyze = analyzeSeeingPromo(promo);
+            registryMocks.get.mockReturnValue(
+                makeAdapter({ analyzeTranscript: analyze }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(analyze).toHaveBeenCalledTimes(chunks.length);
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'overlap-promo',
+                    status: PROMO_DETECTION_STATUS.Detected,
+                    promoBlocks: [promo],
+                    partialCoverage: false,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+        });
+
+        it('stitches a promo longer than the overlap across a chunk boundary', async () => {
+            const payload = longPayload('boundary-promo');
+            const { chunks } = sharedPlanOf(payload);
+            const [firstChunk] = chunks;
+            // Neither chunk sees the whole block: the first one loses its end,
+            // the second one its start.
+            const promo = {
+                startSec: firstChunk!.endSec - 400,
+                endSec: firstChunk!.endSec + 300,
+            };
+            const analyze = analyzeSeeingPromo(promo);
+            registryMocks.get.mockReturnValue(
+                makeAdapter({ analyzeTranscript: analyze }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(analyze).toHaveBeenCalledTimes(chunks.length);
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'boundary-promo',
+                    status: PROMO_DETECTION_STATUS.Detected,
+                    promoBlocks: [promo],
+                    partialCoverage: false,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+        });
+
+        it('keeps the other chunks and reports partial coverage when one chunk fails', async () => {
+            const payload = longPayload('one-chunk-fails');
+            const { chunks } = sharedPlanOf(payload);
+            const failedChunk = chunks[1]!;
+            const promo = { startSec: 100, endSec: 160 };
+            const seeingPromo = analyzeSeeingPromo(promo);
+            const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                if (params.transcript === failedChunk.text) {
+                    return Promise.resolve({
+                        ok: false,
+                        error: 'HTTP 500',
+                        status: 500,
+                        kind: 'http',
+                    });
+                }
+                return seeingPromo(params);
+            });
+            registryMocks.get.mockReturnValue(
+                makeAdapter({ analyzeTranscript: analyze }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'one-chunk-fails',
+                    status: PROMO_DETECTION_STATUS.Detected,
+                    promoBlocks: [promo],
+                    partialCoverage: true,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+            expect(analyze).toHaveBeenCalledTimes(chunks.length);
+        });
+
+        it('reports partial coverage when a failed chunk leaves no promo found', async () => {
+            const payload = longPayload('failed-chunk-no-promo');
+            const failedChunk = sharedPlanOf(payload).chunks[1]!;
+            const noPromo = makeAnalyzeTranscript();
+            const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                if (params.transcript === failedChunk.text) {
+                    return Promise.resolve({
+                        ok: false,
+                        error: 'HTTP 500',
+                        status: 500,
+                        kind: 'http',
+                    });
+                }
+                return noPromo(params);
+            });
+            registryMocks.get.mockReturnValue(
+                makeAdapter({ analyzeTranscript: analyze }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'failed-chunk-no-promo',
+                    status: PROMO_DETECTION_STATUS.NoPromo,
+                    partialCoverage: true,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+        });
+
+        it('drops a block a middle chunk times outside its own captions', async () => {
+            const payload = longPayload('stray-block');
+            const { chunks } = sharedPlanOf(payload);
+            const middleChunk = chunks[1]!;
+            const noPromo = makeAnalyzeTranscript();
+            const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                if (params.transcript !== middleChunk.text) {
+                    return noPromo(params);
+                }
+                // The first chunk covers these seconds and saw no promo there.
+                return Promise.resolve({
+                    ok: true,
+                    hasPromo: true,
+                    blocks: [{ startSec: 10, endSec: 40 }],
+                    providerMeta: { id: 'openrouter', model: 'test-model' },
+                    rawAssistant: '',
+                });
+            });
+            registryMocks.get.mockReturnValue(
+                makeAdapter({ analyzeTranscript: analyze }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(analyze).toHaveBeenCalledTimes(chunks.length);
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'stray-block',
+                    status: PROMO_DETECTION_STATUS.NoPromo,
+                    partialCoverage: false,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+        });
+
+        it('keeps blocks timed before the first and after the last caption', async () => {
+            // Captions cover 20–80 s of a video that starts with a sponsor
+            // card and ends with one; no neighbouring chunk could report them.
+            const blocks = [
+                { startSec: 0, endSec: 45 },
+                { startSec: 95, endSec: 120 },
+            ];
+            registryMocks.get.mockReturnValue(
+                makeAdapter({
+                    analyzeTranscript: vi.fn<MockAnalyzeFn>().mockResolvedValue({
+                        ok: true,
+                        hasPromo: true,
+                        blocks,
+                        providerMeta: { id: 'openrouter', model: 'test-model' },
+                        rawAssistant: '',
+                    }),
+                }),
+            );
+            const payload: Payload = {
+                ...basePayload('outer-edges'),
+                segments: [
+                    { text: 'first line', startSec: 20, durationSec: 1 },
+                    { text: 'last line', startSec: 80, durationSec: 1 },
+                ],
+            };
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'outer-edges',
+                    status: PROMO_DETECTION_STATUS.Detected,
+                    promoBlocks: blocks,
+                    partialCoverage: false,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+        });
+
+        describe('when the chunk cap leaves captions unplanned', () => {
+            const cappedPayload = (videoId: string): Payload => {
+                return {
+                    ...basePayload(videoId),
+                    segments: [
+                        { text: 'segment alpha', startSec: 0, durationSec: 1 },
+                        { text: 'segment beta', startSec: 60, durationSec: 1 },
+                        { text: 'segment gamma', startSec: 120, durationSec: 1 },
+                    ],
+                };
+            };
+
+            // One caption fits the budget, so three captions need three calls.
+            const cappedPlanOptions = {
+                ...REMOTE_MODEL_CHUNK_PLAN_OPTIONS,
+                budgetChars: 20,
+                maxChunks: 2,
+            };
+
+            it('reports partial coverage', async () => {
+                const analyze = makeAnalyzeTranscript();
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({
+                        chunkPlanOptions: vi
+                            .fn()
+                            .mockResolvedValue(cappedPlanOptions),
+                        analyzeTranscript: analyze,
+                    }),
+                );
+
+                PromoAnalysis.onCaptionsReady(
+                    baseSender(),
+                    cappedPayload('chunk-cap'),
+                );
+
+                await vi.waitFor(() => {
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(
+                        42,
+                        {
+                            videoId: 'chunk-cap',
+                            status: PROMO_DETECTION_STATUS.NoPromo,
+                            partialCoverage: true,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        },
+                    );
+                });
+                expect(analyze).toHaveBeenCalledTimes(2);
+            });
+
+            it('drops a block the last planned chunk times in the unplanned tail', async () => {
+                const analyze = vi.fn<MockAnalyzeFn>().mockResolvedValue({
+                    ok: true,
+                    hasPromo: true,
+                    blocks: [{ startSec: 110, endSec: 150 }],
+                    providerMeta: { id: 'openrouter', model: 'test-model' },
+                    rawAssistant: '',
+                });
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({
+                        chunkPlanOptions: vi
+                            .fn()
+                            .mockResolvedValue(cappedPlanOptions),
+                        analyzeTranscript: analyze,
+                    }),
+                );
+
+                PromoAnalysis.onCaptionsReady(
+                    baseSender(),
+                    cappedPayload('chunk-cap-tail'),
+                );
+
+                await vi.waitFor(() => {
+                    expect(analyze).toHaveBeenCalledTimes(2);
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(
+                        42,
+                        {
+                            videoId: 'chunk-cap-tail',
+                            status: PROMO_DETECTION_STATUS.NoPromo,
+                            partialCoverage: true,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        },
+                    );
+                });
+            });
+        });
+
+        describe('when a provider rejects chunks as too large', () => {
+            const tooLarge: AnalyzeTranscriptResult = {
+                ok: false,
+                error: 'HTTP 400: maximum context length exceeded',
+                tooLarge: true,
+                status: 400,
+                kind: 'http',
+            };
+
+            it('keeps a promo from one half when the other half fails', async () => {
+                const promo = { startSec: 0, endSec: 30 };
+                const analyze = vi
+                    .fn<MockAnalyzeFn>()
+                    .mockResolvedValueOnce(tooLarge)
+                    .mockResolvedValueOnce({
+                        ok: true,
+                        hasPromo: true,
+                        blocks: [promo],
+                        providerMeta: { id: 'openrouter', model: 'test-model' },
+                        rawAssistant: '',
+                    })
+                    .mockResolvedValueOnce({
+                        ok: false,
+                        error: 'HTTP 500',
+                        status: 500,
+                        kind: 'http',
+                    });
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({ analyzeTranscript: analyze }),
+                );
+                const payload: Payload = {
+                    ...basePayload('half-fails'),
+                    segments: [
+                        { text: 'first line', startSec: 0, durationSec: 1 },
+                        { text: 'second line', startSec: 60, durationSec: 1 },
+                    ],
+                };
+
+                PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+                await vi.waitFor(() => {
+                    expect(analyze).toHaveBeenCalledTimes(3);
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(
+                        42,
+                        {
+                            videoId: 'half-fails',
+                            status: PROMO_DETECTION_STATUS.Detected,
+                            promoBlocks: [promo],
+                            partialCoverage: true,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        },
+                    );
+                });
+            });
+
+            it('keeps the found promo when later chunks fail in both halves', async () => {
+                const payload = longPayload('later-chunks-fail');
+                const { chunks } = sharedPlanOf(payload);
+                const answeredChunks = new Set(
+                    chunks.slice(0, 2).map((chunk) => chunk.text),
+                );
+                const promo = { startSec: 100, endSec: 160 };
+                const seeingPromo = analyzeSeeingPromo(promo);
+                // Every remaining chunk fails three times: whole, then each
+                // half. That is more failures than there are chunks.
+                const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                    return answeredChunks.has(params.transcript)
+                        ? seeingPromo(params)
+                        : Promise.resolve(tooLarge);
+                });
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({ analyzeTranscript: analyze }),
+                );
+
+                PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+                const failedChunks = chunks.length - answeredChunks.size;
+                await vi.waitFor(() => {
+                    expect(analyze).toHaveBeenCalledTimes(
+                        answeredChunks.size + failedChunks * 3,
+                    );
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(
+                        42,
+                        {
+                            videoId: 'later-chunks-fail',
+                            status: PROMO_DETECTION_STATUS.Detected,
+                            promoBlocks: [promo],
+                            partialCoverage: true,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        },
+                    );
+                });
+                expect(failedChunks).toBeGreaterThanOrEqual(2);
+            });
+
+            it('reports an error when no call succeeds', async () => {
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({
+                        analyzeTranscript: vi
+                            .fn<MockAnalyzeFn>()
+                            .mockResolvedValue(tooLarge),
+                    }),
+                );
+                const payload: Payload = {
+                    ...basePayload('all-fail'),
+                    segments: [
+                        { text: 'first line', startSec: 0, durationSec: 1 },
+                        { text: 'second line', startSec: 60, durationSec: 1 },
+                    ],
+                };
+
+                PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+                await vi.waitFor(() => {
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(
+                        42,
+                        {
+                            videoId: 'all-fail',
+                            status: PROMO_DETECTION_STATUS.Error,
+                            error: 'All transcript chunks failed',
+                            partialCoverage: true,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        },
+                    );
+                });
+            });
+        });
+
+        it('cuts a transcript over the shared limit and reports partial coverage', async () => {
+            // 5,200 captions carry 514,800 characters of text.
+            const payload = longPayload('over-limit', 5200);
+            const keptCaptions = Math.floor(
+                MAX_TRANSCRIPT_CHARACTER_COUNT / longSegmentText(0).length,
+            );
+            const analyze = makeAnalyzeTranscript();
+            registryMocks.get.mockReturnValue(
+                makeAdapter({ analyzeTranscript: analyze }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'over-limit',
+                    status: PROMO_DETECTION_STATUS.NoPromo,
+                    partialCoverage: true,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+            const lastSentSec = Math.max(
+                ...vi.mocked(analyze).mock.calls.map(
+                    ([params]) => chunkSpanOf(params.transcript).endSec,
+                ),
+            );
+            expect(lastSentSec).toBe((keptCaptions - 1) * SEGMENT_STEP_SEC);
+        });
+
+        it('retries a chunk in two halves when the provider rejects it as too large', async () => {
+            providerBoundaryMocks.callOpenRouterChat
+                .mockResolvedValueOnce({
+                    ok: false,
+                    error: 'HTTP 400: maximum context length exceeded',
+                    status: 400,
+                    kind: 'http',
+                })
+                .mockResolvedValue({
+                    ok: true,
+                    rawContent: '{"hasPromo":false,"confidence":"high"}',
+                });
+            registryMocks.get.mockReturnValue(new OpenRouterAdapter());
+            const payload: Payload = {
+                ...basePayload('too-large'),
+                segments: [
+                    { text: 'first line', startSec: 0, durationSec: 1 },
+                    { text: 'second line', startSec: 60, durationSec: 1 },
+                ],
+            };
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'too-large',
+                    status: PROMO_DETECTION_STATUS.NoPromo,
+                    partialCoverage: false,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+            const sentTranscripts = providerBoundaryMocks.callOpenRouterChat.mock.calls.map(
+                ([request]) => (
+                    request as { messages: { content: string }[] }
+                ).messages.at(-1)!.content,
+            );
+            expect(sentTranscripts).toEqual([
+                '[0] first line\n[60] second line',
+                '[0] first line',
+                '[60] second line',
+            ]);
         });
     });
 });

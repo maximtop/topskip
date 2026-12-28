@@ -1,3 +1,4 @@
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 import {
 
     afterEach,
@@ -232,7 +233,7 @@ function makeAdapter(
         id: PROVIDER_ID.OpenRouter,
         displayName: 'TestAdapter',
         availability: vi.fn().mockResolvedValue(PROVIDER_AVAILABILITY.AVAILABLE),
-        maxTranscriptChars: vi.fn().mockResolvedValue(Number.MAX_SAFE_INTEGER),
+        chunkPlanOptions: vi.fn().mockResolvedValue(REMOTE_MODEL_CHUNK_PLAN_OPTIONS),
         analyzeTranscript: vi.fn().mockResolvedValue(result),
     };
 }

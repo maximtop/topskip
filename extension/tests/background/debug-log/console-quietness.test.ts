@@ -1,3 +1,4 @@
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 import { PROMO_DETECTION_STATUS } from '@topskip/common/promo-types';
 import {
 
@@ -157,7 +158,7 @@ function makeRejectingAdapter(): LlmProviderAdapter {
         id: PROVIDER_ID.OpenRouter,
         displayName: 'TestAdapter',
         availability: vi.fn().mockResolvedValue(PROVIDER_AVAILABILITY.AVAILABLE),
-        maxTranscriptChars: vi.fn().mockResolvedValue(Number.MAX_SAFE_INTEGER),
+        chunkPlanOptions: vi.fn().mockResolvedValue(REMOTE_MODEL_CHUNK_PLAN_OPTIONS),
         analyzeTranscript: vi.fn().mockRejectedValue(new Error(PROVIDER_BODY)),
     };
 }
@@ -173,7 +174,7 @@ function makeSucceedingAdapter(): LlmProviderAdapter {
         id: PROVIDER_ID.OpenRouter,
         displayName: 'TestAdapter',
         availability: vi.fn().mockResolvedValue(PROVIDER_AVAILABILITY.AVAILABLE),
-        maxTranscriptChars: vi.fn().mockResolvedValue(Number.MAX_SAFE_INTEGER),
+        chunkPlanOptions: vi.fn().mockResolvedValue(REMOTE_MODEL_CHUNK_PLAN_OPTIONS),
         analyzeTranscript: vi.fn().mockResolvedValue({
             ok: true,
             hasPromo: false,

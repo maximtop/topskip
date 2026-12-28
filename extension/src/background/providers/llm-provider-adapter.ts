@@ -5,6 +5,7 @@
 
 import type { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import type { ProviderId } from '@/shared/providers';
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
 import type { PromoBlock } from '@topskip/common/promo-types';
 
 export { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
@@ -226,10 +227,13 @@ export interface LlmProviderAdapter {
     ): Promise<AnalyzeTranscriptResult>;
 
     /**
-     * Conservative UTF-16 character budget for one `analyzeTranscript` user
-     * message (planning estimate for chunking).
+     * How the pipeline splits a transcript into `analyzeTranscript` calls for
+     * this provider: per-call character budget, call cap, and overlap. Each
+     * provider owns these values so the pipeline plans every provider the
+     * same way.
      *
-     * @returns Max transcript length in characters, or 0 if unavailable.
+     * @returns Plan options; `budgetChars` is 0 when the provider cannot
+     *   take a transcript right now.
      */
-    maxTranscriptChars(): Promise<number>;
+    chunkPlanOptions(): Promise<ChunkPlanOptions>;
 }

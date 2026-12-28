@@ -3,6 +3,7 @@
  * `LlmProviderAdapter` interface for on-device promo detection.
  */
 
+import { LOCAL_MODEL_CHUNK_POLICY } from '@/background/messaging/chunk-plan-config';
 import { parseLlmPromoResponse } from '@/background/openrouter/parse-llm-promo-response';
 import { PROMO_DETECTION_SYSTEM_PROMPT } from '@/background/openrouter/promo-detection-system-prompt';
 import {
@@ -18,6 +19,8 @@ import {
     LANGUAGE_MODEL_GLOBAL,
     LANGUAGE_MODEL_METHOD,
 } from '@/shared/chrome-prompt-api';
+
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
 
 /**
  * Error message returned when Chrome's LanguageModel API is absent or the
@@ -139,12 +142,25 @@ export class ChromePromptApiAdapter implements LlmProviderAdapter {
     }
 
     /**
+     * Pairs the measured per-call budget with the on-device chunk policy:
+     * the context is too small for the shared remote-model plan.
+     *
+     * @returns Plan options; `budgetChars` is 0 if the API is unavailable.
+     */
+    async chunkPlanOptions(): Promise<ChunkPlanOptions> {
+        return {
+            ...LOCAL_MODEL_CHUNK_POLICY,
+            budgetChars: await this.measureTranscriptBudgetChars(),
+        };
+    }
+
+    /**
      * Conservative planning budget for one user transcript (UTF-16 chars).
      * Uses `measureContextUsage` on a probe string — not model inference.
      *
      * @returns Estimated max chars, or 0 if the API is unavailable.
      */
-    async maxTranscriptChars(): Promise<number> {
+    private async measureTranscriptBudgetChars(): Promise<number> {
         const session = await this.createLanguageModelSession(undefined);
         if (!session.ok) {
             return 0;

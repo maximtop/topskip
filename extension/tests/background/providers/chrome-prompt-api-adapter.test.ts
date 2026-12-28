@@ -8,6 +8,7 @@ import {
     vi,
 } from 'vitest';
 
+import { LOCAL_MODEL_CHUNK_POLICY } from '@/background/messaging/chunk-plan-config';
 import {
     PROVIDER_AVAILABILITY,
     PROVIDER_ID,
@@ -285,7 +286,7 @@ describe('ChromePromptApiAdapter', () => {
             expect(session.measureContextUsage).toHaveBeenCalled();
         });
 
-        it('maxTranscriptChars uses measureContextUsage probe', async () => {
+        it('plans with a budget measured from the session, not the remote-model budget', async () => {
             const session = makeSession({
                 contextWindow: 1000,
                 contextUsage: 100,
@@ -297,9 +298,22 @@ describe('ChromePromptApiAdapter', () => {
             );
 
             const adapter = new ChromePromptApiAdapter();
-            const n = await adapter.maxTranscriptChars();
-            expect(n).toBeGreaterThan(0);
+            const options = await adapter.chunkPlanOptions();
+
+            // 388 free tokens at 2 chars per token, less the 10% safety margin.
+            expect(options).toEqual({
+                ...LOCAL_MODEL_CHUNK_POLICY,
+                budgetChars: 698,
+            });
             expect(session.destroy).toHaveBeenCalled();
+        });
+
+        it('reports a zero budget when the API is absent', async () => {
+            const adapter = new ChromePromptApiAdapter();
+
+            const options = await adapter.chunkPlanOptions();
+
+            expect(options.budgetChars).toBe(0);
         });
 
         it('returns promo blocks when LLM detects a promo', async () => {

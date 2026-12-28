@@ -1,3 +1,4 @@
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 import {
 
     beforeEach,
@@ -72,7 +73,7 @@ function stubAdapter(
         id,
         displayName,
         availability: vi.fn().mockResolvedValue(availability),
-        maxTranscriptChars: vi.fn().mockResolvedValue(Number.MAX_SAFE_INTEGER),
+        chunkPlanOptions: vi.fn().mockResolvedValue(REMOTE_MODEL_CHUNK_PLAN_OPTIONS),
         analyzeTranscript: vi.fn(
             (
                 _params: AnalyzeTranscriptParams,

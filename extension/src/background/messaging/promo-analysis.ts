@@ -4,6 +4,7 @@
  * and delivery, and terminal debug-log/status reporting.
  */
 
+import { MAX_TRANSCRIPT_CHARACTER_COUNT } from '@topskip/common/captions/canonical-transcript';
 import { ChunkMerge } from '@topskip/common/promo-chunk-merge';
 import { ChunkPlanner } from '@topskip/common/promo-chunk-planner';
 import { mergePromoBlocksWithGap } from '@topskip/common/promo-dedupe';
@@ -20,10 +21,6 @@ import {
     LOG_CHUNK_TEXT_MAX_CHARS,
     LOG_MERGED_TEXT_MAX_CHARS,
     LOG_RAW_ASSISTANT_MAX_CHARS,
-    MAX_CHUNKS_PER_VIDEO,
-    OVERLAP_CEILING_SEC,
-    OVERLAP_FLOOR_SEC,
-    OVERLAP_FRACTION,
 } from '@/background/messaging/chunk-plan-config';
 import {
     buildPromoAnalysisLogBundle,
@@ -47,10 +44,7 @@ import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
 import browser from '@/shared/browser';
 import { mergeCaptionSegmentsToTranscript } from '@/shared/captions/merge-transcript';
 import { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
-import {
-    ANALYSIS_MODE,
-    MAX_CAPTION_TRANSCRIPT_CHARS,
-} from '@/shared/constants';
+import { ANALYSIS_MODE } from '@/shared/constants';
 import {
     DEBUG_LOG_EVENT,
     formatPromoBlockTimings,
@@ -180,6 +174,40 @@ export class PromoAnalysis {
             return null;
         }
         return { startSec: firstLine.sec, endSec: lastLine.sec };
+    }
+
+    /**
+     * Keeps the blocks one slice may contribute. A boundary shared with a
+     * neighbouring slice is trimmed to the slice's own caption span, because
+     * the neighbour covers what lies beyond it. Where the slice begins or
+     * ends the analyzed captions there is no neighbour, so that edge stays
+     * open: the server applies the same rule to its first and last chunk, and
+     * a promo the model times just before the first caption is kept.
+     *
+     * @param blocks - Blocks parsed from the slice's response.
+     * @param slice - Caption span of the slice and its position.
+     * @param slice.startSec - First caption second in the slice.
+     * @param slice.endSec - Last caption second in the slice.
+     * @param slice.startsTranscript - Whether no analyzed caption precedes it.
+     * @param slice.endsTranscript - Whether no caption of the video follows it.
+     *
+     * @returns Blocks that belong to this slice.
+     */
+    private static filterBlocksForSlice(
+        blocks: readonly PromoBlock[],
+        slice: {
+            startSec: number;
+            endSec: number;
+            startsTranscript: boolean;
+            endsTranscript: boolean;
+        },
+    ): PromoBlock[] {
+        return ChunkMerge.filterPromoBlocksForChunkTimeRange(
+            blocks,
+            slice.startsTranscript ? Number.NEGATIVE_INFINITY : slice.startSec,
+            slice.endsTranscript ? Number.POSITIVE_INFINITY : slice.endSec,
+            CHUNK_BLOCK_TOLERANCE_SEC,
+        );
     }
 
     /**
@@ -487,9 +515,11 @@ export class PromoAnalysis {
                 return;
             }
 
+            // The server's transcript limit, so a video Server mode would
+            // analyze in full is never cut short here.
             const merged = mergeCaptionSegmentsToTranscript(
                 segments,
-                MAX_CAPTION_TRANSCRIPT_CHARS,
+                MAX_TRANSCRIPT_CHARACTER_COUNT,
             );
             if (segments.length === 0 || merged.text.trim().length === 0) {
                 await setStatus({
@@ -507,11 +537,11 @@ export class PromoAnalysis {
                 return;
             }
 
-            const budget = await adapter.maxTranscriptChars();
+            const planOptions = await adapter.chunkPlanOptions();
             if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
                 return;
             }
-            if (budget <= 0) {
+            if (planOptions.budgetChars <= 0) {
                 await setStatus({
                     videoId,
                     status: PROMO_DETECTION_STATUS.NotConfigured,
@@ -528,16 +558,7 @@ export class PromoAnalysis {
 
             const plan = ChunkPlanner.buildChunkPlan(
                 listTimedLinesFromMergedTranscript(merged.text),
-                {
-                    budgetChars: budget,
-                    maxChunks: MAX_CHUNKS_PER_VIDEO,
-                    overlap: {
-                        kind: 'dynamic',
-                        floorSec: OVERLAP_FLOOR_SEC,
-                        ceilingSec: OVERLAP_CEILING_SEC,
-                        fraction: OVERLAP_FRACTION,
-                    },
-                },
+                planOptions,
             );
             const uncoveredRanges: PromoUncoveredRange[] = [];
             if (plan.partialCoverage && plan.chunks.length > 0) {
@@ -567,8 +588,11 @@ export class PromoAnalysis {
             let mergedBlocks: PromoBlock[] = [];
             let totalAdapterLatencyMs = 0;
             let totalAdapterCalls = 0;
-            let chunkFailures = 0;
+            let succeededCalls = 0;
             let anyPartial = plan.partialCoverage || merged.truncated;
+            // Captions cut by the transcript limit or the chunk cap follow the
+            // last chunk, so its upper edge is not the end of the video.
+            const planReachesLastCaption = !plan.partialCoverage && !merged.truncated;
             let lastRawAssistant: string | null = null;
             const chunkCount = plan.chunks.length;
 
@@ -650,6 +674,7 @@ export class PromoAnalysis {
                 chunkIndex: number,
                 chunkCountInner: number,
                 retryLabel: string | undefined,
+                position: { startsTranscript: boolean; endsTranscript: boolean },
             ): Promise<void> => {
                 if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
                     return;
@@ -727,10 +752,7 @@ export class PromoAnalysis {
                 }
 
                 if (!result.ok) {
-                    chunkFailures += 1;
-                    if (result.tooLarge === true) {
-                        anyPartial = true;
-                    }
+                    anyPartial = true;
                     uncoveredRanges.push({
                         startSec: cStart,
                         endSec: cEnd,
@@ -738,16 +760,15 @@ export class PromoAnalysis {
                     });
                     return;
                 }
+                succeededCalls += 1;
 
                 if (!result.hasPromo) {
                     return;
                 }
 
-                const filtered = ChunkMerge.filterPromoBlocksForChunkTimeRange(
+                const filtered = PromoAnalysis.filterBlocksForSlice(
                     result.blocks,
-                    cStart,
-                    cEnd,
-                    CHUNK_BLOCK_TOLERANCE_SEC,
+                    { startSec: cStart, endSec: cEnd, ...position },
                 );
                 mergedBlocks = mergePromoBlocksWithGap(
                     [...mergedBlocks, ...filtered],
@@ -849,12 +870,18 @@ export class PromoAnalysis {
                         return;
                     }
 
+                    const startsTranscript = i === 0;
+                    const endsTranscript = planReachesLastCaption
+                        && i === plan.chunks.length - 1;
+                    if (first.ok) {
+                        succeededCalls += 1;
+                    }
+
                     if (!first.ok && first.tooLarge === true) {
                         const halves = PromoAnalysis.splitTranscriptLinesInHalf(
                             chunk.text,
                         );
                         if (halves === null) {
-                            chunkFailures += 1;
                             anyPartial = true;
                             uncoveredRanges.push({
                                 startSec: chunk.startSec,
@@ -867,14 +894,20 @@ export class PromoAnalysis {
                             );
                         } else {
                             const [aText, bText] = halves;
-                            await processSlice(aText, i, chunkCount, 'retry-split-a');
+                            await processSlice(aText, i, chunkCount, 'retry-split-a', {
+                                startsTranscript,
+                                endsTranscript: false,
+                            });
                             if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
                                 return;
                             }
                             if (providerHostAccessRequired) {
                                 return;
                             }
-                            await processSlice(bText, i, chunkCount, 'retry-split-b');
+                            await processSlice(bText, i, chunkCount, 'retry-split-b', {
+                                startsTranscript: false,
+                                endsTranscript,
+                            });
                             if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
                                 return;
                             }
@@ -883,18 +916,23 @@ export class PromoAnalysis {
                             }
                         }
                     } else if (!first.ok) {
-                        chunkFailures += 1;
+                        // The other chunks still yield skips, but this span
+                        // stays unchecked and the result must say so.
+                        anyPartial = true;
                         uncoveredRanges.push({
                             startSec: chunk.startSec,
                             endSec: chunk.endSec,
                             kind: 'failed_chunk',
                         });
                     } else if (first.hasPromo) {
-                        const filtered = ChunkMerge.filterPromoBlocksForChunkTimeRange(
+                        const filtered = PromoAnalysis.filterBlocksForSlice(
                             first.blocks,
-                            chunk.startSec,
-                            chunk.endSec,
-                            CHUNK_BLOCK_TOLERANCE_SEC,
+                            {
+                                startSec: chunk.startSec,
+                                endSec: chunk.endSec,
+                                startsTranscript,
+                                endsTranscript,
+                            },
                         );
                         mergedBlocks = mergePromoBlocksWithGap(
                             [...mergedBlocks, ...filtered],
@@ -931,6 +969,10 @@ export class PromoAnalysis {
             }
 
             const totalWallClockMs = performance.now() - runStartedAt;
+            // Counted per provider call, not per planned chunk: a chunk retried
+            // in two halves fails twice, and comparing that with the number of
+            // chunks would report a failed run although other chunks answered.
+            const everyCallFailed = plan.chunks.length > 0 && succeededCalls === 0;
 
             let outcomeBlocks:
                 | { type: 'promo_blocks'; blocks: PromoBlock[] }
@@ -938,7 +980,7 @@ export class PromoAnalysis {
                 | { type: 'no_promo' };
             if (mergedBlocks.length > 0) {
                 outcomeBlocks = { type: 'promo_blocks', blocks: mergedBlocks };
-            } else if (chunkFailures >= plan.chunks.length && plan.chunks.length > 0) {
+            } else if (everyCallFailed) {
                 outcomeBlocks = {
                     type: 'adapter_error',
                     error: 'All transcript chunks failed',
@@ -947,7 +989,7 @@ export class PromoAnalysis {
                 outcomeBlocks = { type: 'no_promo' };
             }
 
-            if (chunkFailures >= plan.chunks.length && plan.chunks.length > 0) {
+            if (everyCallFailed) {
                 await setStatus({
                     videoId,
                     status: PROMO_DETECTION_STATUS.Error,
@@ -963,7 +1005,7 @@ export class PromoAnalysis {
                             videoId,
                             languageCode,
                             segmentCount: segments.length,
-                            maxTranscriptChars: MAX_CAPTION_TRANSCRIPT_CHARS,
+                            maxTranscriptChars: MAX_TRANSCRIPT_CHARACTER_COUNT,
                             mergedText: merged.text,
                             mergedTruncated: merged.truncated,
                             providerId,
@@ -973,7 +1015,7 @@ export class PromoAnalysis {
                             chunkedMeta: {
                                 promptVersion: PROMO_DETECTION_PROMPT_VERSION,
                                 systemPromptFull: PROMO_DETECTION_SYSTEM_PROMPT,
-                                plannedBudgetChars: budget,
+                                plannedBudgetChars: planOptions.budgetChars,
                                 overlapSec: plan.overlapSec,
                                 totalChunks: plan.chunks.length,
                                 totalAdapterCalls,
@@ -1028,7 +1070,7 @@ export class PromoAnalysis {
                             videoId,
                             languageCode,
                             segmentCount: segments.length,
-                            maxTranscriptChars: MAX_CAPTION_TRANSCRIPT_CHARS,
+                            maxTranscriptChars: MAX_TRANSCRIPT_CHARACTER_COUNT,
                             mergedText: merged.text,
                             mergedTruncated: merged.truncated,
                             providerId,
@@ -1044,7 +1086,7 @@ export class PromoAnalysis {
                             chunkedMeta: {
                                 promptVersion: PROMO_DETECTION_PROMPT_VERSION,
                                 systemPromptFull: PROMO_DETECTION_SYSTEM_PROMPT,
-                                plannedBudgetChars: budget,
+                                plannedBudgetChars: planOptions.budgetChars,
                                 overlapSec: plan.overlapSec,
                                 totalChunks: plan.chunks.length,
                                 totalAdapterCalls,
@@ -1077,7 +1119,7 @@ export class PromoAnalysis {
                         videoId,
                         languageCode,
                         segmentCount: segments.length,
-                        maxTranscriptChars: MAX_CAPTION_TRANSCRIPT_CHARS,
+                        maxTranscriptChars: MAX_TRANSCRIPT_CHARACTER_COUNT,
                         mergedText: merged.text,
                         mergedTruncated: merged.truncated,
                         providerId,
@@ -1090,7 +1132,7 @@ export class PromoAnalysis {
                         chunkedMeta: {
                             promptVersion: PROMO_DETECTION_PROMPT_VERSION,
                             systemPromptFull: PROMO_DETECTION_SYSTEM_PROMPT,
-                            plannedBudgetChars: budget,
+                            plannedBudgetChars: planOptions.budgetChars,
                             overlapSec: plan.overlapSec,
                             totalChunks: plan.chunks.length,
                             totalAdapterCalls,

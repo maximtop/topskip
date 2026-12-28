@@ -21,12 +21,53 @@ describe('mergeCaptionSegmentsToTranscript', () => {
         expect(r.truncated).toBe(false);
     });
 
-    it('sets truncated when exceeding maxChars', () => {
+    it('keeps a transcript whose caption text is exactly at the limit', () => {
+        const segments: CaptionSegment[] = [
+            { startSec: 0, durationSec: 1, text: 'hello' },
+            { startSec: 1000, durationSec: 1, text: 'world' },
+        ];
+
+        // The `[sec]` prefixes and the newline make the merged string longer
+        // than the limit; only caption text counts toward it.
+        const r = mergeCaptionSegmentsToTranscript(segments, 10);
+
+        expect(r.text).toBe('[0] hello\n[1000] world');
+        expect(r.truncated).toBe(false);
+    });
+
+    it('drops whole trailing lines once caption text exceeds the limit', () => {
+        const segments: CaptionSegment[] = [
+            { startSec: 0, durationSec: 1, text: 'hello' },
+            { startSec: 5, durationSec: 1, text: 'world' },
+            { startSec: 10, durationSec: 1, text: 'again' },
+        ];
+
+        const r = mergeCaptionSegmentsToTranscript(segments, 9);
+
+        expect(r.text).toBe('[0] hello');
+        expect(r.truncated).toBe(true);
+    });
+
+    it('counts an astral character once, as the server limit does', () => {
+        const segments: CaptionSegment[] = [
+            { startSec: 0, durationSec: 1, text: '😀😀' },
+            { startSec: 5, durationSec: 1, text: '😀' },
+        ];
+
+        const r = mergeCaptionSegmentsToTranscript(segments, 3);
+
+        expect(r.text).toBe('[0] 😀😀\n[5] 😀');
+        expect(r.truncated).toBe(false);
+    });
+
+    it('returns no text when the first caption alone exceeds the limit', () => {
         const segments: CaptionSegment[] = [
             { startSec: 0, durationSec: 1, text: 'hello' },
         ];
+
         const r = mergeCaptionSegmentsToTranscript(segments, 4);
+
+        expect(r.text).toBe('');
         expect(r.truncated).toBe(true);
-        expect(r.text.length).toBeLessThanOrEqual(4);
     });
 });

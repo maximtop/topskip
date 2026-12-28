@@ -1,12 +1,9 @@
 /**
  * @file Tunables for transcript chunking and the safety caps applied to
- * chunk-related log fields.
+ * chunk-related log fields. Change only with evaluation data.
  */
 
-/**
- * Tunables for transcript chunking (spec FR-010).
- * Change only with evaluation data.
- */
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
 
 export {
     BLOCK_MERGE_GAP_SEC,
@@ -14,25 +11,41 @@ export {
 } from '@topskip/common/promo-chunking-config';
 
 /**
- * Upper bound on adapter calls per video analysis.
+ * On-device model: upper bound on adapter calls per video analysis.
  */
-export const MAX_CHUNKS_PER_VIDEO = 8;
+const LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO = 8;
 
 /**
- * Target overlap as a fraction of per-chunk char budget
+ * On-device model: target overlap as a fraction of the per-chunk char budget
  * (converted to seconds via transcript).
  */
-export const OVERLAP_FRACTION = 0.15;
+const LOCAL_MODEL_OVERLAP_FRACTION = 0.15;
 
 /**
- * Minimum overlap window in seconds of video time.
+ * On-device model: minimum overlap window in seconds of video time.
  */
-export const OVERLAP_FLOOR_SEC = 30;
+const LOCAL_MODEL_OVERLAP_FLOOR_SEC = 30;
 
 /**
- * Maximum overlap window in seconds of video time.
+ * On-device model: maximum overlap window in seconds of video time.
  */
-export const OVERLAP_CEILING_SEC = 90;
+const LOCAL_MODEL_OVERLAP_CEILING_SEC = 90;
+
+/**
+ * Chunk cap and overlap for the on-device model. Its context holds only a few
+ * thousand tokens, so the per-call budget is measured from the live session
+ * and the shared remote-model plan (one large budget, long fixed overlap)
+ * would not fit.
+ */
+export const LOCAL_MODEL_CHUNK_POLICY: Omit<ChunkPlanOptions, 'budgetChars'> = {
+    maxChunks: LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO,
+    overlap: {
+        kind: 'dynamic',
+        floorSec: LOCAL_MODEL_OVERLAP_FLOOR_SEC,
+        ceilingSec: LOCAL_MODEL_OVERLAP_CEILING_SEC,
+        fraction: LOCAL_MODEL_OVERLAP_FRACTION,
+    },
+};
 
 /**
  * Safety cap for chunk text in service worker logs.

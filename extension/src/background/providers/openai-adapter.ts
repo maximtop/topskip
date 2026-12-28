@@ -3,6 +3,8 @@
  * interface for model-first cloud promo detection.
  */
 
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
+
 import { callOpenAiResponse } from '@/background/openai/openai-client';
 import { parseLlmPromoResponse } from '@/background/openrouter/parse-llm-promo-response';
 import { PROMO_DETECTION_SYSTEM_PROMPT } from '@/background/openrouter/promo-detection-system-prompt';
@@ -19,6 +21,8 @@ import {
 } from '@/background/providers/llm-provider-adapter';
 import { OpenAiStorage } from '@/background/storage/openai-storage';
 
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
+
 /**
  * OpenAI Responses API adapter for model-first cloud detection.
  */
@@ -34,12 +38,14 @@ export class OpenAiAdapter implements LlmProviderAdapter {
     readonly displayName = 'OpenAI';
 
     /**
-     * OpenAI cloud models have large enough context for current chunk planner.
+     * Plans with the shared remote-model options, so a long transcript is
+     * covered by the same chunks as in Server mode instead of one oversized
+     * request.
      *
-     * @returns Effectively no per-call char cap.
+     * @returns Shared remote-model plan options.
      */
-    maxTranscriptChars(): Promise<number> {
-        return Promise.resolve(Number.MAX_SAFE_INTEGER);
+    chunkPlanOptions(): Promise<ChunkPlanOptions> {
+        return Promise.resolve(REMOTE_MODEL_CHUNK_PLAN_OPTIONS);
     }
 
     /**

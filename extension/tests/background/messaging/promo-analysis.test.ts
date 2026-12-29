@@ -172,7 +172,18 @@ const basePayload = (videoId = 'vid123'): Payload => {
         ok: true,
         videoId,
         languageCode: 'en',
-        segments: [{ text: 'Hello world', startSec: 0, durationSec: 2 }],
+        // Long enough that the few-second blocks below do not cover it all.
+        segments: [{ text: 'Hello world', startSec: 0, durationSec: 30 }],
+    };
+};
+
+const twoLinePayload = (videoId: string): Payload => {
+    return {
+        ...basePayload(videoId),
+        segments: [
+            { text: 'first line', startSec: 0, durationSec: 1 },
+            { text: 'second line', startSec: 60, durationSec: 1 },
+        ],
     };
 };
 
@@ -765,13 +776,7 @@ describe('PromoAnalysis — adapter routing', () => {
             registryMocks.get.mockReturnValue(
                 makeAdapter({ analyzeTranscript: analyze }),
             );
-            const payload: Payload = {
-                ...basePayload('revoked-split-access'),
-                segments: [
-                    { text: 'first line', startSec: 0, durationSec: 1 },
-                    { text: 'second line', startSec: 60, durationSec: 1 },
-                ],
-            };
+            const payload = twoLinePayload('revoked-split-access');
 
             PromoAnalysis.onCaptionsReady(baseSender(), payload);
 
@@ -988,6 +993,40 @@ describe('PromoAnalysis — adapter routing', () => {
         };
 
         /**
+         * Fails one chunk with a server error and answers the others.
+         *
+         * @param failedText Chunk text whose call fails.
+         * @param answer Model used for every other chunk.
+         */
+        const analyzeFailingChunk = (
+            failedText: string,
+            answer: MockAnalyzeFn,
+        ): MockAnalyzeFn => {
+            return vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                if (params.transcript === failedText) {
+                    return Promise.resolve({
+                        ok: false,
+                        error: 'HTTP 500',
+                        status: 500,
+                        kind: 'http',
+                    });
+                }
+                return answer(params);
+            });
+        };
+
+        /**
+         * Coverage figures of the run's `byok-run-ended` event.
+         */
+        const runEndedCoverage = (): { coverage: unknown; uncovered: unknown } => {
+            const call = debugLogMock.record.mock.calls.find(
+                ([event]) => event === DEBUG_LOG_EVENT.ByokRunEnded,
+            );
+            const { coverage, uncovered } = call![1] as Record<string, unknown>;
+            return { coverage, uncovered };
+        };
+
+        /**
          * A model that reports the part of `promo` visible in its chunk, the
          * way a real model can only time what it was shown.
          *
@@ -1095,15 +1134,30 @@ describe('PromoAnalysis — adapter routing', () => {
             },
         );
 
-        it('reports a promo inside a chunk overlap once', async () => {
-            const payload = longPayload('overlap-promo');
-            const { chunks } = sharedPlanOf(payload);
-            const [firstChunk, secondChunk] = chunks;
-            // Both neighbouring chunks see the whole block.
-            const promo = {
-                startSec: secondChunk!.startSec + 30,
-                endSec: firstChunk!.endSec - 30,
-            };
+        it.each([
+            {
+                title: 'reports a promo inside a chunk overlap once',
+                videoId: 'overlap-promo',
+                // Both neighbouring chunks see the whole block.
+                promoOf: ({ chunks }: ChunkPlan) => ({
+                    startSec: chunks[1]!.startSec + 30,
+                    endSec: chunks[0]!.endSec - 30,
+                }),
+            },
+            {
+                title: 'stitches a promo longer than the overlap across a chunk boundary',
+                videoId: 'boundary-promo',
+                // Neither chunk sees the whole block: the first one loses its
+                // end, the second one its start.
+                promoOf: ({ chunks }: ChunkPlan) => ({
+                    startSec: chunks[0]!.endSec - 400,
+                    endSec: chunks[0]!.endSec + 300,
+                }),
+            },
+        ])('$title', async ({ videoId, promoOf }) => {
+            const payload = longPayload(videoId);
+            const plan = sharedPlanOf(payload);
+            const promo = promoOf(plan);
             const analyze = analyzeSeeingPromo(promo);
             registryMocks.get.mockReturnValue(
                 makeAdapter({ analyzeTranscript: analyze }),
@@ -1112,38 +1166,9 @@ describe('PromoAnalysis — adapter routing', () => {
             PromoAnalysis.onCaptionsReady(baseSender(), payload);
 
             await vi.waitFor(() => {
-                expect(analyze).toHaveBeenCalledTimes(chunks.length);
+                expect(analyze).toHaveBeenCalledTimes(plan.chunks.length);
                 expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
-                    videoId: 'overlap-promo',
-                    status: PROMO_DETECTION_STATUS.Detected,
-                    promoBlocks: [promo],
-                    partialCoverage: false,
-                    source: PROMO_DETECTION_SOURCE.LocalProvider,
-                });
-            });
-        });
-
-        it('stitches a promo longer than the overlap across a chunk boundary', async () => {
-            const payload = longPayload('boundary-promo');
-            const { chunks } = sharedPlanOf(payload);
-            const [firstChunk] = chunks;
-            // Neither chunk sees the whole block: the first one loses its end,
-            // the second one its start.
-            const promo = {
-                startSec: firstChunk!.endSec - 400,
-                endSec: firstChunk!.endSec + 300,
-            };
-            const analyze = analyzeSeeingPromo(promo);
-            registryMocks.get.mockReturnValue(
-                makeAdapter({ analyzeTranscript: analyze }),
-            );
-
-            PromoAnalysis.onCaptionsReady(baseSender(), payload);
-
-            await vi.waitFor(() => {
-                expect(analyze).toHaveBeenCalledTimes(chunks.length);
-                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
-                    videoId: 'boundary-promo',
+                    videoId,
                     status: PROMO_DETECTION_STATUS.Detected,
                     promoBlocks: [promo],
                     partialCoverage: false,
@@ -1158,17 +1183,7 @@ describe('PromoAnalysis — adapter routing', () => {
             const failedChunk = chunks[1]!;
             const promo = { startSec: 100, endSec: 160 };
             const seeingPromo = analyzeSeeingPromo(promo);
-            const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
-                if (params.transcript === failedChunk.text) {
-                    return Promise.resolve({
-                        ok: false,
-                        error: 'HTTP 500',
-                        status: 500,
-                        kind: 'http',
-                    });
-                }
-                return seeingPromo(params);
-            });
+            const analyze = analyzeFailingChunk(failedChunk.text, seeingPromo);
             registryMocks.get.mockReturnValue(
                 makeAdapter({ analyzeTranscript: analyze }),
             );
@@ -1185,23 +1200,14 @@ describe('PromoAnalysis — adapter routing', () => {
                 });
             });
             expect(analyze).toHaveBeenCalledTimes(chunks.length);
+            expect(runEndedCoverage()).toEqual({ coverage: 1, uncovered: 1 });
         });
 
         it('reports partial coverage when a failed chunk leaves no promo found', async () => {
             const payload = longPayload('failed-chunk-no-promo');
             const failedChunk = sharedPlanOf(payload).chunks[1]!;
             const noPromo = makeAnalyzeTranscript();
-            const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
-                if (params.transcript === failedChunk.text) {
-                    return Promise.resolve({
-                        ok: false,
-                        error: 'HTTP 500',
-                        status: 500,
-                        kind: 'http',
-                    });
-                }
-                return noPromo(params);
-            });
+            const analyze = analyzeFailingChunk(failedChunk.text, noPromo);
             registryMocks.get.mockReturnValue(
                 makeAdapter({ analyzeTranscript: analyze }),
             );
@@ -1510,13 +1516,7 @@ describe('PromoAnalysis — adapter routing', () => {
                         kind: 'http',
                     });
                 registryMocks.get.mockReturnValue(new OpenRouterAdapter());
-                const payload: Payload = {
-                    ...basePayload('rejected-half'),
-                    segments: [
-                        { text: 'first line', startSec: 0, durationSec: 1 },
-                        { text: 'second line', startSec: 60, durationSec: 1 },
-                    ],
-                };
+                const payload = twoLinePayload('rejected-half');
 
                 PromoAnalysis.onCaptionsReady(baseSender(), payload);
 
@@ -1531,6 +1531,189 @@ describe('PromoAnalysis — adapter routing', () => {
                 });
                 expect(providerBoundaryMocks.callOpenRouterChat).toHaveBeenCalledTimes(2);
             });
+        });
+
+        describe('when the model times blocks the captions cannot support', () => {
+            const captioned = (videoId: string): Payload => {
+                return {
+                    ...basePayload(videoId),
+                    segments: [
+                        { text: 'first line', startSec: 20, durationSec: 1 },
+                        { text: 'last line', startSec: 80, durationSec: 1 },
+                    ],
+                };
+            };
+
+            const answerWith = (promoBlocks: unknown[]): void => {
+                providerBoundaryMocks.callOpenRouterChat.mockResolvedValue({
+                    ok: true,
+                    rawContent: JSON.stringify({ hasPromo: true, promoBlocks }),
+                });
+                registryMocks.get.mockReturnValue(new OpenRouterAdapter());
+            };
+
+            it('ends a block without an end at the last caption', async () => {
+                answerWith([{ startSec: 70 }]);
+
+                PromoAnalysis.onCaptionsReady(baseSender(), captioned('open-end'));
+
+                await vi.waitFor(() => {
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                        videoId: 'open-end',
+                        status: PROMO_DETECTION_STATUS.Detected,
+                        promoBlocks: [{ startSec: 70, endSec: 81 }],
+                        partialCoverage: false,
+                        source: PROMO_DETECTION_SOURCE.LocalProvider,
+                    });
+                });
+            });
+
+            it.each([
+                { title: 'one block', promoBlocks: [{ startSec: 10, endSec: 120 }] },
+                {
+                    title: 'blocks that merge into one',
+                    promoBlocks: [
+                        { startSec: 20, endSec: 50 },
+                        { startSec: 52, endSec: 81 },
+                    ],
+                },
+            ])(
+                'reports an error instead of skipping the whole video for $title',
+                async ({ promoBlocks }) => {
+                    answerWith(promoBlocks);
+
+                    PromoAnalysis.onCaptionsReady(baseSender(), captioned('all-promo'));
+
+                    await vi.waitFor(() => {
+                        expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                            videoId: 'all-promo',
+                            status: PROMO_DETECTION_STATUS.Error,
+                            error: 'The model returned only unsafe promo blocks',
+                            partialCoverage: false,
+                            source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        });
+                    });
+                    expect(browserMocks.tabsSendMessage).toHaveBeenLastCalledWith(
+                        42,
+                        expect.objectContaining({ promoBlocks: [] }),
+                    );
+                },
+            );
+
+            it('never sends a whole-video block and keeps later good ones', async () => {
+                const payload = longPayload('one-bad-chunk');
+                const { chunks } = sharedPlanOf(payload);
+                const good = {
+                    startSec: chunks[1]!.startSec + 400,
+                    endSec: chunks[1]!.startSec + 460,
+                };
+                const seeingGood = analyzeSeeingPromo(good);
+                const analyze = vi.fn<MockAnalyzeFn>().mockImplementation((params) => {
+                    if (params.transcript !== chunks[0]!.text) {
+                        return seeingGood(params);
+                    }
+                    return Promise.resolve({
+                        ok: true,
+                        hasPromo: true,
+                        blocks: [{ startSec: 0, endSec: 100_000 }],
+                        providerMeta: { id: 'openrouter', model: 'test-model' },
+                        rawAssistant: '',
+                    });
+                });
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({ analyzeTranscript: analyze }),
+                );
+
+                PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+                await vi.waitFor(() => {
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                        videoId: 'one-bad-chunk',
+                        status: PROMO_DETECTION_STATUS.Detected,
+                        promoBlocks: [good],
+                        partialCoverage: false,
+                        source: PROMO_DETECTION_SOURCE.LocalProvider,
+                    });
+                });
+                const delivered = vi.mocked(browserMocks.tabsSendMessage).mock.calls.map(
+                    (call) => (call as unknown[])[1] as { promoBlocks: unknown[] },
+                );
+                expect(delivered[0]!.promoBlocks).toEqual([]);
+                expect(delivered.at(-1)!.promoBlocks).toEqual([good]);
+            });
+        });
+
+        it('keeps the other chunks when a single line is too large to split', async () => {
+            const tooLargeLine = 'x'.repeat(30);
+            const analyze = vi.fn<MockAnalyzeFn>()
+                .mockResolvedValueOnce({
+                    ok: false,
+                    error: 'HTTP 400: maximum context length exceeded',
+                    tooLarge: true,
+                    status: 400,
+                    kind: 'http',
+                })
+                .mockResolvedValueOnce({
+                    ok: true,
+                    hasPromo: true,
+                    blocks: [{ startSec: 60, endSec: 90 }],
+                    providerMeta: { id: 'openrouter', model: 'test-model' },
+                    rawAssistant: '',
+                });
+            registryMocks.get.mockReturnValue(
+                makeAdapter({
+                    chunkPlanOptions: vi.fn().mockResolvedValue({
+                        ...REMOTE_MODEL_CHUNK_PLAN_OPTIONS,
+                        budgetChars: 20,
+                    }),
+                    analyzeTranscript: analyze,
+                }),
+            );
+            const payload: Payload = {
+                ...basePayload('long-line'),
+                segments: [
+                    { text: tooLargeLine, startSec: 0, durationSec: 1 },
+                    { text: 'second', startSec: 60, durationSec: 60 },
+                ],
+            };
+
+            PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'long-line',
+                    status: PROMO_DETECTION_STATUS.Detected,
+                    promoBlocks: [{ startSec: 60, endSec: 90 }],
+                    partialCoverage: true,
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+            expect(analyze).toHaveBeenCalledTimes(2);
+        });
+
+        it('reports not configured when the provider has no transcript budget', async () => {
+            const analyze = makeAnalyzeTranscript();
+            registryMocks.get.mockReturnValue(
+                makeAdapter({
+                    chunkPlanOptions: vi.fn().mockResolvedValue({
+                        ...REMOTE_MODEL_CHUNK_PLAN_OPTIONS,
+                        budgetChars: 0,
+                    }),
+                    analyzeTranscript: analyze,
+                }),
+            );
+
+            PromoAnalysis.onCaptionsReady(baseSender(), basePayload('no-budget'));
+
+            await vi.waitFor(() => {
+                expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                    videoId: 'no-budget',
+                    status: PROMO_DETECTION_STATUS.NotConfigured,
+                    error: 'LLM provider has no transcript budget',
+                    source: PROMO_DETECTION_SOURCE.LocalProvider,
+                });
+            });
+            expect(analyze).not.toHaveBeenCalled();
         });
 
         describe('when the chunk cap leaves captions unplanned', () => {
@@ -1580,6 +1763,10 @@ describe('PromoAnalysis — adapter routing', () => {
                     );
                 });
                 expect(analyze).toHaveBeenCalledTimes(2);
+                const { coverage, uncovered } = runEndedCoverage();
+                expect(uncovered).toBe(1);
+                expect(coverage).toBeGreaterThan(0);
+                expect(coverage).toBeLessThan(1);
             });
 
             it('drops a block the last planned chunk times in the unplanned tail', async () => {
@@ -1655,13 +1842,7 @@ describe('PromoAnalysis — adapter routing', () => {
                     registryMocks.get.mockReturnValue(
                         makeAdapter({ analyzeTranscript: analyze }),
                     );
-                    const payload: Payload = {
-                        ...basePayload('stray-half'),
-                        segments: [
-                            { text: 'first line', startSec: 0, durationSec: 1 },
-                            { text: 'second line', startSec: 60, durationSec: 1 },
-                        ],
-                    };
+                    const payload = twoLinePayload('stray-half');
 
                     PromoAnalysis.onCaptionsReady(baseSender(), payload);
 
@@ -1698,13 +1879,7 @@ describe('PromoAnalysis — adapter routing', () => {
                 registryMocks.get.mockReturnValue(
                     makeAdapter({ analyzeTranscript: analyze }),
                 );
-                const payload: Payload = {
-                    ...basePayload('half-fails'),
-                    segments: [
-                        { text: 'first line', startSec: 0, durationSec: 1 },
-                        { text: 'second line', startSec: 60, durationSec: 1 },
-                    ],
-                };
+                const payload = twoLinePayload('half-fails');
 
                 PromoAnalysis.onCaptionsReady(baseSender(), payload);
 
@@ -1721,6 +1896,7 @@ describe('PromoAnalysis — adapter routing', () => {
                         },
                     );
                 });
+                expect(runEndedCoverage()).toEqual({ coverage: 1, uncovered: 1 });
             });
 
             it('keeps the found promo when later chunks fail in both halves', async () => {
@@ -1771,13 +1947,7 @@ describe('PromoAnalysis — adapter routing', () => {
                             .mockResolvedValue(tooLarge),
                     }),
                 );
-                const payload: Payload = {
-                    ...basePayload('all-fail'),
-                    segments: [
-                        { text: 'first line', startSec: 0, durationSec: 1 },
-                        { text: 'second line', startSec: 60, durationSec: 1 },
-                    ],
-                };
+                const payload = twoLinePayload('all-fail');
 
                 PromoAnalysis.onCaptionsReady(baseSender(), payload);
 
@@ -1823,6 +1993,10 @@ describe('PromoAnalysis — adapter routing', () => {
                 ),
             );
             expect(lastSentSec).toBe((keptCaptions - 1) * SEGMENT_STEP_SEC);
+            expect(runEndedCoverage()).toEqual({
+                coverage: keptCaptions / 5200,
+                uncovered: 1,
+            });
         });
 
         it('retries a chunk in two halves when the provider rejects it as too large', async () => {
@@ -1838,13 +2012,7 @@ describe('PromoAnalysis — adapter routing', () => {
                     rawContent: '{"hasPromo":false,"confidence":"high"}',
                 });
             registryMocks.get.mockReturnValue(new OpenRouterAdapter());
-            const payload: Payload = {
-                ...basePayload('too-large'),
-                segments: [
-                    { text: 'first line', startSec: 0, durationSec: 1 },
-                    { text: 'second line', startSec: 60, durationSec: 1 },
-                ],
-            };
+            const payload = twoLinePayload('too-large');
 
             PromoAnalysis.onCaptionsReady(baseSender(), payload);
 

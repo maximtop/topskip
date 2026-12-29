@@ -36,7 +36,12 @@ export interface PromoUncoveredRange {
     /**
      * Why this range was not covered by a successful chunk analysis.
      */
-    kind: 'dropped_tail' | 'failed_chunk' | 'irreducible_line' | 'not_sent';
+    kind:
+        | 'dropped_tail'
+        | 'failed_chunk'
+        | 'irreducible_line'
+        | 'not_sent'
+        | 'transcript_limit';
 }
 
 /**

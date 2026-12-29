@@ -4,7 +4,7 @@
  * rejects unsafe timing.
  */
 
-import { resolvePromoBlockEnd } from '@topskip/common/promo-block';
+import { PromoBlockBounds, type CaptionBounds } from '@topskip/common/promo-block-bounds';
 import { BLOCK_MERGE_GAP_SEC } from '@topskip/common/promo-chunking-config';
 import { mergePromoBlocksWithGap } from '@topskip/common/promo-dedupe';
 import { promoBlockSchema } from '@topskip/common/server-analysis-contract';
@@ -20,23 +20,11 @@ import type { PromoBlock } from '@topskip/common/promo-types';
 /**
  * Input for backend promo block normalization.
  */
-export interface BackendPromoBlockNormalizationInput {
+export interface BackendPromoBlockNormalizationInput extends CaptionBounds {
     /**
      * Raw promo blocks produced by the model, not yet validated, bounded or merged.
      */
     promoBlocks: PromoBlock[];
-
-    /**
-     * Authoritative video length in seconds, when known. Caption uploads use the
-     * end of the transcript timeline, so a model can report ends past it.
-     */
-    durationSec: number | undefined;
-
-    /**
-     * Start of the first caption in seconds. The model sees nothing earlier, so a
-     * block from here to the end covers the whole video.
-     */
-    transcriptStartSec: number;
 }
 
 /**
@@ -44,61 +32,6 @@ export interface BackendPromoBlockNormalizationInput {
  */
 export type BackendPromoBlockNormalizationResult = | { ok: true; promoBlocks: PromoBlock[] }
     | { ok: false; failureReason: BackendAnalysisFailureReason };
-
-/**
- * Keeps a tail block that overshoots the video from discarding the whole result.
- * The end may be explicit or implied, and merging nearby blocks makes an implied
- * end explicit. A block that starts outside the video is left for validation to
- * reject.
- *
- * @param block - Schema-valid model block, so a malformed end cannot be hidden.
- * @param durationSec - Known video duration, if available.
- *
- * @returns Original block or a copy ending at the known video boundary.
- */
-function clampBlockEnd(
-    block: PromoBlock,
-    durationSec: number | undefined,
-): PromoBlock {
-    if (
-        durationSec === undefined
-        || block.startSec >= durationSec
-        || resolvePromoBlockEnd(block).endSec <= durationSec
-    ) {
-        return block;
-    }
-    return { ...block, endSec: durationSec };
-}
-
-/**
- * Builds a predicate for the timing rules that the block schema cannot express.
- *
- * @param input - Known video duration and start of the first caption.
- *
- * @returns Predicate that accepts only delivery-safe blocks.
- */
-function isSafeBlock(
-    input: BackendPromoBlockNormalizationInput,
-): (block: PromoBlock) => boolean {
-    const { durationSec, transcriptStartSec } = input;
-    return (block) => {
-        const { endSec } = resolvePromoBlockEnd(block);
-        // Far enough out, adding the implied length no longer moves the end.
-        if (endSec <= block.startSec) {
-            return false;
-        }
-
-        if (durationSec === undefined) {
-            return true;
-        }
-
-        if (endSec > durationSec) {
-            return false;
-        }
-
-        return !(block.startSec <= transcriptStartSec && endSec >= durationSec);
-    };
-}
 
 /**
  * Keeps unsafe model timing failures mapped to one public terminal reason.
@@ -129,9 +62,11 @@ export function normalizeBackendPromoBlocks(
         return unsafeBlocks();
     }
 
-    const durationBoundBlocks = parsed.output.map((block) => clampBlockEnd(block, input.durationSec));
+    const durationBoundBlocks = parsed.output.map(
+        (block) => PromoBlockBounds.clampEnd(block, input.durationSec),
+    );
     const normalized = mergePromoBlocksWithGap(durationBoundBlocks, BLOCK_MERGE_GAP_SEC);
-    if (!normalized.every(isSafeBlock(input))) {
+    if (!normalized.every((block) => PromoBlockBounds.isSafe(block, input))) {
         return unsafeBlocks();
     }
 

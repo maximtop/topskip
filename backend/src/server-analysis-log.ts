@@ -55,6 +55,7 @@ const SERVER_ANALYSIS_LOG_FIELDS_BY_EVENT = {
         'videoId',
         'jobId',
         'status',
+        'code',
         'provider',
         'model',
         'inputTokens',

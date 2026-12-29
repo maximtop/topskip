@@ -1,6 +1,6 @@
 /**
  * @file Runs the backend promo-analysis pipeline for one selected transcript: chunking, calling
- * the configured LLM adapter per chunk with retry, merging blocks across chunk boundaries, and
+ * the configured LLM adapter per chunk with retry, collecting blocks across chunks, and
  * building the validated terminal response plus its retained run artifact.
  */
 
@@ -8,11 +8,7 @@ import { randomUUID } from 'node:crypto';
 
 import { MS_PER_SECOND, SECONDS_PER_HOUR } from '@topskip/common/constants';
 import { ChunkMerge } from '@topskip/common/promo-chunk-merge';
-import {
-    BLOCK_MERGE_GAP_SEC,
-    CHUNK_BLOCK_TOLERANCE_SEC,
-} from '@topskip/common/promo-chunking-config';
-import { mergePromoBlocksWithGap } from '@topskip/common/promo-dedupe';
+import { CHUNK_BLOCK_TOLERANCE_SEC } from '@topskip/common/promo-chunking-config';
 import {
     noPromoResponseSchema,
     readyResponseSchema,
@@ -167,7 +163,7 @@ export class BackendPromoAnalysisWorker {
             });
         }
 
-        let mergedBlocks: PromoBlock[] = [];
+        const modelBlocks: PromoBlock[] = [];
         const rawResponses: string[] = [];
         let usage: BackendLlmAnalysisUsage | undefined;
         let { model } = adapterMetadata;
@@ -219,17 +215,14 @@ export class BackendPromoAnalysisWorker {
                     hiSec,
                     CHUNK_BLOCK_TOLERANCE_SEC,
                 );
-                mergedBlocks = mergePromoBlocksWithGap(
-                    [...mergedBlocks, ...filtered],
-                    BLOCK_MERGE_GAP_SEC,
-                );
+                modelBlocks.push(...filtered);
             }
         }
 
         const completedAtMs = BackendPromoAnalysisWorker.readClock(input);
         const rawModelResponse = rawResponses.length > 0 ? rawResponses.join('\n\n') : null;
-        const combinedParsedResult: ParsedModelPromoResult = mergedBlocks.length > 0
-            ? { hasPromo: true, promoBlocks: mergedBlocks }
+        const combinedParsedResult: ParsedModelPromoResult = modelBlocks.length > 0
+            ? { hasPromo: true, promoBlocks: modelBlocks }
             : { hasPromo: false };
 
         if (!combinedParsedResult.hasPromo) {
@@ -260,12 +253,20 @@ export class BackendPromoAnalysisWorker {
         const normalized = normalizeBackendPromoBlocks({
             promoBlocks: combinedParsedResult.promoBlocks,
             durationSec: input.durationSec,
+            // Transcript artifacts hold at least one caption, in timeline order.
+            transcriptStartSec: input.transcriptArtifact.segments[0]!.startSec,
         });
         if (!normalized.ok) {
+            // A malformed block cannot be stored as parsed output; the raw
+            // response still records it.
+            const isStorableResult = v.is(
+                analysisRunArtifactSchema.entries.parsedResult,
+                combinedParsedResult,
+            );
             return BackendPromoAnalysisWorker.failure(input, {
                 provider: adapterMetadata.provider,
                 rawModelResponse,
-                parsedResult: combinedParsedResult,
+                parsedResult: isStorableResult ? combinedParsedResult : null,
                 normalizedPromoBlocks: [],
                 failureReason: normalized.failureReason,
                 model,
@@ -464,7 +465,7 @@ export class BackendPromoAnalysisWorker {
      * @param details - Safe run details to retain.
      * @param details.provider - Provider id stored on the run artifact.
      * @param details.rawModelResponse - Raw assistant text retained, or `null` before any response.
-     * @param details.parsedResult - Parsed model result, or `null` when parsing did not run.
+     * @param details.parsedResult - Parsed model result, or `null` when there is none to store.
      * @param details.normalizedPromoBlocks - Normalized blocks, empty for a non-ready outcome.
      * @param details.failureReason - Stable failure reason recorded on the run.
      * @param details.model - Model id reported by the adapter, when available.
@@ -507,7 +508,7 @@ export class BackendPromoAnalysisWorker {
      * @param details - Model output, parsed output, and failure metadata.
      * @param details.provider - Provider id stored on the run artifact.
      * @param details.rawModelResponse - Raw assistant text retained, or `null` before any response.
-     * @param details.parsedResult - Parsed model result, or `null` when parsing did not run.
+     * @param details.parsedResult - Parsed model result, or `null` when there is none to store.
      * @param details.normalizedPromoBlocks - Normalized blocks, empty for a non-ready outcome.
      * @param details.failureReason - Stable failure reason, or `null` for a successful run.
      * @param details.model - Model id reported by the adapter, when available.

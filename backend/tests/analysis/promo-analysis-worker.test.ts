@@ -15,9 +15,12 @@ import { LocalPromoAnalysisFixtureAdapter } from '@topskip/backend/analysis/loca
 import {
     BACKEND_ANALYSIS_FAILURE_REASON,
     analysisRunArtifactSchema,
+    type BackendLlmAnalysisUsage,
 } from '@topskip/backend/analysis/promo-analysis-types';
-import { BackendPromoAnalysisWorker } from '@topskip/backend/analysis/promo-analysis-worker';
-import { normalizeBackendPromoBlocks } from '@topskip/backend/analysis/promo-block-normalization';
+import {
+    BackendPromoAnalysisWorker,
+    type BackendPromoAnalysisWorkerResult,
+} from '@topskip/backend/analysis/promo-analysis-worker';
 import { parseBackendPromoResponse } from '@topskip/backend/analysis/promo-response-parser';
 import { LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS } from '@topskip/backend/extraction/local-transcript-fixtures';
 import {
@@ -90,6 +93,27 @@ function makeUploadedTranscriptArtifact(input: {
         videoDurationSec: 120,
         segments,
         transcriptText: segments.map((segment) => segment.text).join(' '),
+    });
+}
+
+function analyzeModelResponse(
+    rawModelResponse: string,
+    usage?: BackendLlmAnalysisUsage,
+): Promise<BackendPromoAnalysisWorkerResult> {
+    return BackendPromoAnalysisWorker.analyze({
+        transcriptArtifact: makeTranscriptArtifact({ videoId: 'dQw4w9WgXcQ' }),
+        durationSec: 120,
+        nowMs: 1_900_000_001_000,
+        adapter: {
+            providerId: 'test_adapter',
+            model: 'test-model',
+            promptVersion: 'test-prompt',
+            analyze: () => Promise.resolve({
+                rawModelResponse,
+                model: 'test-model',
+                usage,
+            }),
+        },
     });
 }
 
@@ -202,150 +226,6 @@ describe('backend promo analysis worker', () => {
             failureReason: BACKEND_ANALYSIS_FAILURE_REASON.InvalidModelResponse,
         });
     });
-
-    it('sorts and merges valid blocks inside known duration', () => {
-        const normalized = normalizeBackendPromoBlocks({
-            promoBlocks: [
-                { startSec: 18, endSec: 24, confidence: 'medium' },
-                { startSec: 4, endSec: 10, confidence: 'high' },
-                { startSec: 9, endSec: 20, confidence: 'low' },
-            ],
-            durationSec: 120,
-        });
-
-        expect(normalized).toEqual({
-            ok: true,
-            promoBlocks: [{ startSec: 4, endSec: 24, confidence: 'high' }],
-        });
-    });
-
-    it('bounds an open-ended tail block at the known video duration', () => {
-        const normalized = normalizeBackendPromoBlocks({
-            promoBlocks: [
-                { startSec: 79.28, endSec: 307.4, confidence: 'high' },
-                { startSec: 644.4, endSec: 672.36, confidence: 'high' },
-                { startSec: 1753.56, confidence: 'high' },
-            ],
-            durationSec: 1766.28,
-        });
-
-        expect(normalized).toEqual({
-            ok: true,
-            promoBlocks: [
-                { startSec: 79.28, endSec: 307.4, confidence: 'high' },
-                { startSec: 644.4, endSec: 672.36, confidence: 'high' },
-                {
-                    startSec: 1753.56,
-                    endSec: 1766.28,
-                    confidence: 'high',
-                },
-            ],
-        });
-    });
-
-    it('preserves an open-ended block whose implied end is in range', () => {
-        expect(
-            normalizeBackendPromoBlocks({
-                promoBlocks: [{ startSec: 60, confidence: 'medium' }],
-                durationSec: 120,
-            }),
-        ).toEqual({
-            ok: true,
-            promoBlocks: [{ startSec: 60, confidence: 'medium' }],
-        });
-    });
-
-    it.each([
-        {
-            promoBlocks: [{ startSec: 130, endSec: 140 }],
-            label: 'out-of-bounds start',
-        },
-        {
-            promoBlocks: [{ startSec: 4, endSec: 130 }],
-            label: 'out-of-bounds end',
-        },
-        {
-            promoBlocks: [{ startSec: 120 }],
-            label: 'open-ended start at duration',
-        },
-        {
-            promoBlocks: [{ startSec: 0, endSec: 120 }],
-            label: 'full-video degenerate',
-        },
-        {
-            promoBlocks: [{ startSec: -1, endSec: 10 }],
-            label: 'negative start',
-        },
-        {
-            promoBlocks: [{ startSec: 10, endSec: 10 }],
-            label: 'zero-length block (endSec equals startSec)',
-        },
-        {
-            promoBlocks: [{ startSec: 10, endSec: 5 }],
-            label: 'inverted block (endSec before startSec)',
-        },
-    ])('rejects unsafe blocks: $label', ({ promoBlocks }) => {
-        expect(
-            normalizeBackendPromoBlocks({
-                promoBlocks: [...promoBlocks],
-                durationSec: 120,
-            }),
-        ).toMatchObject({
-            ok: false,
-            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
-        });
-    });
-
-    it('passes through an in-bounds block unchanged when duration is unknown', () => {
-        expect(
-            normalizeBackendPromoBlocks({
-                promoBlocks: [{ startSec: 4, endSec: 24, confidence: 'high' }],
-                durationSec: undefined,
-            }),
-        ).toEqual({
-            ok: true,
-            promoBlocks: [{ startSec: 4, endSec: 24, confidence: 'high' }],
-        });
-    });
-
-    it('does not reject a full-video-degenerate block when duration is unknown', () => {
-        // isSafeBlock's upper-bound and full-video-degenerate checks only
-        // apply when durationSec is known; with no duration, a block report
-        // spanning from 0 to an arbitrarily large endSec is accepted as-is.
-        expect(
-            normalizeBackendPromoBlocks({
-                promoBlocks: [{ startSec: 0, endSec: 999_999 }],
-                durationSec: undefined,
-            }),
-        ).toEqual({
-            ok: true,
-            promoBlocks: [{ startSec: 0, endSec: 999_999 }],
-        });
-    });
-
-    it.each([
-        {
-            promoBlocks: [{ startSec: -1, endSec: 10 }],
-            label: 'negative start',
-        },
-        {
-            promoBlocks: [{ startSec: 10, endSec: 5 }],
-            label: 'inverted block',
-        },
-    ])(
-        'still rejects unsafe blocks when duration is unknown: $label',
-        ({ promoBlocks }) => {
-            expect(
-                normalizeBackendPromoBlocks({
-                    promoBlocks: [...promoBlocks],
-                    durationSec: undefined,
-                }),
-            ).toMatchObject({
-                ok: false,
-                failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
-            });
-        },
-    );
 
     it('returns deterministic raw promo JSON for the primary transcript fixture', async () => {
         const artifact = makeTranscriptArtifact({
@@ -569,23 +449,9 @@ describe('backend promo analysis worker', () => {
     });
 
     it('returns a ready tail block when the model omits its end', async () => {
-        const result = await BackendPromoAnalysisWorker.analyze({
-            transcriptArtifact: makeTranscriptArtifact({
-                videoId: 'dQw4w9WgXcQ',
-            }),
-            durationSec: 120,
-            nowMs: 1_900_000_001_000,
-            adapter: {
-                providerId: 'test_adapter',
-                model: 'test-model',
-                promptVersion: 'test-prompt',
-                analyze: () => Promise.resolve({
-                    rawModelResponse:
-                            '{"hasPromo":true,"promoBlocks":[{"startSec":100}]}',
-                    model: 'test-model',
-                }),
-            },
-        });
+        const result = await analyzeModelResponse(
+            '{"hasPromo":true,"promoBlocks":[{"startSec":100}]}',
+        );
 
         expect(result.terminalResponse).toMatchObject({
             status: 'ready',
@@ -603,42 +469,149 @@ describe('backend promo analysis worker', () => {
 
     it.each([
         {
+            label: 'an explicit end past the known duration',
+            promoBlocks: [
+                { startSec: 4, endSec: 24 },
+                { startSec: 100, endSec: 130 },
+            ],
+            expected: [
+                { startSec: 4, endSec: 24 },
+                { startSec: 100, endSec: 120 },
+            ],
+        },
+        {
+            // The gap merge materializes the implied 110 + 30 end.
+            label: 'an open-ended tail merged with a nearby block',
+            promoBlocks: [{ startSec: 80, endSec: 108 }, { startSec: 110 }],
+            expected: [{ startSec: 80, endSec: 120 }],
+        },
+    ])('returns ready for $label', async ({ promoBlocks, expected }) => {
+        const raw = JSON.stringify({ hasPromo: true, promoBlocks });
+
+        const result = await analyzeModelResponse(raw);
+
+        expect(result.terminalResponse).toMatchObject({
+            status: 'ready',
+            promoBlocks: expected,
+        });
+        expect(result.analysisRun).toMatchObject({
+            rawModelResponse: expect.stringContaining(raw),
+            parsedResult: { hasPromo: true, promoBlocks },
+            normalizedPromoBlocks: expected,
+            failureReason: null,
+        });
+    });
+
+    it.each([
+        {
+            label: 'a start past the duration within the merge gap',
+            promoBlocks: [
+                { startSec: 100, endSec: 118 },
+                { startSec: 121, endSec: 140 },
+            ],
+        },
+        {
+            label: 'a start at the duration within the merge gap',
+            promoBlocks: [
+                { startSec: 100, endSec: 118 },
+                { startSec: 120, endSec: 140 },
+            ],
+        },
+        {
+            label: 'an inverted block next to a valid one',
+            promoBlocks: [
+                { startSec: 10, endSec: 5 },
+                { startSec: 20, endSec: 130 },
+            ],
+        },
+    ])('does not let the gap merge hide $label', async ({ promoBlocks }) => {
+        const result = await analyzeModelResponse(
+            JSON.stringify({ hasPromo: true, promoBlocks }),
+        );
+
+        expect(result.terminalResponse).toMatchObject({
+            status: 'error',
+            error: { code: SERVER_ANALYSIS_ERROR_CODE.UnsafeModelBlocks },
+        });
+    });
+
+    // Raw JSON text, because JSON.stringify cannot express an infinite number.
+    it.each([
+        {
+            label: 'a zero-length block',
+            raw: '{"hasPromo":true,"promoBlocks":[{"startSec":4,"endSec":24},{"startSec":60,"endSec":60}]}',
+        },
+        {
+            label: 'an infinite end',
+            raw: '{"hasPromo":true,"promoBlocks":[{"startSec":4,"endSec":1e999}]}',
+        },
+    ])('retains the rejected run for $label', async ({ raw }) => {
+        const usage = { inputTokens: 100, outputTokens: 20, costUsd: 0.002 };
+
+        const result = await analyzeModelResponse(raw, usage);
+
+        expect(result.terminalResponse).toMatchObject({
+            status: 'error',
+            error: { code: SERVER_ANALYSIS_ERROR_CODE.UnsafeModelBlocks },
+        });
+        expect(result.analysisRun).toMatchObject({
+            rawModelResponse: expect.stringContaining(raw),
+            parsedResult: null,
+            normalizedPromoBlocks: [],
+            usage,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
+        });
+    });
+
+    it.each([
+        {
+            label: 'a response that is not JSON',
             raw: 'not json',
             expectedCode: SERVER_ANALYSIS_ERROR_CODE.InvalidModelResponse,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.InvalidModelResponse,
+            parsedResult: null,
         },
         {
+            label: 'a block over the whole video',
             raw: '{"hasPromo":true,"promoBlocks":[{"startSec":0,"endSec":120}]}',
             expectedCode: SERVER_ANALYSIS_ERROR_CODE.UnsafeModelBlocks,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
+            parsedResult: {
+                hasPromo: true,
+                promoBlocks: [{ startSec: 0, endSec: 120 }],
+            },
         },
         {
-            raw: '{"hasPromo":true,"promoBlocks":[{"startSec":100,"endSec":130}]}',
+            label: 'a block past the duration',
+            raw: '{"hasPromo":true,"promoBlocks":[{"startSec":130,"endSec":140}]}',
             expectedCode: SERVER_ANALYSIS_ERROR_CODE.UnsafeModelBlocks,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
+            parsedResult: {
+                hasPromo: true,
+                promoBlocks: [{ startSec: 130, endSec: 140 }],
+            },
         },
-    ] as const)(
-        'returns terminal error for unsafe output',
-        async ({ raw, expectedCode }) => {
-            const result = await BackendPromoAnalysisWorker.analyze({
-                transcriptArtifact: makeTranscriptArtifact({
-                    videoId: 'dQw4w9WgXcQ',
-                }),
-                durationSec: 120,
-                nowMs: 1_900_000_001_000,
-                adapter: {
-                    providerId: 'test_adapter',
-                    model: 'test-model',
-                    promptVersion: 'test-prompt',
-                    analyze: () => Promise.resolve({
-                        rawModelResponse: raw,
-                        model: 'test-model',
-                    }),
-                },
-            });
+    ])(
+        'returns terminal error for $label',
+        async ({
+            raw,
+            expectedCode,
+            failureReason,
+            parsedResult,
+        }) => {
+            const result = await analyzeModelResponse(raw);
 
             expect(result.terminalResponse).toMatchObject({
                 status: 'error',
                 error: { code: expectedCode },
             });
-            expect(result.analysisRun.provider).toBe('test_adapter');
+            expect(result.analysisRun).toMatchObject({
+                provider: 'test_adapter',
+                rawModelResponse: expect.stringContaining(raw),
+                parsedResult,
+                normalizedPromoBlocks: [],
+                failureReason,
+            });
             expect(result.terminalResponse).not.toHaveProperty('promoBlocks');
         },
     );

@@ -90,6 +90,11 @@ const BYOK_OUTCOME = {
 } as const;
 
 /**
+ * Caption lines both halves of a rejected chunk carry.
+ */
+const RETRY_SPLIT_OVERLAP_LINES = 3;
+
+/**
  * `host-access-check` outcome when the optional host grant is present.
  */
 const HOST_ACCESS_GRANTED_OUTCOME = 'granted';
@@ -112,8 +117,10 @@ export class PromoAnalysis {
     private static registry: ProviderRegistry = defaultRegistry;
 
     /**
-     * Splits chunk user message on newlines into two contiguous halves for a
-     * bounded `tooLarge` retry (non-recursive).
+     * Splits chunk user message on newlines into two halves for a bounded
+     * `tooLarge` retry (non-recursive). The second half repeats the last lines
+     * of the first, so a promo across the split comes back as overlapping
+     * blocks that the merge joins.
      *
      * @param text - Chunk user message
      *
@@ -127,7 +134,9 @@ export class PromoAnalysis {
             return null;
         }
         const mid = Math.ceil(lines.length / 2);
-        return [lines.slice(0, mid).join('\n'), lines.slice(mid).join('\n')];
+        // The first line is never repeated, so each half is smaller than the chunk.
+        const overlap = Math.min(RETRY_SPLIT_OVERLAP_LINES, mid - 1);
+        return [lines.slice(0, mid).join('\n'), lines.slice(mid - overlap).join('\n')];
     }
 
     /**

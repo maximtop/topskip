@@ -1819,6 +1819,30 @@ describe('PromoAnalysis — adapter routing', () => {
                 kind: 'http',
             };
 
+            it('reports a promo across the split as one block', async () => {
+                // 60 captions, one every 5 s: the halves meet at 150 s.
+                const payload = longPayload('split-promo', 60);
+                const promo = { startSec: 100, endSec: 200 };
+                const analyze = analyzeSeeingPromo(promo);
+                vi.mocked(analyze).mockResolvedValueOnce(tooLarge);
+                registryMocks.get.mockReturnValue(
+                    makeAdapter({ analyzeTranscript: analyze }),
+                );
+
+                PromoAnalysis.onCaptionsReady(baseSender(), payload);
+
+                await vi.waitFor(() => {
+                    expect(detectionStoreMocks.set).toHaveBeenLastCalledWith(42, {
+                        videoId: 'split-promo',
+                        status: PROMO_DETECTION_STATUS.Detected,
+                        promoBlocks: [promo],
+                        partialCoverage: false,
+                        source: PROMO_DETECTION_SOURCE.LocalProvider,
+                    });
+                });
+                expect(analyze).toHaveBeenCalledTimes(3);
+            });
+
             it.each([
                 { half: 'first', call: 1, startSec: 60 },
                 { half: 'second', call: 2, startSec: 0 },

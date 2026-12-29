@@ -37,7 +37,8 @@ function maxConfidence(
 
 /**
  * Sorts blocks by `startSec` and merges overlapping intervals into wider spans
- * (deterministic: merged end is the maximum of implied ends).
+ * (deterministic: merged end is the maximum of implied ends), taking max
+ * confidence.
  *
  * @param blocks - Raw blocks from the LLM (may overlap)
  *
@@ -61,6 +62,7 @@ export function sortAndDedupePromoBlocks(blocks: PromoBlock[]): PromoBlock[] {
                 if (b.startSec < lastEnd) {
                     const mergedEnd = Math.max(lastEnd, resolvePromoBlockEnd(b).endSec);
                     last.endSec = mergedEnd;
+                    last.confidence = maxConfidence(last.confidence, b.confidence);
                 } else {
                     out.push({ ...b });
                 }

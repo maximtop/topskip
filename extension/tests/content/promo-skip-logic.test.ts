@@ -62,6 +62,23 @@ describe('evaluatePromoBlocksSkip', () => {
         });
     });
 
+    it('does not seek back after one update passes a whole short block', () => {
+        const input: PromoBlocksSkipInput = {
+            prevTime: 119.8,
+            currentTime: 120.1,
+            duration: 130,
+            isSeeking: false,
+            firedStartKeys: new Set(),
+            blocks: [{ startSec: 119.9, endSec: 120 }],
+        };
+
+        expect(evaluatePromoBlocksSkip(input)).toEqual({ action: 'none' });
+        expect(explainSuppressedPromoSkip(input)).toEqual({
+            blockIndex: 0,
+            reason: PROMO_SKIP_SUPPRESSION_REASON.AlreadyPassed,
+        });
+    });
+
     it('does not refire fired index', () => {
         const d = evaluatePromoBlocksSkip({
             prevTime: 9,

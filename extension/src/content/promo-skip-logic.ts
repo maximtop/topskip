@@ -119,7 +119,11 @@ export function evaluatePromoBlocksSkip(
                     const delta = currentTime - prevTime;
                     if (delta <= MAX_PLAYBACK_DELTA_SEC) {
                         const targetTime = computePromoBlockTargetTime(block, duration);
-                        return { action: 'skip', blockIndex: index, targetTime };
+                        // One time update can pass a whole short block; seeking
+                        // to its end would then replay what was just watched.
+                        if (targetTime > currentTime) {
+                            return { action: 'skip', blockIndex: index, targetTime };
+                        }
                     }
                 }
             }
@@ -190,6 +194,7 @@ export const PROMO_SKIP_SUPPRESSION_REASON = {
     AlreadyFired: 'already-fired',
     NotCrossed: 'not-crossed',
     SeekGuard: 'seek-guard',
+    AlreadyPassed: 'already-passed',
     Seeking: 'seeking',
     NoDuration: 'no-duration',
 } as const;
@@ -277,6 +282,12 @@ export function explainSuppressedPromoSkip(
                     return {
                         blockIndex: index,
                         reason: PROMO_SKIP_SUPPRESSION_REASON.SeekGuard,
+                    };
+                }
+                if (end <= currentTime) {
+                    return {
+                        blockIndex: index,
+                        reason: PROMO_SKIP_SUPPRESSION_REASON.AlreadyPassed,
                     };
                 }
                 return null;

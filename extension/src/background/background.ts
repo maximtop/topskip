@@ -43,7 +43,8 @@ export class Background {
             getExtensionBuildLabel(),
         );
         void i18n.init();
-        void PromoDetectionStore.ready();
+        // Also restores the detection states saved before the last restart.
+        void PromoAnalysis.failInterruptedRuns();
         void TabAttributionRegistry.ready();
         void DebugLogStore.ready().then(() => DebugLogLifecycle.markWorkerStarted(getExtensionBuildLabel()));
         browser.tabs.onRemoved.addListener((tabId) => {

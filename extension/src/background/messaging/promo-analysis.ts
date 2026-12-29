@@ -347,6 +347,30 @@ export class PromoAnalysis {
     }
 
     /**
+     * Turns the own-key runs that a stopped worker left `analyzing` into
+     * errors, so the popup offers Retry instead of waiting for a run that no
+     * longer exists. Server mode states and the runs of this worker stay.
+     *
+     * @returns Promise that settles once every orphaned state is replaced.
+     */
+    static async failInterruptedRuns(): Promise<void> {
+        await PromoDetectionStore.ready();
+        const orphaned = PromoDetectionStore.entries().filter(([tabId, state]) => {
+            return state.source === PROMO_DETECTION_SOURCE.LocalProvider
+                && state.status === PROMO_DETECTION_STATUS.Analyzing
+                && !PromoAnalysis.inflight.has(tabId);
+        });
+        await Promise.all(orphaned.map(([tabId, { videoId }]) => {
+            return PromoDetectionStore.set(tabId, {
+                videoId,
+                status: PROMO_DETECTION_STATUS.Error,
+                error: 'Analysis was interrupted',
+                source: PROMO_DETECTION_SOURCE.LocalProvider,
+            });
+        }));
+    }
+
+    /**
      * Couples abort state with map identity so an old async continuation cannot
      * reclaim a tab after a same-video replacement has installed its owner.
      *

@@ -128,10 +128,10 @@ const IDENTITY = {
 };
 const ANALYSIS_INPUT = {
     videoId: VIDEO_ID,
-    durationSec: 213,
     extensionVersion: '0.1.0',
     languageCode: 'en-us',
     segments: [{ startSec: 0, durationSec: 1, text: 'hello' }],
+    signal: new AbortController().signal,
 };
 const PROCESSING_RESPONSE = {
     status: 'processing' as const,

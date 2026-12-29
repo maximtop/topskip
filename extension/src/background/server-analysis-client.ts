@@ -106,6 +106,7 @@ export class ServerAnalysisClient {
      * @param input.tabId - Originating tab id for debug-log attribution.
      * @param input.path - Backend path appended to the base URL.
      * @param input.init - Fetch options for the request.
+     * @param input.signal - Cancels the request when Server mode ends.
      * @param attempt - One-based transport attempt for safe diagnostics.
      *
      * @returns HTTP success flag and opaque decoded JSON.
@@ -118,10 +119,15 @@ export class ServerAnalysisClient {
             tabId?: number | undefined;
             path: string;
             init: RequestInit;
+            signal?: AbortSignal | undefined;
         },
         attempt: number,
     ): Promise<BackendJsonResult | null> {
         const controller = new AbortController();
+        const cancel = (): void => {
+            controller.abort();
+        };
+        input.signal?.addEventListener('abort', cancel, { once: true });
         const startedAtMs = Date.now();
         const timeoutId = setTimeout(() => {
             controller.abort();
@@ -151,6 +157,8 @@ export class ServerAnalysisClient {
                     },
                 );
             } catch {
+                // A cancelled request is not a transport failure.
+                input.signal?.throwIfAborted();
                 BackgroundServerAnalysisLog.warn('http-error', {
                     operation: input.operation,
                     videoId: input.videoId,
@@ -181,6 +189,7 @@ export class ServerAnalysisClient {
                 // Fetch JSON is untyped and is validated by the endpoint caller.
                 json = (await response.json()) as unknown;
             } catch {
+                input.signal?.throwIfAborted();
                 if (controller.signal.aborted) {
                     BackgroundServerAnalysisLog.warn('http-error', {
                         operation: input.operation,
@@ -231,6 +240,7 @@ export class ServerAnalysisClient {
             return { ok: response.ok, json };
         } finally {
             clearTimeout(timeoutId);
+            input.signal?.removeEventListener('abort', cancel);
         }
     }
 
@@ -245,10 +255,12 @@ export class ServerAnalysisClient {
      * @param input.tabId - Originating tab id for debug-log attribution.
      * @param input.path - Backend path appended to the base URL.
      * @param input.init - Fetch options for the request.
+     * @param input.signal - Stops further attempts when Server mode ends.
      *
      * @returns HTTP success flag and opaque decoded JSON.
      *
      * @throws {ServerAnalysisClientError} When every attempt fails transport.
+     * @throws {DOMException} When `input.signal` is aborted.
      */
     private static async fetchBackendJson(input: {
         operation: ServerOperation;
@@ -257,12 +269,14 @@ export class ServerAnalysisClient {
         tabId?: number | undefined;
         path: string;
         init: RequestInit;
+        signal?: AbortSignal | undefined;
     }): Promise<BackendJsonResult> {
         for (
             let attempt = 1;
             attempt <= SERVER_OPERATION_MAX_ATTEMPTS[input.operation];
             attempt += 1
         ) {
+            input.signal?.throwIfAborted();
             const result = await ServerAnalysisClient.fetchBackendJsonAttempt(
                 input,
                 attempt,
@@ -531,6 +545,7 @@ export class ServerAnalysisClient {
      * @param input.path - Backend path appended to the base URL.
      * @param input.method - HTTP method for the request.
      * @param input.body - Optional pre-serialized JSON request body.
+     * @param input.signal - Cancels the request when Server mode ends.
      * @param canRetryToken - Whether the one safe auth retry remains.
      *
      * @returns Validated analysis response.
@@ -544,9 +559,11 @@ export class ServerAnalysisClient {
             path: string;
             method: 'GET' | 'POST';
             body?: string | undefined;
+            signal: AbortSignal;
         },
         canRetryToken = true,
     ): Promise<ServerAnalysisResponse> {
+        input.signal.throwIfAborted();
         const token = await ServerAnalysisClient.getInstallationToken();
         const headers: Record<string, string> = {
             accept: MIME_APPLICATION_JSON,
@@ -568,6 +585,7 @@ export class ServerAnalysisClient {
                 headers,
                 ...(input.body === undefined ? {} : { body: input.body }),
             },
+            signal: input.signal,
         });
         const response = ServerAnalysisClient.parseAuthenticatedResult(result);
         if (
@@ -578,6 +596,7 @@ export class ServerAnalysisClient {
                 || response.error.code
                     === SERVER_ANALYSIS_FAILURE_CODE.TokenInvalid)
         ) {
+            input.signal.throwIfAborted();
             const replacementToken = await ServerAnalysisClient.replaceRejectedToken(token);
             const retryResult = await ServerAnalysisClient.fetchBackendJson({
                 operation: input.operation,
@@ -593,6 +612,7 @@ export class ServerAnalysisClient {
                     },
                     ...(input.body === undefined ? {} : { body: input.body }),
                 },
+                signal: input.signal,
             });
             return ServerAnalysisClient.parseAuthenticatedResult(retryResult);
         }
@@ -628,21 +648,21 @@ export class ServerAnalysisClient {
      *
      * @param input - Current video metadata, extension version, and timed captions.
      * @param input.videoId - YouTube video id.
-     * @param input.durationSec - Video duration in seconds, when known.
      * @param input.extensionVersion - Installed extension version.
      * @param input.languageCode - Caption track language code.
      * @param input.segments - Timed caption segments to canonicalize and upload.
      * @param input.tabId - Originating tab id for debug-log attribution.
+     * @param input.signal - Cancels the upload when Server mode ends.
      *
      * @returns Validated server analysis response.
      */
     static async requestAnalysis(input: {
         videoId: string;
-        durationSec?: number | undefined;
         extensionVersion: string;
         languageCode: string;
         segments: readonly CaptionSegment[];
         tabId?: number | undefined;
+        signal: AbortSignal;
     }): Promise<ServerAnalysisResponse> {
         const canonical = CaptionTranscriptCanonicalizer.canonicalize(input);
         if (!canonical.ok) {
@@ -679,6 +699,7 @@ export class ServerAnalysisClient {
             path: '/v1/analysis',
             method: 'POST',
             body,
+            signal: input.signal,
         });
         return ServerAnalysisClient.validateInitialIdentity(response, {
             videoId: input.videoId,
@@ -694,6 +715,7 @@ export class ServerAnalysisClient {
      * @param input.jobId - Backend job id returned by the initial analysis request.
      * @param input.identity - Full transcript identity from the validated response.
      * @param input.tabId - Originating tab id for debug-log attribution.
+     * @param input.signal - Cancels the poll when Server mode ends.
      *
      * @returns Validated server analysis response.
      */
@@ -701,6 +723,7 @@ export class ServerAnalysisClient {
         jobId: string;
         identity: ServerTranscriptIdentity;
         tabId?: number;
+        signal: AbortSignal;
     }): Promise<ServerAnalysisResponse> {
         const response = await ServerAnalysisClient.requestAuthenticated({
             operation: 'poll',
@@ -708,6 +731,7 @@ export class ServerAnalysisClient {
             tabId: input.tabId,
             path: `/v1/analysis/jobs/${encodeURIComponent(input.jobId)}`,
             method: 'GET',
+            signal: input.signal,
         });
         return ServerAnalysisClient.validatePolledIdentity(
             response,

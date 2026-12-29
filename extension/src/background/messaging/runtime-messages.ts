@@ -8,6 +8,7 @@ import { DebugLogStore } from '@/background/debug-log/debug-log-store';
 import { PrefsBroadcast } from '@/background/messaging/broadcast-prefs-updated';
 import { PrefsPortHub } from '@/background/messaging/prefs-port-hub';
 import { PromoAnalysis } from '@/background/messaging/promo-analysis';
+import { ServerRequestScope } from '@/background/server-request-scope';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
 import {
     ANALYSIS_MODE,
@@ -124,6 +125,11 @@ export class PrefsRuntimeMessages {
         prefs: UserPreferences,
     ): Promise<void> {
         await PrefsSyncStorage.save(prefs);
+        // Aborting after the write means a Server request that read the old
+        // preferences already holds the aborted signal.
+        if (!prefs.enabled || prefs.analysisMode !== ANALYSIS_MODE.Server) {
+            ServerRequestScope.abortAll();
+        }
         DebugLog.record(DEBUG_LOG_EVENT.PrefsSaved, {
             enabled: prefs.enabled,
             mode: prefs.analysisMode,

@@ -33,7 +33,6 @@ describe('server analysis contract', () => {
     it('builds a normalized timed-caption upload without client identity fields', () => {
         const request = buildServerAnalysisRequest({
             videoId: VIDEO_ID,
-            durationSec: 0,
             extensionVersion: '0.1.0',
             languageCode: ' EN ',
             segments: [
@@ -47,7 +46,6 @@ describe('server analysis contract', () => {
 
         expect(request).toEqual({
             videoId: VIDEO_ID,
-            durationSec: 0,
             extensionVersion: '0.1.0',
             languageCode: 'en',
             segments: [{ startSec: 0, durationSec: 2, text: 'é\n caption' }],

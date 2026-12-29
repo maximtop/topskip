@@ -10,6 +10,7 @@ import {
 } from 'vitest';
 
 import { ServerAnalysisRuntimeMessages } from '@/background/messaging/server-analysis-runtime-messages';
+import { ServerRequestScope } from '@/background/server-request-scope';
 import { DEBUG_LOG_EVENT } from '@/shared/debug-log-events';
 import {
     CONTENT_SCRIPT_PROTOCOL_VERSION,
@@ -127,6 +128,8 @@ const CONFIG = {
  *
  * @returns Current versioned Server route response.
  */
+const ANY_SIGNAL: unknown = expect.any(AbortSignal);
+
 function currentRouteStatus(): Record<string, unknown> {
     return {
         ok: true,
@@ -304,11 +307,11 @@ describe('ServerAnalysisRuntimeMessages', () => {
         });
         expect(clientMocks.requestAnalysis).toHaveBeenCalledWith({
             videoId: VIDEO_ID,
-            durationSec: 213,
             extensionVersion: '0.1.0',
             languageCode: LANGUAGE_CODE,
             segments: SEGMENTS,
             tabId: 42,
+            signal: ANY_SIGNAL,
         });
     });
 
@@ -377,7 +380,62 @@ describe('ServerAnalysisRuntimeMessages', () => {
             jobId: 'job-v5',
             identity: IDENTITY,
             tabId: 42,
+            signal: ANY_SIGNAL,
         });
+    });
+
+    it.each(['upload', 'poll'])(
+        'publishes no failure when leaving Server mode cancels the %s',
+        async (operation) => {
+            const cancelled = (): Promise<never> => {
+                ServerRequestScope.abortAll();
+                return Promise.reject(new DOMException('Aborted', 'AbortError'));
+            };
+            const request = operation === 'upload'
+                ? clientMocks.requestAnalysis
+                : clientMocks.requestJobStatus;
+            request.mockImplementationOnce(cancelled);
+
+            const response = operation === 'upload'
+                ? ServerAnalysisRuntimeMessages.handleRequest(REQUEST, SENDER)
+                : ServerAnalysisRuntimeMessages.handleRefreshStatus(
+                    {
+                        sessionId: SESSION_ID,
+                        videoId: VIDEO_ID,
+                        jobId: 'job-v5',
+                        identity: IDENTITY,
+                    },
+                    SENDER,
+                );
+
+            await expect(response).resolves.toEqual({
+                ok: true,
+                status: 'inactive',
+            });
+            expect(detectionMocks.set).not.toHaveBeenCalledWith(
+                42,
+                expect.objectContaining({ status: 'error' }),
+            );
+        },
+    );
+
+    it('cancels an upload when the mode changes after it was checked', async () => {
+        // The switch lands while the request is still being prepared.
+        configurationMocks.loadActive.mockImplementationOnce(() => {
+            ServerRequestScope.abortAll();
+            return Promise.resolve(CONFIG);
+        });
+        let signal: AbortSignal | undefined;
+        clientMocks.requestAnalysis.mockImplementationOnce(
+            (input: { signal: AbortSignal }) => {
+                signal = input.signal;
+                return Promise.reject(new DOMException('Aborted', 'AbortError'));
+            },
+        );
+
+        await ServerAnalysisRuntimeMessages.handleRequest(REQUEST, SENDER);
+
+        expect(signal?.aborted).toBe(true);
     });
 
     it('requests one exact content resubmission when a deployed job disappears', async () => {

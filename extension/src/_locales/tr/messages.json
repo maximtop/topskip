@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Zaman damgalı altyazılar, video kimliği ve altyazı dili",
+        "message": "Zaman damgalı altyazılar, video kimliği, altyazı dili ve uzantı sürümü",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

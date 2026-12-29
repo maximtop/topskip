@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Sous-titres horodatés, identifiant de la vidéo et langue des sous-titres",
+        "message": "Sous-titres horodatés, identifiant de la vidéo, langue des sous-titres et version de l’extension",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

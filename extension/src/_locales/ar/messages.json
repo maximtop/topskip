@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "الترجمة الموقّتة ومعرّف الفيديو ولغة الترجمة",
+        "message": "الترجمة الموقّتة ومعرّف الفيديو ولغة الترجمة وإصدار الإضافة",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

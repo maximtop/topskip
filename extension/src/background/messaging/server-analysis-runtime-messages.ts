@@ -24,6 +24,7 @@ import { PromoDetectionStore } from '@/background/promo-detection-store';
 import { ServerAnalysisClient } from '@/background/server-analysis-client';
 import { ServerAnalysisConfiguration } from '@/background/server-analysis-configuration';
 import { BackgroundServerAnalysisLog } from '@/background/server-analysis-log';
+import { ServerRequestScope } from '@/background/server-request-scope';
 import { ServerTranscriptIdentity as ServerTranscriptFingerprint } from '@/background/server-transcript-identity';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
 import { ServerResultCacheStorage } from '@/background/storage/server-result-cache';
@@ -661,6 +662,7 @@ export class ServerAnalysisRuntimeMessages {
         if (tabId === null) {
             return { ok: true, status: 'inactive' };
         }
+        const signal = ServerRequestScope.signal();
         if (
             !(await ServerAnalysisRuntimeMessages.loadServerModeActive())
             || !(await ServerAnalysisRuntimeMessages.isCurrentServerRoute(
@@ -749,11 +751,11 @@ export class ServerAnalysisRuntimeMessages {
             }
             const response = await ServerAnalysisClient.requestAnalysis({
                 videoId: payload.videoId,
-                durationSec: payload.durationSec,
                 extensionVersion: browser.runtime.getManifest().version,
                 languageCode: payload.languageCode,
                 segments: payload.segments,
                 tabId,
+                signal,
             });
             return await ServerAnalysisRuntimeMessages.applyServerResponse({
                 tabId,
@@ -764,6 +766,9 @@ export class ServerAnalysisRuntimeMessages {
                 readySource: PROMO_DETECTION_SOURCE.ServerCache,
             });
         } catch (error) {
+            if (signal.aborted) {
+                return { ok: true, status: 'inactive' };
+            }
             const failure = ServerAnalysisRuntimeMessages.normalizeClientFailure(error);
             if (
                 !(await ServerAnalysisRuntimeMessages.publishFailure({
@@ -797,6 +802,7 @@ export class ServerAnalysisRuntimeMessages {
         if (tabId === null) {
             return { ok: true, status: 'inactive' };
         }
+        const signal = ServerRequestScope.signal();
         if (
             payload.videoId !== payload.identity.videoId
             || !(await ServerAnalysisRuntimeMessages.loadServerModeActive())
@@ -814,6 +820,7 @@ export class ServerAnalysisRuntimeMessages {
                 jobId: payload.jobId,
                 identity: payload.identity,
                 tabId,
+                signal,
             });
             if (
                 response.status === 'error'
@@ -838,6 +845,9 @@ export class ServerAnalysisRuntimeMessages {
                 readySource: PROMO_DETECTION_SOURCE.Server,
             });
         } catch (error) {
+            if (signal.aborted) {
+                return { ok: true, status: 'inactive' };
+            }
             const failure = ServerAnalysisRuntimeMessages.normalizeClientFailure(error);
             if (
                 !(await ServerAnalysisRuntimeMessages.publishFailure({

@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "タイムスタンプ付き字幕、動画 ID、字幕の言語",
+        "message": "タイムスタンプ付き字幕、動画 ID、字幕の言語、拡張機能のバージョン",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

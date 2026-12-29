@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Untertitel mit Zeitangaben, Video-ID und Untertitelsprache",
+        "message": "Untertitel mit Zeitangaben, Video-ID, Untertitelsprache und Version der Erweiterung",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

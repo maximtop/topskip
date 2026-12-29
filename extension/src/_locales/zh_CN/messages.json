@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "带时间戳的字幕、视频 ID 和字幕语言",
+        "message": "带时间戳的字幕、视频 ID、字幕语言和扩展程序版本",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

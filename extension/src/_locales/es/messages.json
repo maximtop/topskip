@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Subtítulos con marcas de tiempo, ID del vídeo e idioma de los subtítulos",
+        "message": "Subtítulos con marcas de tiempo, ID del vídeo, idioma de los subtítulos y versión de la extensión",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

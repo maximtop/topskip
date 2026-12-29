@@ -767,7 +767,6 @@ export function isValidYouTubeVideoId(videoId: string): boolean {
  *
  * @param input - Current video metadata and captured caption payload.
  * @param input.videoId YouTube watch-page video identifier.
- * @param input.durationSec Reported video duration in seconds, when known.
  * @param input.extensionVersion Installed extension version making the request.
  * @param input.languageCode Untrusted caption language spelling to canonicalize.
  * @param input.segments Untrusted, order-sensitive timed caption cues to canonicalize.
@@ -779,7 +778,6 @@ export function isValidYouTubeVideoId(videoId: string): boolean {
  */
 export function buildServerAnalysisRequest(input: {
     videoId: string;
-    durationSec?: number | undefined;
     extensionVersion: string;
     languageCode: string;
     segments: readonly CaptionSegment[];
@@ -794,9 +792,6 @@ export function buildServerAnalysisRequest(input: {
 
     return v.parse(serverAnalysisRequestSchema, {
         videoId: input.videoId,
-        ...(input.durationSec === undefined
-            ? {}
-            : { durationSec: input.durationSec }),
         extensionVersion: input.extensionVersion,
         languageCode: canonical.transcript.languageCode,
         segments: canonical.transcript.segments,

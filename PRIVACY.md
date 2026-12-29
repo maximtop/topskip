@@ -206,5 +206,6 @@ GitHub.
 
 ## Contact
 
-Open an issue at <https://github.com/maximtop/topskip/issues>. Issues are
+For privacy questions and requests, write to <admin@maximtop.dev>. To report a
+bug, open an issue at <https://github.com/maximtop/topskip/issues>. Issues are
 public, so do not include personal data or caption text.

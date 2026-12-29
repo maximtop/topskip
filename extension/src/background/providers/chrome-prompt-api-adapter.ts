@@ -3,7 +3,6 @@
  * `LlmProviderAdapter` interface for on-device promo detection.
  */
 
-import { LOCAL_MODEL_CHUNK_POLICY } from '@/background/messaging/chunk-plan-config';
 import { parseLlmPromoResponse } from '@/background/openrouter/parse-llm-promo-response';
 import { PROMO_DETECTION_SYSTEM_PROMPT } from '@/background/openrouter/promo-detection-system-prompt';
 import {
@@ -84,6 +83,43 @@ const CONSERVATIVE_CHARS_PER_TOKEN = 2;
  * Safety factor on calibrated budget.
  */
 const BUDGET_SAFETY = 0.9;
+
+/**
+ * Upper bound on adapter calls per video analysis.
+ */
+const LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO = 8;
+
+/**
+ * Target overlap as a fraction of the per-chunk char budget (converted to
+ * seconds via transcript).
+ */
+const LOCAL_MODEL_OVERLAP_FRACTION = 0.15;
+
+/**
+ * Minimum overlap window in seconds of video time.
+ */
+const LOCAL_MODEL_OVERLAP_FLOOR_SEC = 30;
+
+/**
+ * Maximum overlap window in seconds of video time.
+ */
+const LOCAL_MODEL_OVERLAP_CEILING_SEC = 90;
+
+/**
+ * Chunk cap and overlap for the on-device model. Its context holds only a few
+ * thousand tokens, so the per-call budget is measured from the live session
+ * and the shared remote-model plan (one large budget, long fixed overlap)
+ * would not fit. Change only with evaluation data.
+ */
+export const LOCAL_MODEL_CHUNK_POLICY: Omit<ChunkPlanOptions, 'budgetChars'> = {
+    maxChunks: LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO,
+    overlap: {
+        kind: 'dynamic',
+        floorSec: LOCAL_MODEL_OVERLAP_FLOOR_SEC,
+        ceilingSec: LOCAL_MODEL_OVERLAP_CEILING_SEC,
+        fraction: LOCAL_MODEL_OVERLAP_FRACTION,
+    },
+};
 
 /**
  * Wraps Chrome's built-in `LanguageModel` (Gemini Nano) behind the

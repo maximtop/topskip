@@ -10,7 +10,7 @@ import type { CaptionSegment } from '@topskip/common/caption-types';
  * user message (chronological, bounded).
  *
  * The bound counts caption text the way the server's transcript limit does
- * (Unicode scalar values, without the `[sec]` prefixes), so one limit means
+ * (Unicode scalar values after NFC, without the `[sec]` prefixes), so one limit means
  * the same video length on both analysis routes. Only whole lines are kept: a
  * cut line would reach the model as a caption that ends mid-word.
  *
@@ -28,7 +28,7 @@ export function mergeCaptionSegmentsToTranscript(
     let textCharacters = 0;
     let truncated = false;
     for (const segment of sorted) {
-        const text = segment.text.trim();
+        const text = segment.text.normalize('NFC').trim();
         textCharacters += Array.from(text).length;
         if (textCharacters > maxTextCharacters) {
             truncated = true;

@@ -75,6 +75,12 @@ export const TOPSKIP_MESSAGE = {
      * analysis pipeline.
      */
     CAPTIONS_FROM_CONTENT: 'TOPSKIP_CAPTIONS_FROM_CONTENT',
+
+    /**
+     * Watch content left a video in own-key mode, so its run must stop spending
+     * the user's key.
+     */
+    ABORT_BYOK_ANALYSIS: 'TOPSKIP_ABORT_BYOK_ANALYSIS',
     GET_OPENROUTER_CONFIG: 'TOPSKIP_GET_OPENROUTER_CONFIG',
     SET_OPENROUTER_CONFIG: 'TOPSKIP_SET_OPENROUTER_CONFIG',
     ADD_OPENROUTER_CUSTOM_MODEL: 'TOPSKIP_ADD_OPENROUTER_CUSTOM_MODEL',
@@ -1136,6 +1142,7 @@ export type TopSkipRuntimeMessage = | { type: typeof TOPSKIP_MESSAGE.CONTENT_SCR
         type: typeof TOPSKIP_MESSAGE.CAPTIONS_FROM_CONTENT;
         payload: CaptionsFromContentPayload;
     }
+    | { type: typeof TOPSKIP_MESSAGE.ABORT_BYOK_ANALYSIS; videoId: string }
     | { type: typeof TOPSKIP_MESSAGE.GET_OPENROUTER_CONFIG }
     | {
         type: typeof TOPSKIP_MESSAGE.SET_OPENROUTER_CONFIG;

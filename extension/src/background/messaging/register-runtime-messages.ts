@@ -98,6 +98,11 @@ async function dispatchRuntimeMessage(
             return undefined;
         case TOPSKIP_MESSAGE.CAPTIONS_FROM_CONTENT:
             return CaptionRuntimeMessages.handle(msg.payload, sender);
+        case TOPSKIP_MESSAGE.ABORT_BYOK_ANALYSIS:
+            if (sender.tab?.id !== undefined) {
+                PromoAnalysis.abortForTabVideo(sender.tab.id, msg.videoId);
+            }
+            return undefined;
         case TOPSKIP_MESSAGE.PREFLIGHT_BYOK_SETUP:
             return ByokSetupRuntimeMessages.handle(msg.payload, sender);
         case TOPSKIP_MESSAGE.SERVER_ANALYSIS_SESSION_EVENT: {

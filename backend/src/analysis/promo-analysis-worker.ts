@@ -198,21 +198,16 @@ export class BackendPromoAnalysisWorker {
             usage = BackendPromoAnalysisWorker.sumUsage(usage, attempt.usage);
 
             if (attempt.parsedResult.hasPromo) {
-                // Only trim interior chunk boundaries: a block outside a middle
-                // chunk's caption span belongs to an adjacent overlapping chunk,
-                // but the first chunk has no earlier neighbor and the last none
-                // later, so their outer edges stay open. A single chunk is both,
-                // so nothing is filtered — identical to whole-transcript analysis.
-                const isFirstChunk = chunk.index === 0;
-                const isLastChunk = chunk.index === chunkPlan.chunks.length - 1;
-                const loSec = isFirstChunk
-                    ? Number.NEGATIVE_INFINITY
-                    : chunk.startSec;
-                const hiSec = isLastChunk ? Number.POSITIVE_INFINITY : chunk.endSec;
-                const filtered = ChunkMerge.filterPromoBlocksForChunkTimeRange(
+                // A single chunk is both the first and the last, so nothing is
+                // filtered, the same as whole-transcript analysis.
+                const filtered = ChunkMerge.filterPromoBlocksForSlice(
                     attempt.parsedResult.promoBlocks,
-                    loSec,
-                    hiSec,
+                    {
+                        startSec: chunk.startSec,
+                        endSec: chunk.endSec,
+                        startsTranscript: chunk.index === 0,
+                        endsTranscript: chunk.index === chunkPlan.chunks.length - 1,
+                    },
                     CHUNK_BLOCK_TOLERANCE_SEC,
                 );
                 modelBlocks.push(...filtered);

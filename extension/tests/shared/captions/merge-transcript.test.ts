@@ -60,6 +60,18 @@ describe('mergeCaptionSegmentsToTranscript', () => {
         expect(r.truncated).toBe(false);
     });
 
+    it('counts a decomposed accent as the server does after NFC', () => {
+        const segments: CaptionSegment[] = [
+            { startSec: 0, durationSec: 1, text: 'e\u0301' },
+            { startSec: 5, durationSec: 1, text: 'e\u0301' },
+        ];
+
+        const r = mergeCaptionSegmentsToTranscript(segments, 2);
+
+        expect(r.text).toBe('[0] \u00e9\n[5] \u00e9');
+        expect(r.truncated).toBe(false);
+    });
+
     it('returns no text when the first caption alone exceeds the limit', () => {
         const segments: CaptionSegment[] = [
             { startSec: 0, durationSec: 1, text: 'hello' },

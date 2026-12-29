@@ -35,6 +35,15 @@ export const LLM_ROLE = {
 } as const;
 
 /**
+ * Provider HTTP statuses that change how the rest of a run proceeds.
+ */
+export const PROVIDER_HTTP_STATUS = {
+    Unauthorized: 401,
+    PaymentRequired: 402,
+    TooManyRequests: 429,
+} as const;
+
+/**
  * Metadata about the provider that ran an analysis (for logging).
  */
 export interface ProviderMeta {
@@ -88,6 +97,11 @@ export interface ProviderHostAccessRequiredAnalysisResult {
     /**
      * Never set for this result variant.
      */
+    accountRejected?: never;
+
+    /**
+     * Never set for this result variant.
+     */
     rawAssistant?: never;
 
     /**
@@ -119,6 +133,12 @@ interface ProviderAnalysisFailure {
      * Whether the transcript exceeded the provider's context budget.
      */
     tooLarge?: boolean;
+
+    /**
+     * Whether the provider refused the key or the account's credit, so every
+     * further call would fail the same way.
+     */
+    accountRejected?: boolean;
 
     /**
      * Raw model text when available (e.g. parse failures).
@@ -162,7 +182,8 @@ export interface AnalyzeTranscriptParams {
     languageCode: string;
 
     /**
-     * Video duration in seconds; used for promo-block clamping when known.
+     * Second no promo block may pass (the end of the last caption, or the video
+     * duration): later starts are dropped and later ends clamped.
      */
     durationSec?: number | undefined;
 

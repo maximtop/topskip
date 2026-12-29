@@ -15,6 +15,7 @@ import {
     PROVIDER_ANALYSIS_FAILURE_CODE,
     PROVIDER_AVAILABILITY,
     PROVIDER_HOST_ACCESS_REQUIRED_ERROR,
+    PROVIDER_HTTP_STATUS,
     PROVIDER_ID,
     type AnalyzeTranscriptParams,
     type AnalyzeTranscriptResult,
@@ -122,6 +123,9 @@ export class OpenRouterAdapter implements LlmProviderAdapter {
             return {
                 ok: false,
                 error: llm.error,
+                accountRejected:
+                    llm.status === PROVIDER_HTTP_STATUS.Unauthorized
+                    || llm.status === PROVIDER_HTTP_STATUS.PaymentRequired,
                 status: llm.status,
                 kind: llm.kind,
             };

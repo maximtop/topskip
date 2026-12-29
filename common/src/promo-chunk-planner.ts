@@ -94,8 +94,8 @@ export interface TimedLine {
 }
 
 /**
- * Overlap policy: fixed seconds (server route) or dynamic from the chunk
- * budget (BYOK route, historical behavior).
+ * Overlap policy: fixed seconds (remote models, on the server and in own-key
+ * mode) or dynamic from the chunk budget (on-device model).
  */
 export type ChunkOverlapPolicy = | { kind: 'fixed'; sec: number }
     | {

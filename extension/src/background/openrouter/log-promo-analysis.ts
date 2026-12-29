@@ -36,7 +36,7 @@ export interface PromoUncoveredRange {
     /**
      * Why this range was not covered by a successful chunk analysis.
      */
-    kind: 'dropped_tail' | 'failed_chunk' | 'irreducible_line';
+    kind: 'dropped_tail' | 'failed_chunk' | 'irreducible_line' | 'not_sent';
 }
 
 /**
@@ -323,7 +323,8 @@ export function logChunkPromoEntry(
  * @param params.videoId - YouTube video id.
  * @param params.languageCode - Caption track language code.
  * @param params.segmentCount - Number of caption segments merged.
- * @param params.maxTranscriptChars - Planning budget for the merged transcript.
+ * @param params.maxTranscriptChars - Limit on caption text alone (Unicode
+ *   scalar values, without `[sec]` prefixes).
  * @param params.mergedText - Merged timed-line transcript body.
  * @param params.mergedTruncated - Whether the merged text was cut to budget.
  * @param params.providerId - Provider that ran the analysis.
@@ -393,8 +394,9 @@ export function buildPromoAnalysisLogBundle(params: {
         `language: ${params.languageCode}`,
         `providerId: ${params.providerId}`,
         `captionSegmentCount: ${String(params.segmentCount)}`,
-        `mergedTranscriptChars: ${String(used)} / `
-            + `${String(params.maxTranscriptChars)} (budget)`,
+        `mergedTranscriptChars: ${String(used)} (UTF-16, with [sec] prefixes)`,
+        `captionTextLimitChars: ${String(params.maxTranscriptChars)} `
+            + '(caption text only, Unicode scalar values)',
         `mergedTruncated: ${params.mergedTruncated ? 'yes' : 'no'}`,
         `model: ${params.model}`,
     ];

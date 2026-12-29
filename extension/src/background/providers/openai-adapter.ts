@@ -13,6 +13,7 @@ import {
     PROVIDER_ANALYSIS_FAILURE_CODE,
     PROVIDER_AVAILABILITY,
     PROVIDER_HOST_ACCESS_REQUIRED_ERROR,
+    PROVIDER_HTTP_STATUS,
     PROVIDER_ID,
     type AnalyzeTranscriptParams,
     type AnalyzeTranscriptResult,
@@ -22,6 +23,17 @@ import {
 import { OpenAiStorage } from '@/background/storage/openai-storage';
 
 import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
+
+/**
+ * Wording that marks a request as too big for the model.
+ */
+const TOO_LARGE_ERROR_PATTERN = /context|length|token|maximum|too large/i;
+
+/**
+ * A 429 is usually a rate limit, and a token rate limit mentions tokens too, so
+ * only an explicit size error makes it worth splitting the chunk.
+ */
+const RATE_LIMITED_TOO_LARGE_ERROR_PATTERN = /request too large/i;
 
 /**
  * OpenAI Responses API adapter for model-first cloud detection.
@@ -98,12 +110,14 @@ export class OpenAiAdapter implements LlmProviderAdapter {
             signal: params.signal,
         });
         if (!llm.ok) {
+            const tooLargePattern = llm.status === PROVIDER_HTTP_STATUS.TooManyRequests
+                ? RATE_LIMITED_TOO_LARGE_ERROR_PATTERN
+                : TOO_LARGE_ERROR_PATTERN;
             return {
                 ok: false,
                 error: llm.error,
-                tooLarge: /context|length|token|maximum|too large/i.test(
-                    llm.error,
-                ),
+                tooLarge: tooLargePattern.test(llm.error),
+                accountRejected: llm.status === PROVIDER_HTTP_STATUS.Unauthorized,
                 status: llm.status,
                 kind: llm.kind,
             };

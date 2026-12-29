@@ -8,7 +8,6 @@ import {
     vi,
 } from 'vitest';
 
-import { LOCAL_MODEL_CHUNK_POLICY } from '@/background/messaging/chunk-plan-config';
 import {
     PROVIDER_AVAILABILITY,
     PROVIDER_ID,
@@ -74,7 +73,9 @@ function makeLanguageModelGlobal(
 }
 
 // Must import after mock setup so vi.mock takes effect.
-const { ChromePromptApiAdapter } = await import('@/background/providers/chrome-prompt-api-adapter');
+const { ChromePromptApiAdapter, LOCAL_MODEL_CHUNK_POLICY } = await import(
+    '@/background/providers/chrome-prompt-api-adapter'
+);
 
 const baseParams: AnalyzeTranscriptParams = {
     transcript: 'videoId=abc\nlanguage=en\n\nHello world this is a transcript.',

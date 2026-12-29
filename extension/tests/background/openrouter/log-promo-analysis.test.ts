@@ -110,7 +110,8 @@ describe('buildPromoAnalysisLogBundle', () => {
         });
         expect(bundle).toContain('videoId: vid');
         expect(bundle).toContain('language: ru');
-        expect(bundle).toContain('mergedTranscriptChars: 9 / 100');
+        expect(bundle).toContain('mergedTranscriptChars: 9 (UTF-16, with [sec] prefixes)');
+        expect(bundle).toContain('captionTextLimitChars: 100 (caption text only');
         expect(bundle).toContain('mergedTruncated: no');
         expect(bundle).toContain('[0] hello');
         expect(bundle).toContain('hasPromo false');

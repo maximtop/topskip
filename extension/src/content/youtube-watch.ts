@@ -936,6 +936,7 @@ export class YoutubeWatch {
      * @param videoId New id or null.
      */
     private static resetForNewVideo(videoId: string | null): void {
+        YoutubeWatch.abortByokAnalysis();
         YoutubeWatch.unbindVideo();
         YoutubeWatch.cancelServerAnalysisSession('navigation');
         if (
@@ -948,6 +949,31 @@ export class YoutubeWatch {
         YoutubeWatch.serverAnalysisRouteLogKey = null;
         YoutubeWatch.lastTime = 0;
         YoutubeWatch.clearAnalysisState();
+    }
+
+    /**
+     * Stops the background own-key run for the video being left. It would
+     * otherwise keep sending paid requests and overwrite the next video's status.
+     */
+    private static abortByokAnalysis(): void {
+        const videoId = YoutubeWatch.currentVideoId;
+        if (
+            videoId === null
+            || YoutubeWatch.analysisModeForCurrentVideo !== ANALYSIS_MODE.Byok
+        ) {
+            return;
+        }
+        try {
+            const pending = browser.runtime.sendMessage({
+                type: TOPSKIP_MESSAGE.ABORT_BYOK_ANALYSIS,
+                videoId,
+            });
+            void pending.catch(() => {
+                // A background that cannot be reached has no run to stop.
+            });
+        } catch {
+            // Reloaded content contexts cannot reach the replacement background.
+        }
     }
 
     /**

@@ -18,26 +18,26 @@ export const CHUNK_BLOCK_TOLERANCE_SEC = 5;
 /**
  * Remote-model routes: transcript character budget per model call.
  */
-export const SERVER_CHUNK_BUDGET_CHARS = 60_000;
+const SERVER_CHUNK_BUDGET_CHARS = 60_000;
 
 /**
  * Remote-model routes: fixed overlap so a typical promo block fits fully
  * inside at least one chunk; longer blocks are stitched by the cross-chunk
  * merge.
  */
-export const SERVER_CHUNK_OVERLAP_SEC = 240;
+const SERVER_CHUNK_OVERLAP_SEC = 240;
 
 /**
  * Remote-model routes: chunk cap. A transcript at the 500k-char limit needs
  * 10–12 chunks once `[sec]` prefixes and overlap count; the planner shrinks
  * the overlap before it would truncate coverage.
  */
-export const SERVER_MAX_CHUNKS_PER_VIDEO = 12;
+const SERVER_MAX_CHUNKS_PER_VIDEO = 12;
 
 /**
- * The remote-model values above as one plan, so the extension's own-key cloud
- * providers split a transcript into the same chunks as the server route. A
- * model with a small context plans with its own budget.
+ * The remote-model values above as one plan, shared by the server route and the
+ * extension's own-key cloud providers so both split a transcript into the same
+ * chunks. A model with a small context plans with its own budget.
  */
 export const REMOTE_MODEL_CHUNK_PLAN_OPTIONS: ChunkPlanOptions = {
     budgetChars: SERVER_CHUNK_BUDGET_CHARS,

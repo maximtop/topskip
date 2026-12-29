@@ -177,21 +177,16 @@ export class PromoAnalysis {
     }
 
     /**
-     * Maps adapter outcome + abort flag to a compact chunk log label.
+     * Maps an adapter outcome to a compact chunk log label.
      *
      * @param result - Adapter result
-     * @param aborted - Whether the run was aborted
      *
      * @returns Log label
      */
     private static chunkOutcomeForLog(
         result: AnalyzeTranscriptResult,
-        aborted: boolean,
     ): ChunkLogOutcome {
-        if (aborted) {
-            // FIXME why not enum? I saw this magic strings in other places too
-            return 'aborted';
-        }
+        // FIXME why not enum? I saw this magic strings in other places too
         if (result.ok) {
             return 'success';
         }
@@ -231,17 +226,12 @@ export class PromoAnalysis {
      * `rawAssistant`, which can embed provider response text).
      *
      * @param result - Adapter result of the chunk call.
-     * @param aborted - Whether the run was superseded while the call was in flight.
      *
      * @returns Stable outcome token.
      */
     private static byokChunkOutcomeForLog(
         result: AnalyzeTranscriptResult,
-        aborted: boolean,
     ): string {
-        if (aborted) {
-            return BYOK_OUTCOME.Aborted;
-        }
         if (result.ok) {
             return BYOK_OUTCOME.Success;
         }
@@ -587,7 +577,6 @@ export class PromoAnalysis {
 
             const recordChunk = (input: {
                 result: AnalyzeTranscriptResult;
-                aborted: boolean;
                 chunkIndex: number;
                 startSec: number;
                 endSec: number;
@@ -622,7 +611,6 @@ export class PromoAnalysis {
                         latencyMs: Math.round(input.latencyMs),
                         outcome: PromoAnalysis.byokChunkOutcomeForLog(
                             input.result,
-                            input.aborted,
                         ),
                         parsedBlocks,
                         status: status ?? undefined,
@@ -638,9 +626,6 @@ export class PromoAnalysis {
             ): Promise<boolean> => {
                 if (!PromoAnalysis.requiresProviderHostAccess(result)) {
                     return false;
-                }
-                if (providerHostAccessRequired) {
-                    return true;
                 }
                 providerHostAccessRequired = true;
                 DebugLog.record(
@@ -658,45 +643,14 @@ export class PromoAnalysis {
                 return true;
             };
 
-            // The stored status stays `Analyzing` until the run ends, so the
-            // popup never shows an unfinished run as a finished result.
-            const deliverSliceBlocks = async (
-                blocks: readonly PromoBlock[],
-                slice: SlicePosition & { startSec: number; endSec: number },
-            ): Promise<void> => {
-                const filtered = ChunkMerge.filterPromoBlocksForSlice(
-                    blocks,
-                    slice,
-                    CHUNK_BLOCK_TOLERANCE_SEC,
-                );
-                mergedBlocks = mergePromoBlocksWithGap(
-                    [...mergedBlocks, ...filtered],
-                    BLOCK_MERGE_GAP_SEC,
-                );
-
-                try {
-                    await browser.tabs.sendMessage(tabId, {
-                        type: TOPSKIP_MESSAGE.PROMO_BLOCKS_DETECTED,
-                        source: PROMO_DETECTION_SOURCE.LocalProvider,
-                        videoId,
-                        promoBlocks: mergedBlocks,
-                        partialCoverage: isPartialCoverage(),
-                    } satisfies TopSkipRuntimeMessage);
-                } catch {
-                    // tab closed
-                }
-            };
-
+            // Makes one provider call. Returns whether the first attempt at a
+            // chunk was too large, which the caller answers by splitting it.
             const processSlice = async (
                 chunkText: string,
                 chunkIndex: number,
-                chunkCountInner: number,
                 retryLabel: string | undefined,
                 position: SlicePosition,
-            ): Promise<void> => {
-                if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
-                    return;
-                }
+            ): Promise<boolean> => {
                 const { startSec: cStart, endSec: cEnd } = PromoAnalysis.timeRangeFromChunkText(chunkText);
                 const t0 = performance.now();
                 const result = await adapter.analyzeTranscript({
@@ -704,7 +658,7 @@ export class PromoAnalysis {
                     transcript: chunkText,
                 });
                 if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
-                    return;
+                    return false;
                 }
                 const latencyMs = performance.now() - t0;
                 totalAdapterCalls += 1;
@@ -712,7 +666,6 @@ export class PromoAnalysis {
 
                 recordChunk({
                     result,
-                    aborted: !PromoAnalysis.isCurrentRun(tabId, abort),
                     chunkIndex,
                     startSec: cStart,
                     endSec: cEnd,
@@ -720,7 +673,6 @@ export class PromoAnalysis {
                     latencyMs,
                 });
 
-                const aborted = !PromoAnalysis.isCurrentRun(tabId, abort);
                 if (TOPSKIP_INCLUDE_DEV_LOCAL) {
                     if (result.ok) {
                         lastRawAssistant = result.rawAssistant;
@@ -737,7 +689,7 @@ export class PromoAnalysis {
 
                     logChunkPromoEntry({
                         chunkIndex,
-                        chunkCount: chunkCountInner,
+                        chunkCount,
                         chunkStartSec: cStart,
                         chunkEndSec: cEnd,
                         chunkChars: chunkText.length,
@@ -749,46 +701,63 @@ export class PromoAnalysis {
                             : (result.rawAssistant ?? null),
                         rawAssistantMaxChars: LOG_RAW_ASSISTANT_MAX_CHARS,
                         adapterLatencyMs: latencyMs,
-                        outcome: PromoAnalysis.chunkOutcomeForLog(
-                            result,
-                            aborted,
-                        ),
+                        outcome: PromoAnalysis.chunkOutcomeForLog(result),
                         parsedBlockCount: parsedCount,
                         retryLabel,
                     });
                 }
 
-                if (aborted) {
-                    return;
-                }
-
                 if (await stopForMissingProviderHostAccess(result)) {
-                    return;
+                    return false;
                 }
                 if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
-                    return;
+                    return false;
                 }
 
                 if (!result.ok) {
+                    if (result.tooLarge === true && retryLabel === undefined) {
+                        return true;
+                    }
+                    // The other slices still yield skips, but this span stays
+                    // unchecked and the result must say so.
                     accountRejected ||= result.accountRejected === true;
                     uncoveredRanges.push({
                         startSec: cStart,
                         endSec: cEnd,
                         kind: 'failed_chunk',
                     });
-                    return;
+                    return false;
                 }
                 succeededCalls += 1;
 
                 if (!result.hasPromo) {
-                    return;
+                    return false;
                 }
 
-                await deliverSliceBlocks(result.blocks, {
-                    startSec: cStart,
-                    endSec: cEnd,
-                    ...position,
-                });
+                const filtered = ChunkMerge.filterPromoBlocksForSlice(
+                    result.blocks,
+                    { startSec: cStart, endSec: cEnd, ...position },
+                    CHUNK_BLOCK_TOLERANCE_SEC,
+                );
+                mergedBlocks = mergePromoBlocksWithGap(
+                    [...mergedBlocks, ...filtered],
+                    BLOCK_MERGE_GAP_SEC,
+                );
+
+                // The stored status stays `Analyzing` until the run ends, so
+                // the popup never shows an unfinished run as a finished result.
+                try {
+                    await browser.tabs.sendMessage(tabId, {
+                        type: TOPSKIP_MESSAGE.PROMO_BLOCKS_DETECTED,
+                        source: PROMO_DETECTION_SOURCE.LocalProvider,
+                        videoId,
+                        promoBlocks: mergedBlocks,
+                        partialCoverage: isPartialCoverage(),
+                    } satisfies TopSkipRuntimeMessage);
+                } catch {
+                    // tab closed
+                }
+                return false;
             };
 
             for (let i = 0; i < plan.chunks.length; i += 1) {
@@ -798,79 +767,21 @@ export class PromoAnalysis {
                         return;
                     }
 
-                    const t0 = performance.now();
-                    const first = await adapter.analyzeTranscript({
-                        ...baseParams,
-                        transcript: chunk.text,
-                    });
-                    if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
-                        return;
-                    }
-                    const firstLatency = performance.now() - t0;
-                    totalAdapterCalls += 1;
-                    totalAdapterLatencyMs += firstLatency;
-
-                    recordChunk({
-                        result: first,
-                        aborted: !PromoAnalysis.isCurrentRun(tabId, abort),
-                        chunkIndex: i,
-                        startSec: chunk.startSec,
-                        endSec: chunk.endSec,
-                        chars: chunk.text.length,
-                        latencyMs: firstLatency,
-                    });
-
-                    if (TOPSKIP_INCLUDE_DEV_LOCAL) {
-                        if (first.ok) {
-                            lastRawAssistant = first.rawAssistant;
-                        } else if (first.rawAssistant !== undefined) {
-                            lastRawAssistant = first.rawAssistant;
-                        }
-
-                        let parsedCount: number | undefined;
-                        if (first.ok && first.hasPromo) {
-                            parsedCount = first.blocks.length;
-                        } else if (first.ok && !first.hasPromo) {
-                            parsedCount = 0;
-                        }
-                        logChunkPromoEntry({
-                            chunkIndex: i,
-                            chunkCount,
-                            chunkStartSec: chunk.startSec,
-                            chunkEndSec: chunk.endSec,
-                            chunkChars: chunk.text.length,
-                            promptVersion: PROMO_DETECTION_PROMPT_VERSION,
-                            chunkText: chunk.text,
-                            chunkTextMaxChars: LOG_CHUNK_TEXT_MAX_CHARS,
-                            rawAssistant: first.ok
-                                ? first.rawAssistant
-                                : (first.rawAssistant ?? null),
-                            rawAssistantMaxChars: LOG_RAW_ASSISTANT_MAX_CHARS,
-                            adapterLatencyMs: firstLatency,
-                            outcome: PromoAnalysis.chunkOutcomeForLog(
-                                first,
-                                abort.signal.aborted,
-                            ),
-                            parsedBlockCount: parsedCount,
-                            retryLabel: undefined,
-                        });
-                    }
-
-                    if (await stopForMissingProviderHostAccess(first)) {
-                        return;
-                    }
-                    if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
-                        return;
-                    }
-
                     const startsTranscript = i === 0;
                     const endsTranscript = planReachesLastCaption
                         && i === plan.chunks.length - 1;
-                    if (first.ok) {
-                        succeededCalls += 1;
+                    const tooLarge = await processSlice(chunk.text, i, undefined, {
+                        startsTranscript,
+                        endsTranscript,
+                    });
+                    if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
+                        return;
+                    }
+                    if (providerHostAccessRequired) {
+                        return;
                     }
 
-                    if (!first.ok && first.tooLarge === true) {
+                    if (tooLarge) {
                         const halves = PromoAnalysis.splitTranscriptLinesInHalf(
                             chunk.text,
                         );
@@ -886,7 +797,7 @@ export class PromoAnalysis {
                             );
                         } else {
                             const [aText, bText] = halves;
-                            await processSlice(aText, i, chunkCount, 'retry-split-a', {
+                            await processSlice(aText, i, 'retry-split-a', {
                                 startsTranscript,
                                 endsTranscript: false,
                             });
@@ -902,7 +813,7 @@ export class PromoAnalysis {
                                     kind: 'not_sent',
                                 });
                             } else {
-                                await processSlice(bText, i, chunkCount, 'retry-split-b', {
+                                await processSlice(bText, i, 'retry-split-b', {
                                     startsTranscript: false,
                                     endsTranscript,
                                 });
@@ -913,25 +824,6 @@ export class PromoAnalysis {
                                     return;
                                 }
                             }
-                        }
-                    } else if (!first.ok) {
-                        // The other chunks still yield skips, but this span
-                        // stays unchecked and the result must say so.
-                        accountRejected = first.accountRejected === true;
-                        uncoveredRanges.push({
-                            startSec: chunk.startSec,
-                            endSec: chunk.endSec,
-                            kind: 'failed_chunk',
-                        });
-                    } else if (first.hasPromo) {
-                        await deliverSliceBlocks(first.blocks, {
-                            startSec: chunk.startSec,
-                            endSec: chunk.endSec,
-                            startsTranscript,
-                            endsTranscript,
-                        });
-                        if (!PromoAnalysis.isCurrentRun(tabId, abort)) {
-                            return;
                         }
                     }
 

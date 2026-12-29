@@ -1,6 +1,6 @@
 /**
  * @file Validates and normalizes model-produced promo blocks before the backend can deliver
- * them to clients: bounds open-ended blocks to the known video duration, rejects unsafe timing,
+ * them to clients: clamps block ends to the known video duration, rejects unsafe timing,
  * and deduplicates the result.
  */
 
@@ -30,7 +30,8 @@ export interface BackendPromoBlockNormalizationInput {
     promoBlocks: PromoBlock[];
 
     /**
-     * Known video duration in seconds, when the extension reported one.
+     * Authoritative video length in seconds, when known. Caption uploads use the
+     * end of the transcript timeline, so a model can report ends past it.
      */
     durationSec: number | undefined;
 }
@@ -55,21 +56,22 @@ function effectiveEndSec(block: PromoBlock): number {
 }
 
 /**
- * Keeps an omitted model end usable at the video tail without accepting an
- * explicit out-of-range timestamp.
+ * Keeps a tail block that overshoots the video from discarding the whole result.
+ * The end may be explicit or implied, and an implied end becomes explicit when
+ * chunk results are merged. A block that starts outside the video is left for
+ * validation to reject.
  *
- * @param block - Parsed model block.
+ * @param block - Schema-valid model block, so a malformed end cannot be hidden.
  * @param durationSec - Known video duration, if available.
  *
  * @returns Original block or a copy ending at the known video boundary.
  */
-function boundOpenEndedBlock(
+function clampBlockEnd(
     block: PromoBlock,
     durationSec: number | undefined,
 ): PromoBlock {
     if (
         durationSec === undefined
-        || block.endSec !== undefined
         || block.startSec >= durationSec
         || effectiveEndSec(block) <= durationSec
     ) {
@@ -139,7 +141,12 @@ function unsafeBlocks(): BackendPromoBlockNormalizationResult {
 export function normalizeBackendPromoBlocks(
     input: BackendPromoBlockNormalizationInput,
 ): BackendPromoBlockNormalizationResult {
-    const durationBoundBlocks = input.promoBlocks.map((block) => boundOpenEndedBlock(block, input.durationSec));
+    const parsed = v.safeParse(v.array(promoBlockSchema), input.promoBlocks);
+    if (!parsed.success) {
+        return unsafeBlocks();
+    }
+
+    const durationBoundBlocks = parsed.output.map((block) => clampBlockEnd(block, input.durationSec));
     if (!durationBoundBlocks.every(isSafeBlock(input.durationSec))) {
         return unsafeBlocks();
     }

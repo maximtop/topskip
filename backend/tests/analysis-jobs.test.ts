@@ -528,6 +528,44 @@ describe('BackendAnalysisJobs', () => {
         });
     });
 
+    it('clamps a model end past the uploaded transcript to its timeline', async () => {
+        // The fixture captions end at 40s, so that is the known duration.
+        const upload = makeUploadArtifact();
+        const processing = startAnalysisJobForTest({
+            source: 'extension_upload',
+            identity: upload.identity,
+            transcriptArtifact: upload.artifact,
+            installationHash: 'installation-a',
+            ipHash: 'ip-a',
+            nowMs: UPLOAD_TEST_NOW_MS,
+            analysisAdapter: {
+                providerId: 'test_adapter',
+                model: 'test-model',
+                promptVersion: 'test-prompt',
+                analyze: () => Promise.resolve({
+                    rawModelResponse:
+                            '{"hasPromo":true,"promoBlocks":[{"startSec":4,"endSec":12},{"startSec":30,"endSec":55}]}',
+                    model: 'test-model',
+                }),
+            },
+        });
+        if (processing.status !== 'processing') {
+            throw new Error('Expected processing response.');
+        }
+
+        const terminal = await BackendAnalysisJobs.waitForExtractionForTests(
+            processing.jobId,
+        );
+
+        expect(terminal).toMatchObject({
+            status: 'ready',
+            promoBlocks: [
+                { startSec: 4, endSec: 12 },
+                { startSec: 30, endSec: 40 },
+            ],
+        });
+    });
+
     it('preserves upload identity when budget blocks model work', async () => {
         const previousNodeEnv = process.env.NODE_ENV;
         process.env.NODE_ENV = 'production';

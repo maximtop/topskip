@@ -911,6 +911,10 @@ export class BackendAnalysisJobs {
             videoId: record.videoId,
             jobId: record.jobId,
             status: record.terminalResponse.status,
+            code:
+                record.terminalResponse.status === 'error'
+                    ? record.terminalResponse.error.code
+                    : undefined,
             provider: result.analysisRun.provider,
             model: result.analysisRun.model,
             inputTokens: result.analysisRun.usage?.inputTokens,

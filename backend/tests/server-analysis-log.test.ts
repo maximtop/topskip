@@ -48,7 +48,8 @@ describe('backend server analysis logging', () => {
 
         BackendServerAnalysisLog.info('analysis-completed', {
             videoId: 'dQw4w9WgXcQ',
-            status: 'ready',
+            status: 'error',
+            code: 'unsafe_model_blocks',
             provider: 'openrouter',
             transcript: 'sensitive transcript',
             subtitleContents: 'sensitive subtitle',
@@ -67,7 +68,8 @@ describe('backend server analysis logging', () => {
             'analysis-completed',
             {
                 videoId: 'dQw4w9WgXcQ',
-                status: 'ready',
+                status: 'error',
+                code: 'unsafe_model_blocks',
                 provider: 'openrouter',
             },
         );

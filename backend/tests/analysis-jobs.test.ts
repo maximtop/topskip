@@ -24,6 +24,7 @@ import {
     type TranscriptArtifact,
 } from '@topskip/backend/extraction/subtitle-extraction-types';
 import { BackendPublicState } from '@topskip/backend/public-state';
+import { BackendServerAnalysisLog } from '@topskip/backend/server-analysis-log';
 import { TranscriptFingerprint } from '@topskip/backend/transcript-fingerprint';
 
 import { startAnalysisJobForTest } from './analysis-jobs-test-helpers';
@@ -90,6 +91,35 @@ function makeUploadArtifact(
     };
 }
 
+async function runUploadAnalysis(
+    analyze: () => Promise<BackendLlmAnalysisAdapterResult>,
+    durationSec?: number,
+) {
+    const upload = makeUploadArtifact();
+    const processing = startAnalysisJobForTest({
+        source: 'extension_upload',
+        identity: upload.identity,
+        transcriptArtifact: upload.artifact,
+        installationHash: 'installation-a',
+        ipHash: 'ip-a',
+        nowMs: UPLOAD_TEST_NOW_MS,
+        durationSec,
+        analysisAdapter: {
+            providerId: 'test_adapter',
+            model: 'test-model',
+            promptVersion: 'test-prompt',
+            analyze,
+        },
+    });
+    if (processing.status !== 'processing') {
+        throw new Error('Expected processing response.');
+    }
+    const terminal = await BackendAnalysisJobs.waitForExtractionForTests(
+        processing.jobId,
+    );
+    return { jobId: processing.jobId, identity: upload.identity, terminal };
+}
+
 describe('BackendAnalysisJobs', () => {
     beforeEach(() => {
         BackendAnalysisJobs.resetForTests();
@@ -97,8 +127,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('creates a processing job and later completes it as ready', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: 'dQw4w9WgXcQ',
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -122,8 +150,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('stores selected transcript artifacts on supported cold jobs', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         const response = startAnalysisJobForTest({
             videoId: LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS.Primary,
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -152,8 +178,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('stores terminal unavailable when extraction cannot select a transcript', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         const response = startAnalysisJobForTest({
             videoId: 'unknownVid1',
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -230,9 +254,6 @@ describe('BackendAnalysisJobs', () => {
     );
 
     it('persists extraction failure history with attempts and terminal status', async () => {
-        BackendAnalysisJobs.resetForTests();
-        AnalysisArtifactStore.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: 'unknownVid1',
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -263,8 +284,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('returns the same active job for duplicate cold starts', () => {
-        BackendAnalysisJobs.resetForTests();
-
         const first = startAnalysisJobForTest({
             videoId: 'dQw4w9WgXcQ',
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -477,39 +496,19 @@ describe('BackendAnalysisJobs', () => {
                 costUsd: 0.002,
             },
         }));
-        const upload = makeUploadArtifact();
-        const processing = startAnalysisJobForTest({
-            source: 'extension_upload',
-            identity: upload.identity,
-            transcriptArtifact: upload.artifact,
-            installationHash: 'installation-a',
-            ipHash: 'ip-a',
-            nowMs: UPLOAD_TEST_NOW_MS,
-            durationSec: 1,
-            analysisAdapter: {
-                providerId: 'test_adapter',
-                model: 'test-model',
-                promptVersion: 'test-prompt',
-                analyze,
-            },
-        });
-        if (processing.status !== 'processing') {
-            throw new Error('Expected processing response.');
-        }
 
-        const terminal = await BackendAnalysisJobs.waitForExtractionForTests(
-            processing.jobId,
-        );
+        // The reported duration is shorter than the captions and must not be used.
+        const { jobId, identity, terminal } = await runUploadAnalysis(analyze, 1);
 
         expect(extraction).not.toHaveBeenCalled();
         expect(analyze).toHaveBeenCalledTimes(1);
         expect(terminal).toMatchObject({
             status: 'ready',
-            ...upload.identity,
+            ...identity,
             promoBlocks: [{ startSec: 4, endSec: 24 }],
         });
         expect(
-            BackendAnalysisJobs.getDiagnosticsForTests(processing.jobId),
+            BackendAnalysisJobs.getDiagnosticsForTests(jobId),
         ).toMatchObject({
             stage: 'complete',
             extractionAttempts: [],
@@ -519,10 +518,10 @@ describe('BackendAnalysisJobs', () => {
             },
         });
         expect(
-            AnalysisArtifactStore.findLatestCacheableExact(upload.identity),
+            AnalysisArtifactStore.findLatestCacheableExact(identity),
         ).toMatchObject({
             video: {
-                ...upload.identity,
+                ...identity,
                 sourceType: 'extension_caption_upload',
             },
         });
@@ -530,40 +529,61 @@ describe('BackendAnalysisJobs', () => {
 
     it('clamps a model end past the uploaded transcript to its timeline', async () => {
         // The fixture captions end at 40s, so that is the known duration.
-        const upload = makeUploadArtifact();
-        const processing = startAnalysisJobForTest({
-            source: 'extension_upload',
-            identity: upload.identity,
-            transcriptArtifact: upload.artifact,
-            installationHash: 'installation-a',
-            ipHash: 'ip-a',
-            nowMs: UPLOAD_TEST_NOW_MS,
-            analysisAdapter: {
-                providerId: 'test_adapter',
+        const { identity, terminal } = await runUploadAnalysis(
+            () => Promise.resolve({
+                rawModelResponse:
+                        '{"hasPromo":true,"promoBlocks":[{"startSec":4,"endSec":12},{"startSec":30,"endSec":55}]}',
                 model: 'test-model',
-                promptVersion: 'test-prompt',
-                analyze: () => Promise.resolve({
-                    rawModelResponse:
-                            '{"hasPromo":true,"promoBlocks":[{"startSec":4,"endSec":12},{"startSec":30,"endSec":55}]}',
-                    model: 'test-model',
-                }),
-            },
-        });
-        if (processing.status !== 'processing') {
-            throw new Error('Expected processing response.');
-        }
+            }),
+        );
 
-        const terminal = await BackendAnalysisJobs.waitForExtractionForTests(
-            processing.jobId,
+        const promoBlocks = [
+            { startSec: 4, endSec: 12 },
+            { startSec: 30, endSec: 40 },
+        ];
+        expect(terminal).toMatchObject({ status: 'ready', promoBlocks });
+        expect(
+            AnalysisArtifactStore.findLatestCacheableExact(identity),
+        ).toMatchObject({ terminalResponse: { status: 'ready', promoBlocks } });
+    });
+
+    it.each([
+        {
+            label: 'a start at the end of the captions, within the merge gap',
+            promoBlocks: [
+                { startSec: 30, endSec: 39 },
+                { startSec: 40, endSec: 55 },
+            ],
+        },
+        {
+            label: 'an inverted block next to a valid one',
+            promoBlocks: [
+                { startSec: 28, endSec: 32 },
+                { startSec: 34, endSec: 31 },
+            ],
+        },
+    ])('rejects and does not cache $label', async ({ promoBlocks }) => {
+        const log = vi.spyOn(BackendServerAnalysisLog, 'info');
+
+        const { identity, terminal } = await runUploadAnalysis(
+            () => Promise.resolve({
+                rawModelResponse: JSON.stringify({ hasPromo: true, promoBlocks }),
+                model: 'test-model',
+            }),
         );
 
         expect(terminal).toMatchObject({
-            status: 'ready',
-            promoBlocks: [
-                { startSec: 4, endSec: 12 },
-                { startSec: 30, endSec: 40 },
-            ],
+            status: 'error',
+            error: { code: 'unsafe_model_blocks' },
         });
+        expect(
+            AnalysisArtifactStore.findLatestCacheableExact(identity),
+        ).toBeNull();
+        expect(log).toHaveBeenCalledWith(
+            'analysis-completed',
+            expect.objectContaining({ code: 'unsafe_model_blocks' }),
+        );
+        log.mockRestore();
     });
 
     it('preserves upload identity when budget blocks model work', async () => {
@@ -722,8 +742,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('finds existing jobs by video and algorithm without creating records', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         expect(
             BackendAnalysisJobs.findExisting({
                 source: 'legacy_yt_dlp',
@@ -767,8 +785,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('starts fresh work after a terminal job is no longer active', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         const terminal = startAnalysisJobForTest({
             videoId: 'unknownVid1',
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -793,8 +809,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('runs analysis on first status poll for a selected transcript job', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS.Primary,
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -828,9 +842,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('persists successful analysis artifacts with transcript and model output', async () => {
-        BackendAnalysisJobs.resetForTests();
-        AnalysisArtifactStore.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS.Primary,
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -892,8 +903,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('does not re-run analysis after a terminal response exists', async () => {
-        BackendAnalysisJobs.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS.Primary,
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -918,8 +927,6 @@ describe('BackendAnalysisJobs', () => {
     it.each(['no_promo', 'unavailable', 'error'] as const)(
         'does not override an already completed job as %s',
         async (status) => {
-            BackendAnalysisJobs.resetForTests();
-
             const processing = startAnalysisJobForTest({
                 videoId: 'dQw4w9WgXcQ',
                 algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -942,9 +949,6 @@ describe('BackendAnalysisJobs', () => {
     );
 
     it('preserves worker-backed history when fixture completion arrives late', async () => {
-        BackendAnalysisJobs.resetForTests();
-        AnalysisArtifactStore.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS.Primary,
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -970,9 +974,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('persists worker-backed ready artifacts without fixture overrides', async () => {
-        BackendAnalysisJobs.resetForTests();
-        AnalysisArtifactStore.resetForTests();
-
         const processing = startAnalysisJobForTest({
             videoId: LOCAL_TRANSCRIPT_FIXTURE_VIDEO_IDS.Primary,
             algorithmVersion: SERVER_ANALYSIS_ALGORITHM_VERSION,
@@ -1004,8 +1005,6 @@ describe('BackendAnalysisJobs', () => {
     });
 
     it('returns null for unknown job status and completion requests', () => {
-        BackendAnalysisJobs.resetForTests();
-
         expect(BackendAnalysisJobs.getStatus('missing-job')).toBeNull();
         expect(
             BackendAnalysisJobs.completeFixture({

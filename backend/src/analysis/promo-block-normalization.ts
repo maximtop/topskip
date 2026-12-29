@@ -17,9 +17,6 @@ import {
 
 import type { PromoBlock } from '@topskip/common/promo-types';
 
-const MIN_TIMELINE_SEC = 0;
-const FULL_VIDEO_BLOCK_START_SEC = 0;
-
 /**
  * Input for backend promo block normalization.
  */
@@ -34,6 +31,12 @@ export interface BackendPromoBlockNormalizationInput {
      * end of the transcript timeline, so a model can report ends past it.
      */
     durationSec: number | undefined;
+
+    /**
+     * Start of the first caption in seconds. The model sees nothing earlier, so a
+     * block from here to the end covers the whole video.
+     */
+    transcriptStartSec: number;
 }
 
 /**
@@ -68,26 +71,20 @@ function clampBlockEnd(
 }
 
 /**
- * Builds a validation predicate scoped to the known duration.
+ * Builds a predicate for the timing rules that the block schema cannot express.
  *
- * @param durationSec - Known video duration, if available.
+ * @param input - Known video duration and start of the first caption.
  *
  * @returns Predicate that accepts only delivery-safe blocks.
  */
 function isSafeBlock(
-    durationSec: number | undefined,
+    input: BackendPromoBlockNormalizationInput,
 ): (block: PromoBlock) => boolean {
+    const { durationSec, transcriptStartSec } = input;
     return (block) => {
-        const parsed = v.safeParse(promoBlockSchema, block);
-        if (!parsed.success) {
-            return false;
-        }
-
-        const { endSec } = resolvePromoBlockEnd(parsed.output);
-        if (
-            parsed.output.startSec < MIN_TIMELINE_SEC
-            || endSec <= parsed.output.startSec
-        ) {
+        const { endSec } = resolvePromoBlockEnd(block);
+        // Far enough out, adding the implied length no longer moves the end.
+        if (endSec <= block.startSec) {
             return false;
         }
 
@@ -95,14 +92,11 @@ function isSafeBlock(
             return true;
         }
 
-        if (parsed.output.startSec > durationSec || endSec > durationSec) {
+        if (endSec > durationSec) {
             return false;
         }
 
-        return !(
-            parsed.output.startSec <= FULL_VIDEO_BLOCK_START_SEC
-            && endSec >= durationSec
-        );
+        return !(block.startSec <= transcriptStartSec && endSec >= durationSec);
     };
 }
 
@@ -121,7 +115,7 @@ function unsafeBlocks(): BackendPromoBlockNormalizationResult {
 /**
  * Normalizes model promo blocks before the backend can deliver them to clients.
  *
- * @param input - Raw model blocks and optional known video duration.
+ * @param input - Raw model blocks and the transcript bounds they are checked against.
  *
  * @returns Sorted and merged safe blocks, or a stable unsafe-block failure.
  */
@@ -137,7 +131,7 @@ export function normalizeBackendPromoBlocks(
 
     const durationBoundBlocks = parsed.output.map((block) => clampBlockEnd(block, input.durationSec));
     const normalized = mergePromoBlocksWithGap(durationBoundBlocks, BLOCK_MERGE_GAP_SEC);
-    if (!normalized.every(isSafeBlock(input.durationSec))) {
+    if (!normalized.every(isSafeBlock(input))) {
         return unsafeBlocks();
     }
 

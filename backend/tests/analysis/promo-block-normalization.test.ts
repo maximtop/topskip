@@ -12,6 +12,7 @@ describe('backend promo block normalization', () => {
                 { startSec: 9, endSec: 20, confidence: 'low' },
             ],
             durationSec: 120,
+            transcriptStartSec: 0,
         });
 
         expect(normalized).toEqual({
@@ -28,6 +29,7 @@ describe('backend promo block normalization', () => {
                 { startSec: 1753.56, confidence: 'high' },
             ],
             durationSec: 1766.28,
+            transcriptStartSec: 0,
         });
 
         expect(normalized).toEqual({
@@ -49,6 +51,7 @@ describe('backend promo block normalization', () => {
             normalizeBackendPromoBlocks({
                 promoBlocks: [{ startSec: 60, confidence: 'medium' }],
                 durationSec: 120,
+                transcriptStartSec: 0,
             }),
         ).toEqual({
             ok: true,
@@ -64,6 +67,7 @@ describe('backend promo block normalization', () => {
                     { startSec: 100, endSec: 130, confidence: 'medium' },
                 ],
                 durationSec: 120,
+                transcriptStartSec: 0,
             }),
         ).toEqual({
             ok: true,
@@ -82,6 +86,7 @@ describe('backend promo block normalization', () => {
                     { startSec: 100, endSec: 130 },
                 ],
                 durationSec: 120,
+                transcriptStartSec: 0,
             }),
         ).toEqual({
             ok: true,
@@ -89,11 +94,67 @@ describe('backend promo block normalization', () => {
         });
     });
 
+    it('keeps the exact duration when clamping a block with under a second left', () => {
+        expect(
+            normalizeBackendPromoBlocks({
+                promoBlocks: [{ startSec: 119.9, endSec: 130 }],
+                durationSec: 120.125,
+                transcriptStartSec: 0,
+            }),
+        ).toEqual({
+            ok: true,
+            promoBlocks: [{ startSec: 119.9, endSec: 120.125 }],
+        });
+    });
+
+    it('leaves a block open when its implied end is exactly the duration', () => {
+        expect(
+            normalizeBackendPromoBlocks({
+                promoBlocks: [{ startSec: 90 }],
+                durationSec: 120,
+                transcriptStartSec: 0,
+            }),
+        ).toStrictEqual({ ok: true, promoBlocks: [{ startSec: 90 }] });
+    });
+
+    it.each([
+        {
+            promoBlocks: [{ startSec: 1, endSec: 55 }],
+            label: 'clamped block from the first caption',
+        },
+        {
+            promoBlocks: [{ startSec: 1, endSec: 40 }],
+            label: 'exact span of the captions',
+        },
+        {
+            promoBlocks: [
+                { startSec: 1, endSec: 99_999 },
+                { startSec: 20, endSec: 25 },
+            ],
+            label: 'clamped block around another one',
+        },
+    ])(
+        'rejects a block over the whole transcript when captions start late: $label',
+        ({ promoBlocks }) => {
+            expect(
+                normalizeBackendPromoBlocks({
+                    promoBlocks: [...promoBlocks],
+                    durationSec: 40,
+                    transcriptStartSec: 1,
+                }),
+            ).toMatchObject({
+                ok: false,
+                failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
+            });
+        },
+    );
+
     it('rejects every block when the duration is zero', () => {
         expect(
             normalizeBackendPromoBlocks({
                 promoBlocks: [{ startSec: 0, endSec: 10 }],
                 durationSec: 0,
+                transcriptStartSec: 0,
             }),
         ).toMatchObject({
             ok: false,
@@ -161,6 +222,7 @@ describe('backend promo block normalization', () => {
             normalizeBackendPromoBlocks({
                 promoBlocks: [...promoBlocks],
                 durationSec: 120,
+                transcriptStartSec: 0,
             }),
         ).toMatchObject({
             ok: false,
@@ -173,6 +235,7 @@ describe('backend promo block normalization', () => {
             normalizeBackendPromoBlocks({
                 promoBlocks: [{ startSec: 4, endSec: 24, confidence: 'high' }],
                 durationSec: undefined,
+                transcriptStartSec: 0,
             }),
         ).toEqual({
             ok: true,
@@ -188,6 +251,7 @@ describe('backend promo block normalization', () => {
             normalizeBackendPromoBlocks({
                 promoBlocks: [{ startSec: 0, endSec: 999_999 }],
                 durationSec: undefined,
+                transcriptStartSec: 0,
             }),
         ).toEqual({
             ok: true,
@@ -216,6 +280,7 @@ describe('backend promo block normalization', () => {
                 normalizeBackendPromoBlocks({
                     promoBlocks: [...promoBlocks],
                     durationSec: undefined,
+                    transcriptStartSec: 0,
                 }),
             ).toMatchObject({
                 ok: false,

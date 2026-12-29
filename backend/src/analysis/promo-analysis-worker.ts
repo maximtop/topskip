@@ -253,6 +253,8 @@ export class BackendPromoAnalysisWorker {
         const normalized = normalizeBackendPromoBlocks({
             promoBlocks: combinedParsedResult.promoBlocks,
             durationSec: input.durationSec,
+            // Transcript artifacts hold at least one caption, in timeline order.
+            transcriptStartSec: input.transcriptArtifact.segments[0]!.startSec,
         });
         if (!normalized.ok) {
             // A malformed block cannot be stored as parsed output; the raw

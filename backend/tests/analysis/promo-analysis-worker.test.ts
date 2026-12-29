@@ -486,15 +486,16 @@ describe('backend promo analysis worker', () => {
             expected: [{ startSec: 80, endSec: 120 }],
         },
     ])('returns ready for $label', async ({ promoBlocks, expected }) => {
-        const result = await analyzeModelResponse(
-            JSON.stringify({ hasPromo: true, promoBlocks }),
-        );
+        const raw = JSON.stringify({ hasPromo: true, promoBlocks });
+
+        const result = await analyzeModelResponse(raw);
 
         expect(result.terminalResponse).toMatchObject({
             status: 'ready',
             promoBlocks: expected,
         });
         expect(result.analysisRun).toMatchObject({
+            rawModelResponse: expect.stringContaining(raw),
             parsedResult: { hasPromo: true, promoBlocks },
             normalizedPromoBlocks: expected,
             failureReason: null,
@@ -564,27 +565,53 @@ describe('backend promo analysis worker', () => {
 
     it.each([
         {
+            label: 'a response that is not JSON',
             raw: 'not json',
             expectedCode: SERVER_ANALYSIS_ERROR_CODE.InvalidModelResponse,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.InvalidModelResponse,
+            parsedResult: null,
         },
         {
+            label: 'a block over the whole video',
             raw: '{"hasPromo":true,"promoBlocks":[{"startSec":0,"endSec":120}]}',
             expectedCode: SERVER_ANALYSIS_ERROR_CODE.UnsafeModelBlocks,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
+            parsedResult: {
+                hasPromo: true,
+                promoBlocks: [{ startSec: 0, endSec: 120 }],
+            },
         },
         {
+            label: 'a block past the duration',
             raw: '{"hasPromo":true,"promoBlocks":[{"startSec":130,"endSec":140}]}',
             expectedCode: SERVER_ANALYSIS_ERROR_CODE.UnsafeModelBlocks,
+            failureReason: BACKEND_ANALYSIS_FAILURE_REASON.UnsafeModelBlocks,
+            parsedResult: {
+                hasPromo: true,
+                promoBlocks: [{ startSec: 130, endSec: 140 }],
+            },
         },
-    ] as const)(
-        'returns terminal error for unsafe output',
-        async ({ raw, expectedCode }) => {
+    ])(
+        'returns terminal error for $label',
+        async ({
+            raw,
+            expectedCode,
+            failureReason,
+            parsedResult,
+        }) => {
             const result = await analyzeModelResponse(raw);
 
             expect(result.terminalResponse).toMatchObject({
                 status: 'error',
                 error: { code: expectedCode },
             });
-            expect(result.analysisRun.provider).toBe('test_adapter');
+            expect(result.analysisRun).toMatchObject({
+                provider: 'test_adapter',
+                rawModelResponse: expect.stringContaining(raw),
+                parsedResult,
+                normalizedPromoBlocks: [],
+                failureReason,
+            });
             expect(result.terminalResponse).not.toHaveProperty('promoBlocks');
         },
     );

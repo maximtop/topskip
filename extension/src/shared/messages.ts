@@ -149,8 +149,9 @@ export const TOPSKIP_MESSAGE = {
     GET_PLAYBACK_POSITION: 'TOPSKIP_GET_PLAYBACK_POSITION',
 
     /**
-     * Popup → watch content: restart analysis of the current video after a
-     * failure the user chose to retry.
+     * Popup or background → watch content: restart analysis of the current
+     * video, after a failure the user chose to retry or after a model or
+     * provider change stopped its run.
      */
     RETRY_ANALYSIS: 'TOPSKIP_RETRY_ANALYSIS',
 

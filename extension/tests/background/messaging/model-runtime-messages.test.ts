@@ -21,7 +21,7 @@ const testOpenRouterKey = vi.fn();
 const testOpenAiKey = vi.fn();
 const prefsBroadcast = vi.fn();
 const prefsPortBroadcast = vi.fn();
-const abortForProviderChange = vi.fn();
+const restartRuns = vi.fn();
 const providerHostAccessAll = vi.fn();
 const providerHostAccessIsGranted = vi.fn();
 
@@ -96,8 +96,8 @@ vi.mock('@/background/messaging/prefs-port-hub', () => ({
 
 vi.mock('@/background/messaging/promo-analysis', () => ({
     PromoAnalysis: {
-        abortForProviderChange: (providerId: string): void => {
-            abortForProviderChange(providerId);
+        restartRuns: (): void => {
+            restartRuns();
         },
     },
 }));
@@ -245,6 +245,24 @@ describe('ModelRuntimeMessages', () => {
                 ]),
             );
         }
+    });
+
+    it.each([
+        { chosen: 'openai:gpt-5-nano', restarts: 1 },
+        { chosen: 'openai:gpt-5.2', restarts: 0 },
+    ])('restarts $restarts time(s) when $chosen is chosen over gpt-5.2', async ({ chosen, restarts }) => {
+        prefsLoad.mockResolvedValue({
+            enabled: true,
+            providerId: 'openai',
+            activeModelId: 'openai:gpt-5.2',
+        });
+        openRouterLoad.mockResolvedValue({ apiKey: '', model: '', customModels: [] });
+        openAiLoad.mockResolvedValue({ apiKey: 'sk', model: 'gpt-5.2' });
+
+        const response = await ModelRuntimeMessages.handleSetActiveModel(chosen);
+
+        expect(response).toEqual({ ok: true });
+        expect(restartRuns).toHaveBeenCalledTimes(restarts);
     });
 
     it('sets active model and derived provider', async () => {

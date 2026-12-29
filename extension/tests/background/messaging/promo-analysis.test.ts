@@ -24,7 +24,7 @@ import { PROVIDER_AVAILABILITY } from '@/background/providers/llm-provider-adapt
 import { OpenAiAdapter } from '@/background/providers/openai-adapter';
 import { OpenRouterAdapter } from '@/background/providers/openrouter-adapter';
 import { DEBUG_LOG_EVENT } from '@/shared/debug-log-events';
-import { PROMO_DETECTION_SOURCE } from '@/shared/messages';
+import { PROMO_DETECTION_SOURCE, TOPSKIP_MESSAGE } from '@/shared/messages';
 
 import type * as LogPromoAnalysisModule from '@/background/openrouter/log-promo-analysis';
 import type {
@@ -818,7 +818,7 @@ describe('PromoAnalysis — adapter routing', () => {
             expect(detectionStoreMocks.set).not.toHaveBeenCalled();
         });
 
-        it('aborts inflight analysis when the active provider changes', async () => {
+        it('restarts an inflight analysis when the active provider changes', async () => {
             let capturedSignal: AbortSignal | undefined;
             const analyze = makePendingAnalyze((signal) => {
                 capturedSignal = signal;
@@ -843,6 +843,10 @@ describe('PromoAnalysis — adapter routing', () => {
 
             expect(result).toEqual({ ok: true });
             expect(capturedSignal?.aborted).toBe(true);
+            expect(browserMocks.tabsSendMessage).toHaveBeenCalledExactlyOnceWith(
+                7,
+                { type: TOPSKIP_MESSAGE.RETRY_ANALYSIS },
+            );
             expect(prefsMocks.save).toHaveBeenCalledWith({
                 enabled: true,
                 providerId: 'chrome-prompt-api',

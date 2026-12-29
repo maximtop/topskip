@@ -3,6 +3,7 @@
  * read/write, custom model list mutation, and model slug validation.
  */
 
+import { PromoAnalysis } from '@/background/messaging/promo-analysis';
 import { fetchOpenRouterModelList } from '@/background/openrouter/openrouter-models-api';
 import { ProviderHostAccess } from '@/background/permissions/provider-host-access';
 import { OpenRouterStorage } from '@/background/storage/openrouter-storage';
@@ -143,6 +144,12 @@ export class OpenRouterRuntimeMessages {
                 customModels,
             });
             await PrefsSyncStorage.repairRemovedModel(trimmed);
+            // After the repair, so a restarted run reads the replacement model.
+            if (current.model === trimmed) {
+                PromoAnalysis.restartRuns((runProviderId) => {
+                    return runProviderId === null || runProviderId === PROVIDER_ID.OpenRouter;
+                });
+            }
             return { ok: true, customModels };
         } catch (e) {
             return { ok: false, error: getErrorMessage(e) };

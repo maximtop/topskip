@@ -366,18 +366,36 @@ export class PromoAnalysis {
     }
 
     /**
-     * Aborts any in-flight work that was started under a different provider.
+     * Stops the runs that a model or provider change left outdated and asks
+     * their tabs to analyze again. Adapters read the settings for every chunk,
+     * so an old run would mix both models or end without a successor.
      *
-     * @param providerId - Newly selected provider identifier
+     * @param isOutdated - Decides by the run's provider id, which is `null`
+     *   until the run has read the preferences. Every run by default.
      */
-    static abortForProviderChange(providerId: string): void {
-        for (const [tabId, inflight] of PromoAnalysis.inflight.entries()) {
-            if (
-                inflight.providerId === null
-                || inflight.providerId !== providerId
-            ) {
+    static restartRuns(
+        isOutdated: (providerId: string | null) => boolean = () => true,
+    ): void {
+        for (const [tabId, run] of [...PromoAnalysis.inflight]) {
+            if (isOutdated(run.providerId)) {
                 PromoAnalysis.abortForTab(tabId);
+                void PromoAnalysis.requestRetry(tabId);
             }
+        }
+    }
+
+    /**
+     * Restarts a tab's analysis the same way the popup's Retry button does.
+     *
+     * @param tabId - Tab whose run was stopped.
+     *
+     * @returns Promise that settles once the content script has been asked.
+     */
+    private static async requestRetry(tabId: number): Promise<void> {
+        try {
+            await browser.tabs.sendMessage(tabId, { type: TOPSKIP_MESSAGE.RETRY_ANALYSIS });
+        } catch {
+            // A tab without a content script asks again when it loads one.
         }
     }
 

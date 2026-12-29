@@ -52,6 +52,18 @@ ID; the optional, user-initiated, local debug log does include video IDs and
 says so in the UI and export header, but never transcript text or secrets.
 Users must not paste retained content into issues.
 
+## Privacy policy
+
+Enter this URL in the privacy policy field of the Chrome Web Store Developer
+Dashboard:
+
+<https://github.com/maximtop/topskip/blob/master/PRIVACY.md>
+
+The text lives in [`PRIVACY.md`](../PRIVACY.md). Update it, including its
+effective date, in the same change that alters what the extension or the server
+collects, stores, shares, or retains. The store's privacy fields must agree with
+it.
+
 ## Production build
 
 Requires **Node.js ≥ 22** (see `package.json` `engines`) and targets
@@ -120,6 +132,7 @@ Run release commands from the repository root. Rspack writes
 - [ ] **Optional hosts** — `optional_host_permissions` contains exactly OpenRouter (`https://openrouter.ai/*`) and OpenAI (`https://api.openai.com/*`)
 - [ ] **Static site access** — both content-script entries match YouTube only, run at `document_start`, and declare MAIN before ISOLATED; `http://127.0.0.1:4173/*` is absent
 - [ ] **Privacy** — Describe background-owned storage, Server caption upload, optional per-provider grants, Private BYOK isolation, declarative YouTube access, that `scripting` + `activeTab` are used only to re-inject the YouTube bundles into the tab the popup was opened on, and that `unlimitedStorage` backs the optional local debug log (off by default, user-initiated, includes video IDs, excludes transcripts and secrets, never uploaded by the extension)
+- [ ] **Privacy policy** — [`PRIVACY.md`](../PRIVACY.md) matches this build and the deployed backend, and its [public URL](#privacy-policy) is set in the store's privacy fields
 - [ ] **Icons** — Verify `extension/src/public/icons/topskip.svg` and generated PNG sizes are copied into `extension/dist/` and referenced by `manifest.json`
 - [ ] **Version** — Bump `"version"` in `extension/src/manifest.json` for each submission (it is emitted into `extension/dist/`)
 

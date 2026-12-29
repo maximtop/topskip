@@ -154,6 +154,8 @@ The repository is a pnpm workspace with three explicit packages:
 - `extension/` — Chrome MV3 background/content/UI bundles and E2E tests
 - `common/` — pure contracts, schemas, and types shared by both runtimes
 
+- [Privacy policy](./PRIVACY.md) — what the extension and server collect, share,
+  and retain
 - [DEVELOPMENT.md](./DEVELOPMENT.md) — architecture and local testing
 - [extension/DEPLOYMENT.md](./extension/DEPLOYMENT.md) — packaging and Chrome Web Store notes
 - [DEPLOYMENT.md](./DEPLOYMENT.md) — public backend provisioning, deploy, and rollback runbook

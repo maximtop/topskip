@@ -1,38 +1,12 @@
 /**
- * @file Tunables for transcript chunking and the safety caps applied to
- * chunk-related log fields.
- */
-
-/**
- * Tunables for transcript chunking (spec FR-010).
- * Change only with evaluation data.
+ * @file Block-merge tunables shared with the server route, and the safety caps
+ * applied to chunk-related log fields.
  */
 
 export {
     BLOCK_MERGE_GAP_SEC,
     CHUNK_BLOCK_TOLERANCE_SEC,
 } from '@topskip/common/promo-chunking-config';
-
-/**
- * Upper bound on adapter calls per video analysis.
- */
-export const MAX_CHUNKS_PER_VIDEO = 8;
-
-/**
- * Target overlap as a fraction of per-chunk char budget
- * (converted to seconds via transcript).
- */
-export const OVERLAP_FRACTION = 0.15;
-
-/**
- * Minimum overlap window in seconds of video time.
- */
-export const OVERLAP_FLOOR_SEC = 30;
-
-/**
- * Maximum overlap window in seconds of video time.
- */
-export const OVERLAP_CEILING_SEC = 90;
 
 /**
  * Safety cap for chunk text in service worker logs.

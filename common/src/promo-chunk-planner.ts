@@ -94,8 +94,8 @@ export interface TimedLine {
 }
 
 /**
- * Overlap policy: fixed seconds (server route) or dynamic from the chunk
- * budget (BYOK route, historical behavior).
+ * Overlap policy: fixed seconds (remote models, on the server and in own-key
+ * mode) or dynamic from the chunk budget (on-device model).
  */
 export type ChunkOverlapPolicy = | { kind: 'fixed'; sec: number }
     | {
@@ -106,7 +106,8 @@ export type ChunkOverlapPolicy = | { kind: 'fixed'; sec: number }
     };
 
 /**
- * Planner inputs; `maxChunks` bounds adapter calls per video.
+ * Planner inputs. `maxChunks` caps the planned chunks, not the adapter calls:
+ * a chunk that is too large is retried in two halves.
  */
 export interface ChunkPlanOptions {
     /**
@@ -209,17 +210,11 @@ export class ChunkPlanner {
             return startIdx - 1;
         }
         let endIdx = startIdx;
-        const len = ChunkPlanner.sliceCharLen(lines, startIdx, endIdx);
-        if (len > budgetChars) {
-            return startIdx;
-        }
+        let len = ChunkPlanner.sliceCharLen(lines, startIdx, startIdx);
         while (endIdx + 1 < lines.length) {
-            const nextLen = ChunkPlanner.sliceCharLen(
-                lines,
-                startIdx,
-                endIdx + 1,
-            );
-            if (nextLen > budgetChars) {
+            // The next line and its newline; the loop keeps the index in range.
+            len += 1 + lines[endIdx + 1]!.line.length;
+            if (len > budgetChars) {
                 break;
             }
             endIdx += 1;

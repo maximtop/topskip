@@ -73,7 +73,9 @@ function makeLanguageModelGlobal(
 }
 
 // Must import after mock setup so vi.mock takes effect.
-const { ChromePromptApiAdapter } = await import('@/background/providers/chrome-prompt-api-adapter');
+const { ChromePromptApiAdapter, LOCAL_MODEL_CHUNK_POLICY } = await import(
+    '@/background/providers/chrome-prompt-api-adapter'
+);
 
 const baseParams: AnalyzeTranscriptParams = {
     transcript: 'videoId=abc\nlanguage=en\n\nHello world this is a transcript.',
@@ -285,7 +287,7 @@ describe('ChromePromptApiAdapter', () => {
             expect(session.measureContextUsage).toHaveBeenCalled();
         });
 
-        it('maxTranscriptChars uses measureContextUsage probe', async () => {
+        it('plans with a budget measured from the session, not the remote-model budget', async () => {
             const session = makeSession({
                 contextWindow: 1000,
                 contextUsage: 100,
@@ -297,9 +299,22 @@ describe('ChromePromptApiAdapter', () => {
             );
 
             const adapter = new ChromePromptApiAdapter();
-            const n = await adapter.maxTranscriptChars();
-            expect(n).toBeGreaterThan(0);
+            const options = await adapter.chunkPlanOptions();
+
+            // 388 free tokens at 2 chars per token, less the 10% safety margin.
+            expect(options).toEqual({
+                ...LOCAL_MODEL_CHUNK_POLICY,
+                budgetChars: 698,
+            });
             expect(session.destroy).toHaveBeenCalled();
+        });
+
+        it('reports a zero budget when the API is absent', async () => {
+            const adapter = new ChromePromptApiAdapter();
+
+            const options = await adapter.chunkPlanOptions();
+
+            expect(options.budgetChars).toBe(0);
         });
 
         it('returns promo blocks when LLM detects a promo', async () => {

@@ -104,8 +104,13 @@ vi.mock('@/background/messaging/model-runtime-messages', () => ({
 vi.mock('@/background/messaging/openrouter-runtime-messages', () => ({
     OpenRouterRuntimeMessages: {},
 }));
+const promoAnalysisMocks = vi.hoisted(() => ({
+    setRegistry: vi.fn(),
+    abortForTabVideo: vi.fn(),
+}));
+
 vi.mock('@/background/messaging/promo-analysis', () => ({
-    PromoAnalysis: { setRegistry: vi.fn() },
+    PromoAnalysis: promoAnalysisMocks,
 }));
 vi.mock('@/background/messaging/provider-runtime-messages', () => ({
     ProviderRuntimeMessages: { setRegistry: vi.fn() },
@@ -156,6 +161,18 @@ describe('dispatchRuntimeMessage content-ready barrier', () => {
         debugLogMocks.registryIsIncognitoSync.mockReturnValue(false);
         await dispatch({ type: TOPSKIP_MESSAGE.GET_PREFS }, sender);
         expect(debugLogMocks.record).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops the run of the video the sending tab left', async () => {
+        const dispatch = installDispatcher();
+        const sender = makeContentSender({ tabId: 12, videoId: 'dQw4w9WgXcQ' });
+
+        await dispatch(
+            { type: TOPSKIP_MESSAGE.ABORT_BYOK_ANALYSIS, videoId: 'dQw4w9WgXcQ' },
+            sender,
+        );
+
+        expect(promoAnalysisMocks.abortForTabVideo).toHaveBeenCalledWith(12, 'dQw4w9WgXcQ');
     });
 
     it('never notes or logs an extension page sender', async () => {

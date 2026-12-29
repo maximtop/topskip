@@ -1596,6 +1596,29 @@ describe('per-video analysis route lifecycle', () => {
         }
     });
 
+    it.each([
+        { analysisMode: ANALYSIS_MODE.Byok, abortedVideoIds: ['dQw4w9WgXcQ'] },
+        { analysisMode: ANALYSIS_MODE.Server, abortedVideoIds: [] },
+    ])(
+        'stops the own-key run of a video left in $analysisMode mode',
+        async ({ analysisMode, abortedVideoIds }) => {
+            const harness = await createRouteHarness({ ...serverPrefs, analysisMode });
+
+            try {
+                await harness.navigateToVideo('aaaaaaaaaaa');
+
+                expect(
+                    harness.messagesOfType(TOPSKIP_MESSAGE.ABORT_BYOK_ANALYSIS),
+                ).toEqual(abortedVideoIds.map((videoId) => ({
+                    type: TOPSKIP_MESSAGE.ABORT_BYOK_ANALYSIS,
+                    videoId,
+                })));
+            } finally {
+                harness.dispose();
+            }
+        },
+    );
+
     it('ignores LocalProvider blocks delivered after disable and re-enable', async () => {
         const byokPrefs: UserPreferences = {
             ...serverPrefs,

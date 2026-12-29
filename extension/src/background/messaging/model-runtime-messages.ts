@@ -374,7 +374,10 @@ export class ModelRuntimeMessages {
                 activeModelId: model.id,
             };
             await PrefsSyncStorage.save(nextPrefs);
-            PromoAnalysis.abortForProviderChange(model.providerId);
+            // Choosing the current model again must not repeat a paid run.
+            if (prefs.activeModelId !== model.id || prefs.providerId !== model.providerId) {
+                PromoAnalysis.restartRuns();
+            }
             await PrefsBroadcast.sendUpdatedToAllTabs(nextPrefs);
             PrefsPortHub.broadcastPrefsUpdate(nextPrefs);
             return { ok: true };

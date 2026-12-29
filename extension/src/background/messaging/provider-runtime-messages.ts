@@ -115,7 +115,9 @@ export class ProviderRuntimeMessages {
             }
             const next = { ...current, providerId };
             await PrefsSyncStorage.save(next);
-            PromoAnalysis.abortForProviderChange(providerId);
+            PromoAnalysis.restartRuns((runProviderId) => {
+                return runProviderId !== providerId;
+            });
             await PrefsBroadcast.sendUpdatedToAllTabs(next);
             PrefsPortHub.broadcastPrefsUpdate(next);
             return { ok: true };

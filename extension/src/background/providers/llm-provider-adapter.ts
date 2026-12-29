@@ -5,6 +5,7 @@
 
 import type { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
 import type { ProviderId } from '@/shared/providers';
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
 import type { PromoBlock } from '@topskip/common/promo-types';
 
 export { PROVIDER_AVAILABILITY } from '@/shared/chrome-prompt-api';
@@ -31,6 +32,15 @@ export const LLM_ROLE = {
      * User-turn prompt role.
      */
     User: 'user',
+} as const;
+
+/**
+ * Provider HTTP statuses that change how the rest of a run proceeds.
+ */
+export const PROVIDER_HTTP_STATUS = {
+    Unauthorized: 401,
+    PaymentRequired: 402,
+    TooManyRequests: 429,
 } as const;
 
 /**
@@ -87,6 +97,11 @@ export interface ProviderHostAccessRequiredAnalysisResult {
     /**
      * Never set for this result variant.
      */
+    accountRejected?: never;
+
+    /**
+     * Never set for this result variant.
+     */
     rawAssistant?: never;
 
     /**
@@ -118,6 +133,12 @@ interface ProviderAnalysisFailure {
      * Whether the transcript exceeded the provider's context budget.
      */
     tooLarge?: boolean;
+
+    /**
+     * Whether the provider refused the key or the account's credit, so every
+     * further call would fail the same way.
+     */
+    accountRejected?: boolean;
 
     /**
      * Raw model text when available (e.g. parse failures).
@@ -161,7 +182,8 @@ export interface AnalyzeTranscriptParams {
     languageCode: string;
 
     /**
-     * Video duration in seconds; used for promo-block clamping when known.
+     * Second no promo block may pass (the end of the last caption, or the video
+     * duration): later starts are dropped and later ends clamped.
      */
     durationSec?: number | undefined;
 
@@ -226,10 +248,14 @@ export interface LlmProviderAdapter {
     ): Promise<AnalyzeTranscriptResult>;
 
     /**
-     * Conservative UTF-16 character budget for one `analyzeTranscript` user
-     * message (planning estimate for chunking).
+     * How the pipeline splits a transcript into `analyzeTranscript` calls for
+     * this provider: per-call character budget, chunk cap, and overlap. A
+     * chunk rejected as too large is retried in two halves, so calls can
+     * exceed the cap. Each provider owns these values so the pipeline plans
+     * every provider the same way.
      *
-     * @returns Max transcript length in characters, or 0 if unavailable.
+     * @returns Plan options; `budgetChars` is 0 when the provider cannot
+     *   take a transcript right now.
      */
-    maxTranscriptChars(): Promise<number>;
+    chunkPlanOptions(): Promise<ChunkPlanOptions>;
 }

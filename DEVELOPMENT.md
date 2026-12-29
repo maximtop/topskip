@@ -504,7 +504,7 @@ Use this **only** when you deliberately want **N** OpenRouter `chat/completions`
 
 1. **Fixture input** — UTF-8 file in one of two shapes:
     - **Timed lines only**: `[12] caption text` per line (synthetic sample: `scripts/fixtures/promo-compare-110-lines.txt`).
-    - **Full user body** (what the worker sends to OpenRouter): starts with `videoId=…` then `language=…` then a blank line then `[sec] lines`. For a **real** video, export the service worker log (with expanded caption chunk objects, not only `{…}`), then rebuild:
+    - **Full user body**: starts with `videoId=…` then `language=…` then a blank line then `[sec] lines`. For a **real** video, export the service worker log (with expanded caption chunk objects, not only `{…}`), then rebuild:
 
         ```bash
         pnpm run openrouter:extract-log-transcript -- tmp/logs/your-export.log \
@@ -513,6 +513,8 @@ Use this **only** when you deliberately want **N** OpenRouter `chat/completions`
         ```
 
         See `scripts/fixtures/README.txt` for how to compare model JSON against a human baseline and notes on segment counts.
+
+    The script adds the `videoId=`/`language=` header to a lines-only fixture and sends the whole fixture in one request. The worker sends only the `[sec]` lines, without a header, and splits a long video into several requests, so a comparison does not test the same requests as playback.
 
 2. Put **`OPENROUTER_API_KEY=sk-or-…`** in the root **`.env`** (gitignored), or export the variable in your shell. If both are set, the shell value wins.
 3. From the repository root on macOS:

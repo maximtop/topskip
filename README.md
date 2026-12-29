@@ -106,6 +106,10 @@ extension storage but prevents requests until you grant access again. Server mod
 never requests either provider grant; its model traffic is sent by the TopSkip
 backend, not by the extension.
 
+In Private BYOK mode a long video takes several requests to your provider. The
+transcript is sent in overlapping parts, and a part the provider rejects as too
+large is retried in two halves, which adds requests.
+
 All extension-originated TopSkip and Private BYOK network requests are owned by
 the background service worker. Popup, options, content, and the page bridge do
 not fetch those services directly.

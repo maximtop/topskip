@@ -109,12 +109,6 @@ export const SESSION_STORAGE_KEY_DEBUG_LOG_WORKER = 'topskipDebugLogWorker';
 export const SESSION_STORAGE_KEY_DEBUG_LOG_TABS = 'topskipDebugLogTabs';
 
 /**
- * Max characters for merged caption transcript sent to OpenRouter (tail
- * truncated deterministically).
- */
-export const MAX_CAPTION_TRANSCRIPT_CHARS = 120_000;
-
-/**
  * Default provider ID for new installs.
  */
 export const DEFAULT_PROVIDER_ID = PROVIDER_ID.OpenRouter;

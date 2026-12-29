@@ -1,3 +1,4 @@
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 import {
 
     beforeEach,
@@ -21,7 +22,7 @@ const mocks = vi.hoisted(() => ({
     prefsSave: vi.fn().mockResolvedValue(undefined),
     sendUpdatedToAllTabs: vi.fn().mockResolvedValue(undefined),
     broadcastPrefsUpdate: vi.fn(),
-    abortForProviderChange: vi.fn(),
+    restartRuns: vi.fn(),
     openRouterLoad: vi.fn(),
 }));
 
@@ -47,7 +48,7 @@ vi.mock('@/background/messaging/prefs-port-hub', () => ({
 
 vi.mock('@/background/messaging/promo-analysis', () => ({
     PromoAnalysis: {
-        abortForProviderChange: mocks.abortForProviderChange,
+        restartRuns: mocks.restartRuns,
     },
 }));
 
@@ -72,7 +73,7 @@ function stubAdapter(
         id,
         displayName,
         availability: vi.fn().mockResolvedValue(availability),
-        maxTranscriptChars: vi.fn().mockResolvedValue(Number.MAX_SAFE_INTEGER),
+        chunkPlanOptions: vi.fn().mockResolvedValue(REMOTE_MODEL_CHUNK_PLAN_OPTIONS),
         analyzeTranscript: vi.fn(
             (
                 _params: AnalyzeTranscriptParams,
@@ -188,9 +189,12 @@ describe('ProviderRuntimeMessages', () => {
             enabled: true,
             providerId: 'chrome-prompt-api',
         });
-        expect(mocks.abortForProviderChange).toHaveBeenCalledWith(
-            'chrome-prompt-api',
-        );
+        const [isOutdated] = mocks.restartRuns.mock.calls[0] as [
+            (runProviderId: string | null) => boolean,
+        ];
+        expect(isOutdated('openrouter')).toBe(true);
+        expect(isOutdated(null)).toBe(true);
+        expect(isOutdated('chrome-prompt-api')).toBe(false);
         expect(mocks.sendUpdatedToAllTabs).toHaveBeenCalledWith({
             enabled: true,
             providerId: 'chrome-prompt-api',

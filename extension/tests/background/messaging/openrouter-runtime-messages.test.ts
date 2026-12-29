@@ -53,6 +53,8 @@ vi.mock('@/background/storage/prefs-sync', () => ({
     PrefsSyncStorage: { repairRemovedModel: (slug: string) => repair(slug) },
 }));
 
+vi.mock('@/background/messaging/promo-analysis', () => ({ PromoAnalysis: { restartRuns: vi.fn() } }));
+
 vi.mock('@/background/openrouter/openrouter-models-api', () => ({
     fetchOpenRouterModelList: async (apiKey: string): Promise<string[]> => {
         return fetchModelsMock(apiKey) as Promise<string[]>;

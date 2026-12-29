@@ -31,7 +31,8 @@ vi.mock('@/shared/browser', () => ({
     },
 }));
 vi.mock('@/background/debug-log/debug-log', () => ({ DebugLog: { record: vi.fn() } }));
-vi.mock('@/background/messaging/promo-analysis', () => ({ PromoAnalysis: { abortForProviderChange: vi.fn() } }));
+const { restartRuns } = vi.hoisted(() => ({ restartRuns: vi.fn() }));
+vi.mock('@/background/messaging/promo-analysis', () => ({ PromoAnalysis: { restartRuns } }));
 
 const { tabs, ports } = vi.hoisted(() => ({ tabs: vi.fn(), ports: vi.fn() }));
 vi.mock('@/background/messaging/broadcast-prefs-updated', () => ({ PrefsBroadcast: { sendUpdatedToAllTabs: tabs } }));
@@ -91,7 +92,9 @@ describe('provider settings across storage reads', () => {
         await selectCustom();
         tabs.mockClear();
         ports.mockClear();
+        restartRuns.mockClear();
         expect((await OpenRouterRuntimeMessages.handleRemoveCustomModel(other)).ok).toBe(true);
+        expect(restartRuns).not.toHaveBeenCalled();
         expect((await PrefsSyncStorage.load()).activeModelId).toBe(activeModelId);
         expect((await OpenRouterStorage.load()).model).toBe(slug);
         expect(tabs).not.toHaveBeenCalled();
@@ -100,6 +103,10 @@ describe('provider settings across storage reads', () => {
         const next = await PrefsSyncStorage.load();
         expect(next).toMatchObject({ activeModelId: DEFAULT_DETECTION_MODEL_ID, analysisMode: 'byok', theme: 'dark' });
         expect((await OpenRouterStorage.load()).model).toBe(OPENROUTER_DEFAULT_MODEL_SLUG);
+        expect(restartRuns).toHaveBeenCalledOnce();
+        const [isOutdated] = restartRuns.mock.calls[0] as [(runProviderId: string | null) => boolean];
+        expect(isOutdated('openrouter')).toBe(true);
+        expect(isOutdated('openai')).toBe(false);
         expect(tabs).toHaveBeenCalledExactlyOnceWith(next);
         expect(ports).toHaveBeenCalledExactlyOnceWith(next);
     });

@@ -19,6 +19,8 @@ import {
     LANGUAGE_MODEL_METHOD,
 } from '@/shared/chrome-prompt-api';
 
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
+
 /**
  * Error message returned when Chrome's LanguageModel API is absent or the
  * session factory cannot be resolved from global scope.
@@ -83,6 +85,44 @@ const CONSERVATIVE_CHARS_PER_TOKEN = 2;
 const BUDGET_SAFETY = 0.9;
 
 /**
+ * Chunk cap per video analysis. A chunk rejected as too large is retried in
+ * two halves, so a run can make more calls than this.
+ */
+const LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO = 8;
+
+/**
+ * Target overlap as a fraction of the per-chunk char budget (converted to
+ * seconds via transcript).
+ */
+const LOCAL_MODEL_OVERLAP_FRACTION = 0.15;
+
+/**
+ * Minimum overlap window in seconds of video time.
+ */
+const LOCAL_MODEL_OVERLAP_FLOOR_SEC = 30;
+
+/**
+ * Maximum overlap window in seconds of video time.
+ */
+const LOCAL_MODEL_OVERLAP_CEILING_SEC = 90;
+
+/**
+ * Chunk cap and overlap for the on-device model. Its context holds only a few
+ * thousand tokens, so the per-call budget is measured from the live session
+ * and the shared remote-model plan (one large budget, long fixed overlap)
+ * would not fit. Change only with evaluation data.
+ */
+export const LOCAL_MODEL_CHUNK_POLICY: Omit<ChunkPlanOptions, 'budgetChars'> = {
+    maxChunks: LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO,
+    overlap: {
+        kind: 'dynamic',
+        floorSec: LOCAL_MODEL_OVERLAP_FLOOR_SEC,
+        ceilingSec: LOCAL_MODEL_OVERLAP_CEILING_SEC,
+        fraction: LOCAL_MODEL_OVERLAP_FRACTION,
+    },
+};
+
+/**
  * Wraps Chrome's built-in `LanguageModel` (Gemini Nano) behind the
  * `LlmProviderAdapter` interface. Performs on-device promo detection
  * without network access after the model is downloaded.
@@ -139,12 +179,25 @@ export class ChromePromptApiAdapter implements LlmProviderAdapter {
     }
 
     /**
+     * Pairs the measured per-call budget with the on-device chunk policy:
+     * the context is too small for the shared remote-model plan.
+     *
+     * @returns Plan options; `budgetChars` is 0 if the API is unavailable.
+     */
+    async chunkPlanOptions(): Promise<ChunkPlanOptions> {
+        return {
+            ...LOCAL_MODEL_CHUNK_POLICY,
+            budgetChars: await this.measureTranscriptBudgetChars(),
+        };
+    }
+
+    /**
      * Conservative planning budget for one user transcript (UTF-16 chars).
      * Uses `measureContextUsage` on a probe string — not model inference.
      *
      * @returns Estimated max chars, or 0 if the API is unavailable.
      */
-    async maxTranscriptChars(): Promise<number> {
+    private async measureTranscriptBudgetChars(): Promise<number> {
         const session = await this.createLanguageModelSession(undefined);
         if (!session.ok) {
             return 0;

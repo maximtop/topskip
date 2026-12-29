@@ -126,6 +126,15 @@ export class PromoDetectionStore {
     }
 
     /**
+     * Lists the snapshots of all tabs, for the worker-start recovery.
+     *
+     * @returns Tab id and snapshot pairs (a copy of the list).
+     */
+    static entries(): [number, PromoDetectionStatePayload][] {
+        return [...PromoDetectionStore.tabState];
+    }
+
+    /**
      * Stores a snapshot durably enough for worker restart, then notifies
      * subscribers so popup reads cannot race an older session mirror.
      *

@@ -4,11 +4,7 @@
  */
 
 import { ChunkPlanner } from '@topskip/common/promo-chunk-planner';
-import {
-    SERVER_CHUNK_BUDGET_CHARS,
-    SERVER_CHUNK_OVERLAP_SEC,
-    SERVER_MAX_CHUNKS_PER_VIDEO,
-} from '@topskip/common/promo-chunking-config';
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 
 import type { CaptionSegment } from '@topskip/common/caption-types';
 
@@ -60,11 +56,7 @@ export function buildServerTranscriptChunks(
         sec: segment.startSec,
         line: `[${String(segment.startSec)}] ${segment.text}`,
     }));
-    const plan = ChunkPlanner.buildChunkPlan(lines, {
-        budgetChars: SERVER_CHUNK_BUDGET_CHARS,
-        maxChunks: SERVER_MAX_CHUNKS_PER_VIDEO,
-        overlap: { kind: 'fixed', sec: SERVER_CHUNK_OVERLAP_SEC },
-    });
+    const plan = ChunkPlanner.buildChunkPlan(lines, REMOTE_MODEL_CHUNK_PLAN_OPTIONS);
     if (plan.chunks.length === 0 || plan.partialCoverage) {
         return { ok: false };
     }

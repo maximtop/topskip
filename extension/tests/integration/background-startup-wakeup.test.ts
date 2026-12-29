@@ -87,7 +87,7 @@ vi.mock('@/background/messaging/prefs-port-hub', () => ({
 }));
 
 vi.mock('@/background/messaging/promo-analysis', () => ({
-    PromoAnalysis: { abortForTab: vi.fn() },
+    PromoAnalysis: { abortForTab: vi.fn(), failInterruptedRuns: vi.fn() },
 }));
 
 vi.mock('@/background/providers/default-registry', () => ({

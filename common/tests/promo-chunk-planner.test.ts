@@ -6,12 +6,12 @@ import {
 } from '@topskip/common/promo-chunk-planner';
 
 /**
- * Chunk cap mirrored from the BYOK route so cap assertions stay coupled.
+ * Chunk cap mirrored from the on-device model so cap assertions stay coupled.
  */
 const MAX_CHUNKS = 8;
 
 /**
- * Dynamic overlap policy matching the BYOK route's historical behavior.
+ * Dynamic overlap policy matching the on-device model's.
  */
 const DYNAMIC = {
     kind: 'dynamic',

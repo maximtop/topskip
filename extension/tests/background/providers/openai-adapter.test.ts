@@ -100,6 +100,30 @@ describe('OpenAiAdapter', () => {
         expect(result).toMatchObject({ ok: false, status: 429, kind: 'http' });
     });
 
+    it.each([
+        {
+            error: 'OpenAI HTTP 429: Rate limit reached on tokens per min (TPM)',
+            tooLarge: false,
+        },
+        { error: 'OpenAI HTTP 429: Request too large for this model', tooLarge: true },
+    ])('reports tooLarge $tooLarge for "$error"', async ({ error, tooLarge }) => {
+        loadMock.mockResolvedValue({ apiKey: 'sk-test', model: 'gpt-5.2' });
+        callOpenAiResponseMock.mockResolvedValue({
+            ok: false,
+            error,
+            status: 429,
+            kind: 'http',
+        });
+
+        const result = await new OpenAiAdapter().analyzeTranscript({
+            transcript: 'hello',
+            videoId: 'v',
+            languageCode: 'en',
+        });
+
+        expect(result).toMatchObject({ ok: false, tooLarge, accountRejected: false });
+    });
+
     it('tags a parse failure with kind parse and a null status', async () => {
         loadMock.mockResolvedValue({ apiKey: 'sk-test', model: 'gpt-5.2' });
         callOpenAiResponseMock.mockResolvedValue({

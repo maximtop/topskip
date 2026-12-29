@@ -1,3 +1,4 @@
+import { REMOTE_MODEL_CHUNK_PLAN_OPTIONS } from '@topskip/common/promo-chunking-config';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -10,6 +11,8 @@ import {
     type ProviderAvailability,
 } from '@/background/providers/llm-provider-adapter';
 import { ProviderRegistry } from '@/background/providers/provider-registry';
+
+import type { ChunkPlanOptions } from '@topskip/common/promo-chunk-planner';
 
 /**
  * Minimal stub that satisfies the adapter interface for registry tests.
@@ -26,8 +29,8 @@ function stubAdapter(id: ProviderId, displayName: string): LlmProviderAdapter {
         availability(): Promise<ProviderAvailability> {
             return Promise.resolve(PROVIDER_AVAILABILITY.AVAILABLE);
         },
-        maxTranscriptChars(): Promise<number> {
-            return Promise.resolve(Number.MAX_SAFE_INTEGER);
+        chunkPlanOptions(): Promise<ChunkPlanOptions> {
+            return Promise.resolve(REMOTE_MODEL_CHUNK_PLAN_OPTIONS);
         },
         analyzeTranscript(
             _params: AnalyzeTranscriptParams,

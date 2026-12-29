@@ -76,9 +76,9 @@ const IDENTITY = {
 };
 const ANALYSIS_INPUT = {
     videoId: IDENTITY.videoId,
-    durationSec: 213,
     extensionVersion: '0.1.0',
     ...GOLDEN_CAPTIONS,
+    signal: new AbortController().signal,
 };
 const PROCESSING_RESPONSE = {
     status: 'processing' as const,
@@ -147,8 +147,8 @@ describe('ServerAnalysisClient', () => {
 
         await expect(
             ServerAnalysisClient.requestAnalysis({
+                signal: new AbortController().signal,
                 videoId: 'dQw4w9WgXcQ',
-                durationSec: 213,
                 extensionVersion: '0.1.0',
                 ...GOLDEN_CAPTIONS,
             }),
@@ -171,7 +171,6 @@ describe('ServerAnalysisClient', () => {
         const body = JSON.parse(firstBody) as unknown;
         expect(body).toMatchObject({
             videoId: 'dQw4w9WgXcQ',
-            durationSec: 213,
             extensionVersion: '0.1.0',
             languageCode: 'en-us',
             segments: [
@@ -245,7 +244,6 @@ describe('ServerAnalysisClient', () => {
         const body = JSON.parse(init.body) as unknown;
         expect(body).toEqual({
             videoId: 'dQw4w9WgXcQ',
-            durationSec: 213,
             extensionVersion: '0.1.0',
             languageCode: 'en-us',
             segments: [
@@ -333,6 +331,7 @@ describe('ServerAnalysisClient', () => {
         );
 
         await ServerAnalysisClient.requestJobStatus({
+            signal: new AbortController().signal,
             jobId: 'job-server-v6',
             identity: IDENTITY,
         });
@@ -393,6 +392,7 @@ describe('ServerAnalysisClient', () => {
         );
 
         const ready = await RestartedServerAnalysisClient.requestJobStatus({
+            signal: new AbortController().signal,
             jobId: PROCESSING_RESPONSE.jobId,
             identity: IDENTITY,
         });
@@ -431,6 +431,7 @@ describe('ServerAnalysisClient', () => {
             );
             await expect(
                 RestartedServerAnalysisClient.requestJobStatus({
+                    signal: new AbortController().signal,
                     jobId: PROCESSING_RESPONSE.jobId,
                     identity: IDENTITY,
                 }),
@@ -450,6 +451,7 @@ describe('ServerAnalysisClient', () => {
         );
         await expect(
             RestartedServerAnalysisClient.requestJobStatus({
+                signal: new AbortController().signal,
                 jobId: PROCESSING_RESPONSE.jobId,
                 identity: IDENTITY,
             }),
@@ -841,6 +843,7 @@ describe('ServerAnalysisClient', () => {
             );
 
             await ServerAnalysisClient.requestJobStatus({
+                signal: new AbortController().signal,
                 jobId: 'job-server-v6',
                 identity: IDENTITY,
                 tabId: 77,
@@ -860,6 +863,7 @@ describe('ServerAnalysisClient', () => {
 
             await expect(
                 ServerAnalysisClient.requestJobStatus({
+                    signal: new AbortController().signal,
                     jobId: 'job-x',
                     identity: IDENTITY,
                     tabId: 5,
@@ -875,6 +879,61 @@ describe('ServerAnalysisClient', () => {
                 { tab: 5, job: 'job-x' },
             );
         });
+    });
+
+    it('uploads nothing when cancelled while the installation registers', async () => {
+        const controller = new AbortController();
+        installationMocks.loadFresh.mockResolvedValueOnce(null);
+        fetchMock.mockImplementationOnce(() => {
+            controller.abort();
+            return Promise.resolve(
+                new Response(
+                    JSON.stringify({
+                        status: 'registered',
+                        token: TOKEN,
+                        expiresAtMs: TOKEN_EXPIRY_MS,
+                    }),
+                    { status: 201 },
+                ),
+            );
+        });
+
+        await expect(
+            ServerAnalysisClient.requestAnalysis({
+                ...ANALYSIS_INPUT,
+                signal: controller.signal,
+            }),
+        ).rejects.toMatchObject({ name: 'AbortError' });
+
+        expect(fetchMock.mock.calls.map(([input]) => requestUrl(input))).toEqual([
+            endpoint('/v1/installations/register'),
+        ]);
+    });
+
+    it('aborts a running upload without retrying it', async () => {
+        const controller = new AbortController();
+        let fetchSignal: AbortSignal | null | undefined;
+        fetchMock.mockImplementation((_url, init) => {
+            fetchSignal = init?.signal;
+            return new Promise((_resolve, reject) => {
+                init?.signal?.addEventListener('abort', () => {
+                    reject(new DOMException('Aborted', 'AbortError'));
+                });
+            });
+        });
+
+        const rejected = expect(
+            ServerAnalysisClient.requestAnalysis({
+                ...ANALYSIS_INPUT,
+                signal: controller.signal,
+            }),
+        ).rejects.toMatchObject({ name: 'AbortError' });
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        controller.abort();
+
+        await rejected;
+        expect(fetchSignal?.aborted).toBe(true);
+        expect(fetchMock).toHaveBeenCalledOnce();
     });
 
     it('retries when the response body stalls until the request timeout', async () => {

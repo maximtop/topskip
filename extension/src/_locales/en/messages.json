@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Timed captions, video ID and caption language",
+        "message": "Timed captions, video ID, caption language and extension version",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

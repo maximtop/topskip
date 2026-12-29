@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Legendas com marcações de tempo, ID do vídeo e idioma das legendas",
+        "message": "Legendas com marcações de tempo, ID do vídeo, idioma das legendas e versão da extensão",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

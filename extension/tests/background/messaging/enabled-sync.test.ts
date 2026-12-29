@@ -11,6 +11,7 @@ import { OpenRouterRuntimeMessages } from '@/background/messaging/openrouter-run
 import { PrefsPortHub } from '@/background/messaging/prefs-port-hub';
 import { PromoAnalysis } from '@/background/messaging/promo-analysis';
 import { PrefsRuntimeMessages } from '@/background/messaging/runtime-messages';
+import { ServerRequestScope } from '@/background/server-request-scope';
 import { PrefsSyncStorage } from '@/background/storage/prefs-sync';
 import {
     ANALYSIS_MODE,
@@ -313,5 +314,48 @@ describe('BYOK preference transition ownership', () => {
         ).resolves.toMatchObject({ ok: true });
 
         expect(abortAll).not.toHaveBeenCalled();
+    });
+});
+
+describe('Server request cancellation on preference changes', () => {
+    const serverPrefs = {
+        enabled: true,
+        providerId: 'openrouter',
+        activeModelId: 'openrouter:test',
+        analysisMode: ANALYSIS_MODE.Server,
+        theme: THEME_PREFERENCE.System,
+    };
+
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        storageGet.mockResolvedValue({ [STORAGE_KEY_PREFS]: serverPrefs });
+        storageSet.mockResolvedValue(undefined);
+        tabsQuery.mockResolvedValue([]);
+        vi.spyOn(PrefsPortHub, 'broadcastPrefsUpdate').mockImplementation(() => {});
+        await PrefsSyncStorage.save(serverPrefs);
+    });
+
+    it.each([
+        ['TopSkip is turned off', () => PrefsRuntimeMessages.handleSet(false)],
+        [
+            'the mode changes to Private BYOK',
+            () => PrefsRuntimeMessages.handleSetAnalysisMode(ANALYSIS_MODE.Byok),
+        ],
+    ])('cancels running Server requests when %s', async (_name, change) => {
+        const signal = ServerRequestScope.signal();
+
+        await change();
+
+        expect(signal.aborted).toBe(true);
+        expect(ServerRequestScope.signal().aborted).toBe(false);
+    });
+
+    it('keeps Server requests running for unrelated writes', async () => {
+        const signal = ServerRequestScope.signal();
+
+        await PrefsRuntimeMessages.handleSetTheme(THEME_PREFERENCE.Dark);
+        await PrefsRuntimeMessages.handleSet(true);
+
+        expect(signal.aborted).toBe(false);
     });
 });

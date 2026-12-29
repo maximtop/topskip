@@ -1,8 +1,8 @@
 # TopSkip
 
 Chrome extension that **skips detected sponsor/promo blocks** on YouTube watch
-pages. **Server** mode is the default: every build profile talks to the same
-public TopSkip backend, including development builds. The server
+pages. **Server** mode is the default: the extension talks to the TopSkip
+backend set at build time. The server
 receives timed captions captured through the YouTube player, analyzes them with
 DeepSeek V4.1 Flash through OpenRouter, and reuses cached results. **Private BYOK** is an
 explicit opt-in for users who prefer their own provider and want zero TopSkip
@@ -110,8 +110,8 @@ All extension-originated TopSkip and Private BYOK network requests are owned by
 the background service worker. Popup, options, content, and the page bridge do
 not fetch those services directly.
 
-**Debug logging** (Options → Diagnostics) is off by default in beta/release
-(on in dev builds) and entirely user-initiated and local-only: while the switch
+**Debug logging** (Options → Diagnostics) is off by default and user-initiated
+in beta/release, on in dev builds, and always local-only: while the switch
 is on, the background keeps allow-listed diagnostics — route decisions,
 caption-capture stages, HTTP status/latency, one polling summary per job, skip
 decisions, BYOK metadata, worker lifecycle — in a `storage.local` ring buffer
@@ -137,12 +137,13 @@ background-owned extension storage. `/v1/config` supplies the active
 server-owned algorithm version and support URL, so backend releases do not
 require matching extension releases. Successful promo and no-promo results
 remain fresh for 30 days. The backend stores state in SQLite, and the extension
-mirrors ready results in its own versioned cache (and, while Debug logging is
-on, keeps the local debug log beside it). The server API key stays in
+mirrors ready results in its own versioned cache (and, if Debug logging has
+ever been on, keeps the local debug log beside it). The server API key stays in
 the backend process; it is not bundled with or returned to the extension.
 OpenRouter does receive the timed transcript needed for model analysis.
-Validated transcripts and bounded assistant output may be retained for up to
-30 days under access control and pruning; do not paste them into GitHub issues.
+Validated transcripts and bounded assistant output are kept under access
+control for 30 days, then deleted by a cleanup that runs with later requests;
+do not paste them into GitHub issues.
 The stable `/v1` wire contract is defined by Valibot schemas and their inferred
 types in `common/src/server-analysis-contract.ts`.
 
@@ -154,6 +155,10 @@ The repository is a pnpm workspace with three explicit packages:
 - `extension/` — Chrome MV3 background/content/UI bundles and E2E tests
 - `common/` — pure contracts, schemas, and types shared by both runtimes
 
+Documents:
+
+- [Privacy policy](./PRIVACY.md) — what the extension and server collect, share,
+  and retain
 - [DEVELOPMENT.md](./DEVELOPMENT.md) — architecture and local testing
 - [extension/DEPLOYMENT.md](./extension/DEPLOYMENT.md) — packaging and Chrome Web Store notes
 - [DEPLOYMENT.md](./DEPLOYMENT.md) — public backend provisioning, deploy, and rollback runbook

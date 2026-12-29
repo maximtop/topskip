@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Phụ đề có dấu thời gian, mã video và ngôn ngữ phụ đề",
+        "message": "Phụ đề có dấu thời gian, mã video, ngôn ngữ phụ đề và phiên bản tiện ích",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

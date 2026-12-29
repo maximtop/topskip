@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Ondertiteling met tijdcodes, video-ID en ondertitelingstaal",
+        "message": "Ondertiteling met tijdcodes, video-ID, ondertitelingstaal en extensieversie",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

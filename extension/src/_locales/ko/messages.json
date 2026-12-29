@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "시간 정보가 포함된 자막, 동영상 ID 및 자막 언어",
+        "message": "시간 정보가 포함된 자막, 동영상 ID, 자막 언어 및 확장 프로그램 버전",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

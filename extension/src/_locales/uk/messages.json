@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Субтитри з часовими мітками, ідентифікатор відео й мова субтитрів",
+        "message": "Субтитри з часовими мітками, ідентифікатор відео, мова субтитрів і версія розширення",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

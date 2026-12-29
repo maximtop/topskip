@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "คำบรรยายพร้อมเวลา รหัสวิดีโอ และภาษาของคำบรรยาย",
+        "message": "คำบรรยายพร้อมเวลา รหัสวิดีโอ ภาษาของคำบรรยาย และเวอร์ชันของส่วนขยาย",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

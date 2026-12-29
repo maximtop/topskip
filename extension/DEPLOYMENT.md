@@ -20,8 +20,8 @@ are covered in [`DEPLOYMENT.md`](../DEPLOYMENT.md).
 | **Logging**                 | Beta/release consoles are quiet by default: one `[TopSkip] Service worker started` line per worker start plus `warn`/`error` with stable codes; dev-only console stages are compiled out. The optional **Debug logging** switch (Options → Diagnostics) is off by default in beta/release, user-initiated and local-only: a `storage.local` ring buffer up to 5 MiB (oldest entries replaced) that includes video IDs, excludes transcripts and secrets, is kept until debug logging is turned on again, and leaves the browser only through the user's own Copy/Download. Production backend operations are separate from the extension package. |
 
 User data: preferences, optional provider keys/models, the anonymous 90-day
-installation token, public server config, ready-result cache, and — only while
-the user has turned it on — the local debug log (switch state, counters, and
+installation token, public server config, ready-result cache, and, if the user
+has ever turned it on, the local debug log (switch state, counters, and
 allow-listed diagnostic events tagged with YouTube video IDs; no captions,
 transcripts, keys, tokens, cookies, URLs, or raw responses) are stored in
 **`browser.storage.local`** and owned by the extension’s **background** service
@@ -44,10 +44,11 @@ requests either optional provider host, because its model call occurs in the
 TopSkip backend. State both storage and optional-network behavior clearly in
 the store's privacy fields.
 
-Server mode sends the current video ID, caption language, and timed caption text
-to TopSkip and its configured model provider. Validated transcripts and bounded
-assistant output may be retained for up to 30 days under access control and
-pruning. The prefilled GitHub issue never includes transcript text or the video
+Server mode sends the current video ID, caption language, timed caption text,
+and extension version to TopSkip. The video ID, language, and captions go on to
+its configured model provider. Validated transcripts and bounded assistant
+output are kept under access control for 30 days, then deleted by a cleanup that
+runs with later requests, so they can stay longer on an idle server. The prefilled GitHub issue never includes transcript text or the video
 ID; the optional, user-initiated, local debug log does include video IDs and
 says so in the UI and export header, but never transcript text or secrets.
 Users must not paste retained content into issues.
@@ -76,8 +77,8 @@ pnpm run release
 ```
 
 Run release commands from the repository root. Rspack writes
-**`extension/dist/`** with `background.js`, `content.js`, `popup.js`,
-`options.js`, `popup.html`, `options.html`, **`manifest.json`**
+**`extension/dist/`** with `background.js`, `content.js`,
+`caption-page-bridge.js`, `popup.js`, `options.js`, `popup.html`, `options.html`, **`manifest.json`**
 (from **`extension/src/manifest.json`**), and any files under
 `extension/src/public/` (e.g. icons when added).
 
@@ -133,7 +134,7 @@ Run release commands from the repository root. Rspack writes
 - [ ] **Static site access** — both content-script entries match YouTube only, run at `document_start`, and declare MAIN before ISOLATED; `http://127.0.0.1:4173/*` is absent
 - [ ] **Privacy** — Describe background-owned storage, Server caption upload, optional per-provider grants, Private BYOK isolation, declarative YouTube access, that `scripting` + `activeTab` are used only to re-inject the YouTube bundles into the tab the popup was opened on, and that `unlimitedStorage` backs the optional local debug log (off by default, user-initiated, includes video IDs, excludes transcripts and secrets, never uploaded by the extension)
 - [ ] **Privacy policy** — [`PRIVACY.md`](../PRIVACY.md) matches this build and the deployed backend, and its [public URL](#privacy-policy) is set in the store's privacy fields
-- [ ] **Icons** — Verify `extension/src/public/icons/topskip.svg` and generated PNG sizes are copied into `extension/dist/` and referenced by `manifest.json`
+- [ ] **Icons** — Verify `icon.svg` (popup and options) and `icon16.png` to `icon128.png` (manifest) from `extension/src/public/icons/` are copied into `extension/dist/`
 - [ ] **Version** — Bump `"version"` in `extension/src/manifest.json` for each submission (it is emitted into `extension/dist/`)
 
 ## Notes

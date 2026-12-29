@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "टाइमस्टैम्प वाले कैप्शन, वीडियो आईडी और कैप्शन की भाषा",
+        "message": "टाइमस्टैम्प वाले कैप्शन, वीडियो आईडी, कैप्शन की भाषा और एक्सटेंशन का वर्शन",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

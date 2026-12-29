@@ -608,7 +608,7 @@
         "description": "Label: which data leaves the browser."
     },
     "options_processing_data_value": {
-        "message": "Napisy ze znacznikami czasu, identyfikator filmu i język napisów",
+        "message": "Napisy ze znacznikami czasu, identyfikator filmu, język napisów i wersja rozszerzenia",
         "description": "Data sent for analysis in Server mode."
     },
     "options_processing_key": {

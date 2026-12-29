@@ -249,9 +249,10 @@ export interface LlmProviderAdapter {
 
     /**
      * How the pipeline splits a transcript into `analyzeTranscript` calls for
-     * this provider: per-call character budget, call cap, and overlap. Each
-     * provider owns these values so the pipeline plans every provider the
-     * same way.
+     * this provider: per-call character budget, chunk cap, and overlap. A
+     * chunk rejected as too large is retried in two halves, so calls can
+     * exceed the cap. Each provider owns these values so the pipeline plans
+     * every provider the same way.
      *
      * @returns Plan options; `budgetChars` is 0 when the provider cannot
      *   take a transcript right now.

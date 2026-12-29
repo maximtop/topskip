@@ -85,7 +85,8 @@ const CONSERVATIVE_CHARS_PER_TOKEN = 2;
 const BUDGET_SAFETY = 0.9;
 
 /**
- * Upper bound on adapter calls per video analysis.
+ * Chunk cap per video analysis. A chunk rejected as too large is retried in
+ * two halves, so a run can make more calls than this.
  */
 const LOCAL_MODEL_MAX_CHUNKS_PER_VIDEO = 8;
 

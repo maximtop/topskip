@@ -29,8 +29,9 @@ const SERVER_CHUNK_OVERLAP_SEC = 240;
 
 /**
  * Remote-model routes: chunk cap. A transcript at the 500k-char limit needs
- * 10–12 chunks once `[sec]` prefixes and overlap count; the planner shrinks
- * the overlap before it would truncate coverage.
+ * 10–12 chunks once `[sec]` prefixes and overlap count, assuming captions of
+ * about 30 characters or more (shorter ones carry more prefixes); the planner
+ * shrinks the overlap before it would truncate coverage.
  */
 const SERVER_MAX_CHUNKS_PER_VIDEO = 12;
 
